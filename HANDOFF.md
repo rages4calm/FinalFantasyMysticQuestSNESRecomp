@@ -83,6 +83,30 @@ Two caveats:
   bsnes 300 frames after a bridge, and the battles playing to "Defeated the
   enemy".
 
+## Fidelity sweep (state, not just "no crash")
+
+`../.local/tools/fidelity_sweep.py` bridges the port in at every 10,000th TAS
+frame, plays 300 frames (5 s) of the TAS, dumps the port's state, and diffs
+it against the oracle's snapshot 300 frames later. The oracle takes both sets
+in one run: `ORACLE_SNAP_EVERY=10000 ORACLE_SNAP_OFFSET=300`.
+
+- **23 of 31 points match:** VRAM, CGRAM and OAM identical, WRAM within
+  0-77 of 128 KiB. That's mostly timers and counters, and 5 points are
+  byte-perfect.
+- **8 points diverge** (20k, 40k, 70k, 90k, 190k, 210k, 220k, 300k, 310k).
+  The one inspected (40k) is input timing, not emulation: both machines play
+  the same scene in step, then a TAS press that skips Phoebe's text lands a
+  frame off on the port, so the text box stays open and play drifts. The rest
+  sit in similar fast text and menu input. To separate real bugs from this,
+  the next tool would feed the TAS by game input polls instead of by frames.
+- **Oracle fix:** export OAM with `snes_read_oam()`. With the fast PPU,
+  bsnes keeps sprites outside the generic OAM memory region, so the region
+  read zeros.
+- **Headless:** sweeps run with `SDL_AUDIODRIVER=dummy`, plus
+  `SDL_VIDEODRIVER=dummy` for `--script` dump runs. Don't force dummy video
+  for `--capture-out` runs: capture mode is already windowless and needs its
+  own video driver.
+
 ## Fixed
 
 1. **WAI inside an IRQ handler** (framework, fork branch
