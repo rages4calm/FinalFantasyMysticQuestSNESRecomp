@@ -10,6 +10,45 @@
 > input.
 > The fixes that got it there are below, under "Fixed".
 
+## Testing anywhere in the game: the oracle-to-port bridge
+
+`src/ffmq_bridge.c` installs a snapshot of the real machine, taken by the
+bsnes v115 oracle at any TAS frame, into the running port. The movie then
+continues from that frame. That lets the port be tested deep into the game
+without anyone playing it there, and without the TAS staying in sync from
+power-on.
+
+```sh
+# oracle (../.local/bsnes115-oracle): snapshot after N movie frames
+ORACLE_SNAP_AT=20000 ORACLE_SNAP_OUT=f20000.ffqs bsnes115-oracle --rom ROM --bk2log "Input Log.txt" --out . --frames 20005
+# the TAS input from frame N, placed at port frame P
+python ../.local/tools/recording_to_script.py ffmq.recording.json from20000.txt --from 20000 --at 120
+# port: install at frame P, then play on
+FFMQ_BRIDGE=f20000.ffqs FFMQ_BRIDGE_AT=120 build/FinalFantasyMysticQuestSNESRecomp.exe --no-launcher --rom ROM   --input-script from20000.txt --capture-out DIR --capture-from 121 --capture-every 150 --exit-at-frame 1021
+```
+
+The snapshot is taken at the start of vblank, with bsnes's threads synced to
+instruction boundaries. Usually that's in the middle of the line-216 IRQ
+stage's per-frame work, whose interrupt frames live on the WRAM stack and so
+cross with it. It carries:
+
+- WRAM, VRAM, CGRAM, OAM and SRAM;
+- APU RAM, the DSP registers, and the SPC700's registers, ports and timers;
+- the 65816's registers;
+- the last value written to every `$21xx/$42xx/$43xx` register, whether by
+  the CPU, DMA or HDMA (a hook in bsnes's `Channel::writeB`). Writes are
+  counted only in banks `$00-3F/$80-BF`: FFMQ keeps buffers at
+  `$7E:21xx` that otherwise read as PPU writes.
+
+The IRQ timers (`$4207-$420A`) and WRIO (`$4201`, which gates the `$2137`
+latch) come from bsnes's decoded state, not from the last write.
+
+Checked: from movie frame 20,000 the port's VRAM and CGRAM matched the real
+game byte for byte 300 frames later, in the middle of a battle. From 20,000
+and from 20,450 it plays the Bone Dungeon fights to "Defeated the enemy". Not
+crossed: DSP voice envelopes (notes restart on the next key-on) and mid-frame
+PPU latches. Expect a garbled frame or two right after the install.
+
 ## Fixed
 
 1. **WAI inside an IRQ handler** (framework, fork branch

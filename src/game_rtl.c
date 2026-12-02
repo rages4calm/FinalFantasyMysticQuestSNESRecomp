@@ -35,21 +35,28 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "ffmq_bridge.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include "cpu_state.h"
 #include "snes/interp_bridge.h"
+#include "snes/snes.h"
+extern Snes *g_snes;
 
 /* FFMQ_DEBUG_FLYIN=1: print X at the title fly-in loop's CPX ($0C:89EF) and on
  * entry to its step routine ($0C:8A76). Temporary diagnosis aid. */
 static void FfmqDebugFlyin(CpuState *cpu, uint32_t pc24)
 {
     static int n;
-    if (n++ < 60)
+    static long lim = -1; if (lim < 0) { const char *e = getenv("FFMQ_DEBUG_LIMIT"); lim = e ? atol(e) : 60; }
+    if (n++ < lim)
         fprintf(stderr, "[flyin] pc=%06X X=%04X Y=%04X A=%04X P=%02X m=%u x=%u I=%u S=%04X mc=%llu\n",
                 (unsigned)pc24, cpu->X, cpu->Y, cpu->A, cpu->P, cpu->m_flag, cpu->x_flag, cpu->_flag_I, cpu->S,
                 (unsigned long long)cpu->master_cycles);
+    if (n <= lim && g_snes)
+        fprintf(stderr, "        irq: h=%d v=%d htime=%u vtime=%u inIrq=%d nmi=%d\n", g_snes->hIrqEnabled, g_snes->vIrqEnabled,
+                g_snes->hTimer, g_snes->vTimer, g_snes->inIrq, g_snes->nmiEnabled);
 }
 
 /* FFMQ_DEBUG_BRK=1: at the game's BRK vector ($00:011B), print the registers
@@ -73,13 +80,14 @@ static void FfmqDebugBrk(CpuState *cpu, uint32_t pc24)
 
 static void GameInitialize(void)
 {
+    FfmqBridgeInitialize();
     if (getenv("FFMQ_DEBUG_BRK"))
         interp_bridge_add_pre_opcode_hook(0x00011B, FfmqDebugBrk);
     if (getenv("FFMQ_DEBUG_FLYIN")) {
         interp_bridge_add_pre_opcode_hook(0x0C89EF, FfmqDebugFlyin);
         interp_bridge_add_pre_opcode_hook(0x0C8A76, FfmqDebugFlyin);
         interp_bridge_add_pre_opcode_hook(0x0C89E8, FfmqDebugFlyin);
-        static const uint32_t irq_sites[] = {0x000117, 0x00B82A, 0x00B865, 0x00B866, 0x00B86C, 0x00B898, 0x00B8DA};
+        static const uint32_t irq_sites[] = {0x00833F, 0x008952, 0x000117, 0x00B82A, 0x00B865, 0x00B866, 0x00B86C, 0x00B898, 0x00B8DA};
         for (unsigned i = 0; i < sizeof irq_sites / sizeof irq_sites[0]; i++)
             interp_bridge_add_pre_opcode_hook(irq_sites[i], FfmqDebugFlyin);
     }
@@ -87,6 +95,7 @@ static void GameInitialize(void)
 
 void GameRunOneFrame(void)
 {
+    FfmqBridgeBeforeFrame();
     snes_beam_frame_driver_run_frame();
 }
 
