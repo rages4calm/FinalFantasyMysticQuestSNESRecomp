@@ -49,6 +49,40 @@ and from 20,450 it plays the Bone Dungeon fights to "Defeated the enemy". Not
 crossed: DSP voice envelopes (notes restart on the next key-on) and mid-frame
 PPU latches. Expect a garbled frame or two right after the install.
 
+## Whole-game sweep (bridge) and region-paced code
+
+`../.local/tools/bridge_sweep.py` starts the port from oracle snapshots taken
+every 10,000 TAS frames (31 points, 2:46 to 85:58) and plays 60 s of the TAS
+from each. It flags guest BRK, watchdog, interpreter cap, timeout and freeze,
+and writes `sweep/REPORT.md` plus a screenshot sheet per point. The oracle
+takes all 31 snapshots in one run (`ORACLE_SNAP_EVERY=10000`). It saves its
+whole memory around each snapshot's thread sync and restores it afterwards,
+so the replay is unchanged: final hash `da46edaf`, and each snapshot is
+byte-identical to a standalone one.
+
+- **First sweep:** 22/31 clean. The 8 crashes were all in the raster-IRQ
+  scanline trick (BRK at `$B862`/`$B8B4`/`$B8D0`). The IRQ landed more than
+  about 10 lines late because a compiled routine (`$DC63`, `$DFFF`) ran past
+  the comparator line before it could yield. The trick tolerates only a few
+  lines of slack: `3V + $0F` must keep the M flag set.
+- **Fix:** `recomp/generate.toml` now sets `instruction_blocks = true` and
+  `region_paced = true` (snesrecomp `docs/REGION_PACED_TIMING.md`). Compiled
+  code charges exact clocks and checks the IRQ deadline at every instruction
+  boundary.
+- **Second sweep:** **31/31 clean**, at 133-182 fps headless (165 on
+  average, up from 72-150). Power-on boot still runs 12,000 frames of the
+  TAS (title, opening, Behemoth) at 168 fps.
+- `FFMQ_DEBUG_LATE=1` prints the interrupted address at every raster-IRQ
+  entry: a late IRQ points straight at the compiled code that overran.
+
+Two caveats:
+- Run the sweep with `--jobs 1`. Parallel starts collide on the mods state
+  file ("cannot publish mod state").
+- The sweep proves "no crash, no freeze" over 60 s per point, not
+  correctness. Correctness checks so far: VRAM and CGRAM byte-identical to
+  bsnes 300 frames after a bridge, and the battles playing to "Defeated the
+  enemy".
+
 ## Fixed
 
 1. **WAI inside an IRQ handler** (framework, fork branch

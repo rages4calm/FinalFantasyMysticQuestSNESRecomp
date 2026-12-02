@@ -1,2 +1,4 @@
 schema = 1
 identity_file = "rom_identity.txt"
+instruction_blocks = true
+region_paced = true

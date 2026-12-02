@@ -78,8 +78,22 @@ static void FfmqDebugBrk(CpuState *cpu, uint32_t pc24)
     (void)pc24;
 }
 
+/* FFMQ_DEBUG_LATE=1: at each raster-IRQ entry ($0117), print the interrupted
+ * address (from the frame the CPU pushed) and the line the handler will latch.
+ * A late IRQ points at the compiled code that ran past the comparator line. */
+static void FfmqDebugIrqEntry(CpuState *cpu, uint32_t pc24)
+{
+    (void)pc24;
+    uint16_t s = cpu->S;
+    uint32_t at = ((uint32_t)g_ram[(uint16_t)(s + 4)] << 16) | ((uint32_t)g_ram[(uint16_t)(s + 3)] << 8) | g_ram[(uint16_t)(s + 2)];
+    fprintf(stderr, "[irq-entry] interrupted=%06X P=%02X vtime=%u inIrq=%d\n", (unsigned)at, g_ram[(uint16_t)(s + 1)],
+            g_snes ? g_snes->vTimer : 0, g_snes ? g_snes->inIrq : 0);
+}
+
 static void GameInitialize(void)
 {
+    if (getenv("FFMQ_DEBUG_LATE"))
+        interp_bridge_add_pre_opcode_hook(0x000117, FfmqDebugIrqEntry);
     FfmqBridgeInitialize();
     if (getenv("FFMQ_DEBUG_BRK"))
         interp_bridge_add_pre_opcode_hook(0x00011B, FfmqDebugBrk);
