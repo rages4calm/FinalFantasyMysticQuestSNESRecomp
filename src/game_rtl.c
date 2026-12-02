@@ -52,8 +52,29 @@ static void FfmqDebugFlyin(CpuState *cpu, uint32_t pc24)
                 (unsigned long long)cpu->master_cycles);
 }
 
+/* FFMQ_DEBUG_BRK=1: at the game's BRK vector ($00:011B), print the registers
+ * and the top of the stack (BRK pushed K, PC+2 and P; older bytes are the
+ * call chain's return addresses). */
+extern uint8_t g_ram[];
+static void FfmqDebugBrk(CpuState *cpu, uint32_t pc24)
+{
+    static int n;
+    if (n++ >= 3) return;
+    fprintf(stderr, "[ffmq-brk] A=%04X X=%04X Y=%04X S=%04X D=%04X DB=%02X P=%02X e=%u\n  stack:",
+            cpu->A, cpu->X, cpu->Y, cpu->S, cpu->D, cpu->DB, cpu->P, cpu->emulation);
+    for (unsigned i = 1; i <= 48; i++)
+        fprintf(stderr, " %02X", g_ram[(uint16_t)(cpu->S + i)]);
+    fprintf(stderr, "\n  ram $0110-$013F:");
+    for (unsigned i = 0x110; i < 0x140; i++)
+        fprintf(stderr, " %02X", g_ram[i]);
+    fprintf(stderr, "\n");
+    (void)pc24;
+}
+
 static void GameInitialize(void)
 {
+    if (getenv("FFMQ_DEBUG_BRK"))
+        interp_bridge_add_pre_opcode_hook(0x00011B, FfmqDebugBrk);
     if (getenv("FFMQ_DEBUG_FLYIN")) {
         interp_bridge_add_pre_opcode_hook(0x0C89EF, FfmqDebugFlyin);
         interp_bridge_add_pre_opcode_hook(0x0C8A76, FfmqDebugFlyin);

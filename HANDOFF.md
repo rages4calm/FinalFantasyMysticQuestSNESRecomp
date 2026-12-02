@@ -3,7 +3,11 @@
 > **Status (end of day): it boots.** Native build: title, logo fly-in,
 > crystals, Start, name entry, a new game on the Hill of Destiny, and the
 > first story dialogue, with the TAS's own inputs. It goes off the rails
-> around frame 3,000 (BRK at `$3A:7F83`). That's the next thing to chase.
+> around frame 3,000 (BRK at `$3A:7F83`). **Fixed (fix 5 below):** it now
+> runs 12,000 frames with the TAS's inputs, through the first battle against
+> the Behemoth, without a crash. The TAS drifts out of step there, which is
+> expected on a port, so beyond that point it needs a played or re-recorded
+> input.
 > The fixes that got it there are below, under "Fixed".
 
 ## Fixed
@@ -21,8 +25,18 @@
    `tas_00C7D8` are `emit = false`. Start on the title runs `$92F0` from
    inside the per-frame IRQ, which re-enables IRQs, waits frames and
    `JMP $803A` without an RTI. Native code there hit the watchdog.
-4. `src/game_rtl.c` has env-gated probes: `FFMQ_DEBUG_FLYIN=1` prints
-   registers at the fly-in loop and at each IRQ stage.
+4. **RTI used as a jump stays interpreted:** `ffmq_rti_dispatch` ($00:97BE,
+   `emit = false`). A `JSL` is followed by an inline table. The routine
+   rewrites the stacked return to the chosen entry and dispatches with
+   `RTI`. Compiled, the RTI ran as a plain return and left the stack a byte
+   off, so the first battle crashed with a BRK at `$3A:7F83`. Found by
+   bisecting the 139 native functions first used in frames 2800 to 3400
+   (`.local/tools/bisect_native.py`). It's the only RTI in the game outside
+   the four raster-IRQ stages.
+5. `src/game_rtl.c` has env-gated probes: `FFMQ_DEBUG_FLYIN=1` prints
+   registers at the fly-in loop and at each IRQ stage; `FFMQ_DEBUG_BRK=1`
+   dumps registers, the stack and the `$0110-$013F` trampolines at the game's
+   BRK vector.
 
 The rest of this file is the diagnosis as it was written before the fixes.
 

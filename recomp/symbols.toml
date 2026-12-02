@@ -671,13 +671,13 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x01AA68, first frame 2760, 26494 hits"
 
 [[func]]
-name = "tas_0097BE"
+name = "ffmq_rti_dispatch"
 addr = "97BE"
 bank = 0x00
-emit = true
+emit = false
 entry_m = 1
 entry_x = 1
-note = "TAS oracle call gap: site 0x02EF09, first frame 2931, 2754603 hits"
+note = "Kept interpreted: inline-table jump that dispatches with RTI (reads the table after the JSL, rewrites the stacked return, RTI). Compiled, the RTI ran as a return and left the stack a byte off: BRK at $3A:7F83 entering the first battle. Oracle site 0x02EF09, first frame 2931, 2754603 hits"
 
 [[func]]
 name = "tas_0097DA"
