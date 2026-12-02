@@ -1,0 +1,13 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Final Fantasy Mystic Quest",
+  "system": "SNES",
+  "type": "recomp",
+  "toolchain": "snesrecomp",
+  "status": "exploring",
+  "project": "FinalFantasyMysticQuestSNESRecomp",
+  "original": {
+    "region": "USA",
+    "sha1": "787c535aaca7b57f6b85fc02ceef106f7fe5ea59"
+  }
+}

@@ -1,0 +1,26 @@
+# ROM identity for Final Fantasy Mystic Quest — the single source of truth.
+#
+# Read by three consumers, so a revision change is made once, here:
+#   - the build   (CMake generates snesrecomp_rom_identity.h from this file)
+#   - tools/regen.sh
+#   - .github/workflows/release.yml
+#
+# Format is `key = value`, one per line; `#` starts a comment. Values may be
+# quoted. Leaving a digest empty means the build cannot verify a ROM it is
+# handed — it will say so rather than accept it.
+
+display_name    = Final Fantasy Mystic Quest
+rom_file        = Final Fantasy - Mystic Quest (USA).sfc
+# Every digest of the bare image (copier header stripped), so the Retro
+# catalog can take a submission's identity from this file rather than ask
+# the submitter to hash the ROM again. The build verifies on crc32/sha256.
+expected_crc32  = 6b19a2c6
+expected_md5    = da08f0559fade06f37d5fdf1b6a6d92e
+expected_sha1   = 787c535aaca7b57f6b85fc02ceef106f7fe5ea59
+expected_sha256 = 6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255
+rom_size        = 524288
+mapping         = lorom
+region          = USA
+# What a mod package's [[target]] game_id must name to apply to this title
+# (snesrecomp/docs/MOD_PACKAGES.md). Stable across revisions on purpose.
+game_id         = finalfantasymysticquest-usa
