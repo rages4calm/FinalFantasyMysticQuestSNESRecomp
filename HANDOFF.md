@@ -53,6 +53,47 @@ Destiny gameplay by frame 1,000. Not investigated yet. Candidates are
 brightness or HDMA setup, and the input-script frame alignment, since the TAS
 presses A from frame 1.
 
+## Update (same day): what the two blockers really are
+
+Both come down to **FFMQ's raster-interrupt chain**. The game's frame is
+driven by IRQs, not NMI. `$0112` holds `$21`: V-IRQ plus auto-joypad, with
+NMI off. The IRQ trampoline `$0117: JML $00:xxxx` gets its target rewritten
+at `$0118` by each handler, so one frame runs a chain of stages:
+
+| Stage | Line (bsnes) | Does |
+|---|---|---|
+| `$B82A` | 216 | latches V, turns the line into flags (`PHA/PLP`), busy-waits on the line |
+| `$B86C` | (vblank) | force blank, sets VTIME 7, runs the per-frame work (`JSR $8B69`), sets the frame flag `$D8` bit 6 |
+| `$B898` | 7 | latches V, the same flag trick |
+| `$B8DA` | 7+ | restores INIDISP from `$0110`, screen on |
+
+The main thread parks in `$0C:8000` (wait for `$D8` bit 6) between frames.
+The handlers rely on that: `$B86C` begins with `LDA #$80`, which only
+decodes correctly in 8-bit A, which the parked main thread guarantees.
+
+- **AOT build:** the IRQs land late or while the main thread is still in
+  16-bit code. The result is a BRK at `$00:B846` (v=225 instead of 216) or,
+  with RetroRecomp's bridge patches, at `$00:B86F` (M=0 on entry to `$B86C`).
+- **LLE build with `SNESRECOMP_APU_MASTER_CLOCK=1`:** the APU upload now
+  matches bsnes write for write, and the title logo draws, but the fly-in
+  never finishes. The loop at `$0C:89E8` (`JSL $0C8000; JSR $8A76;
+  CPX #$8B66; BNE`) never sees X wrap to `$8B66` (`$0C:8A93` is never
+  reached), and the same frame repeats. Without the master-clock APU it
+  hangs earlier, in the SPC upload handshake at `$0D:84C4`.
+- Ruled out: snesrecomp's per-game fast-forwards (`SNESRECOMP_NO_VBLANK_FF`,
+  `SNESRECOMP_NO_D9FF`: no change). FFMQ never uses the `PEA $C2AE` hack.
+
+### The fix to build next
+
+An FFMQ frame driver in `src/game_rtl.c`, modelled on the Illusion of Gaia
+port's (`Illusion of Gaia/src/game_rtl.c`). It services each raster IRQ on
+its comparator line while the guest runs in slices, so every stage lands
+where the hardware puts it: main thread parked, the right line latched.
+Check it against the oracle: `ORACLE_TRACE_213D` gives the latched lines,
+`ORACLE_TRACE_APU` the port traffic, `ORACLE_WRAM_AT` a WRAM snapshot, and
+`oracle_insns.csv` from a 600-frame idle run is the code the title must
+reach.
+
 ## Oracle data
 
 `../.local` (outside this repo) holds the bsnes v115 oracle, the 15-minute
