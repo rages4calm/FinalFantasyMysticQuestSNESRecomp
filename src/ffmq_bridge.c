@@ -33,6 +33,7 @@
 #include "snes/ppu.h"
 #include "snes/snes.h"
 #include "snes/spc.h"
+#include "snes/interp_bridge.h"
 
 extern CpuState g_cpu;
 extern Snes *g_snes;
@@ -54,6 +55,42 @@ static size_t s_size;
 static long s_at = -1;
 static unsigned s_port_frame;
 
+/* Poll-synced input (FFMQ_POLLS): "movie_frame pad" for every frame whose input
+ * the real game read, written by the oracle (ORACLE_POLLS). The game reads the
+ * pad in one place, $00:8BA0, through one of three LDA $4218; before each, the
+ * next consumed value goes into the pad state. A press then reaches the same
+ * game read it did on the console, whatever the port's lag frames are. */
+static uint32_t *s_poll_frame; static uint16_t *s_poll_pad;
+static size_t s_poll_n, s_poll_next; static bool s_poll_live;
+
+static void poll_hook(CpuState *cpu, uint32_t pc24)
+{
+    (void)cpu; (void)pc24;
+    if (!s_poll_live) return;
+    g_snes->input1_currentState = s_poll_next < s_poll_n ? s_poll_pad[s_poll_next++] : 0;
+}
+
+static void polls_load(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) { fprintf(stderr, "[bridge] cannot open %s\n", path); return; }
+    size_t cap = 1 << 19; unsigned fr, pad;
+    s_poll_frame = (uint32_t *)malloc(cap * sizeof *s_poll_frame); s_poll_pad = (uint16_t *)malloc(cap * sizeof *s_poll_pad);
+    while (s_poll_n < cap && fscanf(f, "%u %x", &fr, &pad) == 2) { s_poll_frame[s_poll_n] = fr; s_poll_pad[s_poll_n] = (uint16_t)pad; s_poll_n++; }
+    fclose(f);
+    interp_bridge_add_pre_opcode_hook(0x008BC2, poll_hook);
+    interp_bridge_add_pre_opcode_hook(0x008BC7, poll_hook);
+    interp_bridge_add_pre_opcode_hook(0x008BDF, poll_hook);
+    fprintf(stderr, "[bridge] %zu consumed inputs loaded\n", s_poll_n);
+}
+
+static void polls_start_at(uint32_t movie_frame)
+{
+    s_poll_next = 0;
+    while (s_poll_next < s_poll_n && s_poll_frame[s_poll_next] < movie_frame) s_poll_next++;
+    s_poll_live = s_poll_n != 0;
+}
+
 static bool take(size_t *off, void *dst, size_t n)
 {
     if (*off + n > s_size) return false;
@@ -64,7 +101,10 @@ static bool take(size_t *off, void *dst, size_t n)
 
 void FfmqBridgeInitialize(void)
 {
+    const char *polls = getenv("FFMQ_POLLS");
+    if (polls) polls_load(polls);
     const char *path = getenv("FFMQ_BRIDGE");
+    if (!path && polls) polls_start_at(0);   /* power-on replay */
     if (!path) return;
     FILE *f = fopen(path, "rb");
     if (!f) { fprintf(stderr, "[bridge] cannot open %s\n", path); return; }
@@ -135,12 +175,17 @@ static void install(void)
     g_snes->inIrq = false;
     snes_beam_frame_driver_set_position(pc & 0xFFFFFF, false);
 
+    if (s_poll_n) polls_start_at(frame);
     fprintf(stderr, "[bridge] installed oracle frame %u at port frame %u: pc %06X s %04X, %u register writes, spc pc %04X\n",
             frame, s_port_frame, (unsigned)(pc & 0xFFFFFF), w[3], n, spc.pc);
 }
 
 void FfmqBridgeBeforeFrame(void)
 {
+    static size_t start = (size_t)-1;
+    if (s_poll_live && start == (size_t)-1) start = s_poll_next;
+    if (s_poll_live && getenv("FFMQ_POLL_REPORT") && (s_port_frame - s_at) % 60 == 0 && (long)s_port_frame > s_at)
+        fprintf(stderr, "[polls] %ld frames after install: %zu reads\n", (long)s_port_frame - s_at, s_poll_next - start);
     if (s_file && (long)s_port_frame == s_at) {
         install();
         free(s_file); s_file = NULL;

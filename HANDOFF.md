@@ -107,6 +107,40 @@ in one run: `ORACLE_SNAP_EVERY=10000 ORACLE_SNAP_OFFSET=300`.
   for `--capture-out` runs: capture mode is already windowless and needs its
   own video driver.
 
+## Poll-synced input and where the remaining divergence comes from
+
+- **Poll-synced TAS input:** with `FFMQ_POLLS=polls.txt` the port gets the
+  TAS input one entry per game controller read. The file is written by the
+  oracle with `ORACLE_POLLS=...`: "movie_frame pad" for each of the 304,423
+  frames whose input the real game read. FFMQ reads the pad in one routine,
+  `$00:8BA0`, through `LDA $4218` at `$8BC2`/`$8BC7`/`$8BDF`. The bridge
+  hooks those three and loads the next consumed value just before each read.
+  It works from power-on (no `FFMQ_BRIDGE`) or from a snapshot (it starts at
+  the snapshot's frame). `FFMQ_POLL_REPORT=1` prints reads per 60 frames.
+- **Lag matches the console:** after a bridge at 40k and 50k the port makes
+  59/119/179/239 controller reads per 60/120/180/240 frames, against 60/120/180/240
+  on bsnes. That's read for read, one behind from the first frame.
+- **The install is exact:** bisecting the 40k point, the port matches bsnes
+  at +1, +2, +10, +50, +100, +110, +120 and +130 frames. VRAM is identical
+  and WRAM is identical apart from 1-2 bytes in the unused stack page.
+- **The first divergence is between +130 and +140:** the `$00DD` bit-6
+  "work pending" flag (set by `$E65F`/`$F0B0` with `LDA #$40 / TSB $DD`,
+  cleared by the per-frame task at `$83DF`) is still set on the port, and the
+  `$19A6` counter (`INC` at `$01:852D`) is one behind. Same logic, finishing
+  later in that frame. Once the line-216 IRQ's per-frame work catches the
+  main thread at a different point, inputs land on different state and the
+  scene drifts. Phoebe's dialogue at 40k is that.
+- **It's sub-frame CPU timing, not a logic bug.** Over 140 frames, the main
+  thread is busy at the line-7 IRQ 30x on bsnes and 31x on the port, and at
+  line 216 6x on both. The `$01:852D` probe shows the same code reached at
+  the same line in most frames, but 10-25 lines apart in some.
+  `FFMQ_DEBUG_PC=hex24` only fires when the instruction is interpreted, so it
+  sees too few compiled runs to say which routine is slow. The next tool
+  would be a per-function cycle count on both sides.
+- **For players this doesn't matter:** the game logic is right, as the
+  23/31 identical points and the lag match show. It matters for frame-exact
+  TAS sync and for the fidelity sweep.
+
 ## Fixed
 
 1. **WAI inside an IRQ handler** (framework, fork branch

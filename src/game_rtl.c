@@ -86,12 +86,21 @@ static void FfmqDebugIrqEntry(CpuState *cpu, uint32_t pc24)
     (void)pc24;
     uint16_t s = cpu->S;
     uint32_t at = ((uint32_t)g_ram[(uint16_t)(s + 4)] << 16) | ((uint32_t)g_ram[(uint16_t)(s + 3)] << 8) | g_ram[(uint16_t)(s + 2)];
-    fprintf(stderr, "[irq-entry] interrupted=%06X P=%02X vtime=%u inIrq=%d\n", (unsigned)at, g_ram[(uint16_t)(s + 1)],
-            g_snes ? g_snes->vTimer : 0, g_snes ? g_snes->inIrq : 0);
+    fprintf(stderr, "[irq-entry] interrupted=%06X P=%02X vtime=%u inIrq=%d mc=%llu\n", (unsigned)at, g_ram[(uint16_t)(s + 1)],
+            g_snes ? g_snes->vTimer : 0, g_snes ? g_snes->inIrq : 0, (unsigned long long)cpu->master_cycles);
+}
+
+/* FFMQ_DEBUG_PC=hex24: print the master clock each time that instruction runs
+ * (with FFMQ_DEBUG_LATE's IRQ entries it places the code within the frame). */
+static void FfmqDebugPc(CpuState *cpu, uint32_t pc24)
+{
+    fprintf(stderr, "[pc] %06X mc=%llu\n", (unsigned)pc24, (unsigned long long)cpu->master_cycles);
 }
 
 static void GameInitialize(void)
 {
+    if (getenv("FFMQ_DEBUG_PC"))
+        interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(getenv("FFMQ_DEBUG_PC"), NULL, 16), FfmqDebugPc);
     if (getenv("FFMQ_DEBUG_LATE"))
         interp_bridge_add_pre_opcode_hook(0x000117, FfmqDebugIrqEntry);
     FfmqBridgeInitialize();
