@@ -467,10 +467,10 @@ note = "TAS oracle call gap: site 0x00926D, first frame 45, 591366 hits"
 name = "tas_0092FC"
 addr = "92FC"
 bank = 0x00
-emit = true
+emit = false
 entry_m = 0
 entry_x = 0
-note = "TAS oracle call gap: site 0x0092F0, first frame 457, 6 hits"
+note = "Kept interpreted: reached from inside the per-frame IRQ when Start is pressed ($8BCF JMP $92F0), where the handler turns into the main thread (CLI, frame waits, JMP $803A, no RTI). TAS oracle call gap: site 0x0092F0, first frame 457, 6 hits"
 
 [[func]]
 name = "tas_009319"
@@ -2195,10 +2195,10 @@ note = "TAS oracle call gap: site 0x008158, first frame 484, 119 hits"
 name = "tas_00C7D8"
 addr = "C7D8"
 bank = 0x00
-emit = true
+emit = false
 entry_m = 0
 entry_x = 0
-note = "TAS oracle call gap: site 0x00815F, first frame 562, 415 hits"
+note = "Kept interpreted: reached from inside the per-frame IRQ when Start is pressed ($8BCF JMP $92F0), where the handler turns into the main thread (CLI, frame waits, JMP $803A, no RTI). TAS oracle call gap: site 0x00815F, first frame 562, 415 hits"
 
 [[func]]
 name = "tas_00C7FE"
@@ -8519,13 +8519,13 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x0B93D0, first frame 310939, 112 hits"
 
 [[func]]
-name = "tas_0C8000"
+name = "ffmq_wait_frame"
 addr = "8000"
 bank = 0x0C
 emit = true
 entry_m = 1
 entry_x = 0
-note = "TAS oracle call gap: site 0x00C7D0, first frame 44, 75099 hits"
+note = "Frame wait: spins on $D8 bit 6 until the next IRQ sets it. Oracle site 0x00C7D0, first frame 44, 75099 hits"
 
 [[func]]
 name = "tas_0C8013"

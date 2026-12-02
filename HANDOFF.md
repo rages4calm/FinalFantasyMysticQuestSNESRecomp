@@ -1,5 +1,32 @@
 # Handoff: boot status (2026-12-02)
 
+> **Status (end of day): it boots.** Native build: title, logo fly-in,
+> crystals, Start, name entry, a new game on the Hill of Destiny, and the
+> first story dialogue, with the TAS's own inputs. It goes off the rails
+> around frame 3,000 (BRK at `$3A:7F83`). That's the next thing to chase.
+> The fixes that got it there are below, under "Fixed".
+
+## Fixed
+
+1. **WAI inside an IRQ handler** (framework, fork branch
+   `fix/wai-inside-irq-handler`, pinned here). FFMQ's raster handlers
+   CLI/WAI for the same line's H-IRQ, which runs nested, then restore X.
+   The bridge stepped over that WAI and the beam driver never halted after a
+   handler, so the nested handler later fired over the main thread and
+   clobbered its X. That froze the title fly-in (X never reached `$8B66`)
+   and crashed the native build at `$B846`/`$B86F`.
+2. **APU timeline:** `src/main.c` defaults `SNESRECOMP_APU_MASTER_CLOCK=1`.
+   Without it the SPC stops answering the title's sound stream.
+3. **The IRQ-to-main handover stays interpreted:** `tas_0092FC` and
+   `tas_00C7D8` are `emit = false`. Start on the title runs `$92F0` from
+   inside the per-frame IRQ, which re-enables IRQs, waits frames and
+   `JMP $803A` without an RTI. Native code there hit the watchdog.
+4. `src/game_rtl.c` has env-gated probes: `FFMQ_DEBUG_FLYIN=1` prints
+   registers at the fly-in loop and at each IRQ stage.
+
+The rest of this file is the diagnosis as it was written before the fixes.
+
+
 ## Where it stands
 
 - Generate: 1,052 roots, giving 1,130 AOT variants and 232 LLE. The roots

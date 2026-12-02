@@ -1,4 +1,4 @@
-snesrecomp=98a5795a57f83b3aea21f1447eb34689a0f41c8e
+snesrecomp=64e880581cd1b12a2d8cd02b8fc0b2a72fdb1e65
 recomp-ui=d6b40809a9202eb69a89a61aedb37addfee2ecdb
 recomp-net=7a4d330ecf995b881d167234da3c0b01675fd512
 retcomm-rbengine=2a03e73693acee0fb78076ea058642c931bef12e

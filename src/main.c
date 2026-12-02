@@ -25,6 +25,7 @@
  * complete list of hooks and what each is for.
  */
 
+#include <stdlib.h>
 #include "host_main.h"
 #include "game_rtl.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
@@ -63,5 +64,16 @@ static const SnesDesktopHostGame kGameHost = {
 #endif
 int main(int argc, char **argv)
 {
+    /* FFMQ streams its sound data to the SPC700 through a byte-by-byte port
+     * handshake during the title. On the relative APU timeline the SPC stops
+     * answering partway and the title hangs; the master-clock APU timeline
+     * matches bsnes v115 write for write. An explicit setting still wins. */
+    if (!getenv("SNESRECOMP_APU_MASTER_CLOCK")) {
+#ifdef _WIN32
+        _putenv_s("SNESRECOMP_APU_MASTER_CLOCK", "1");
+#else
+        setenv("SNESRECOMP_APU_MASTER_CLOCK", "1", 0);
+#endif
+    }
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }
