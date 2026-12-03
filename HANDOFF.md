@@ -332,3 +332,34 @@ scripts.
 - First finding: most uncovered code is entered by the `$00:97D9` RTI of the
   inline-table dispatcher (`$97BE`, kept LLE): its targets in bank 02 (battle)
   are never compiled because tas_explore saw them only as goto landings.
+
+## 2026-12-03: title-screen crash from the exit-width directives (fixed)
+
+Carl's first playtest of ae7a695: Start on the title froze the game (music
+kept going) and looked like a dead controller. His B marks + the gap log
+showed `$8BCF` (Start) -> `$92F0` -> `$92FC` -> `JSL $C7D8` -> BRK at
+`$00:930D` (the JSL's return-1). The pad was fine. Every earlier test
+started from bridge snapshots past the title, so boot was never exercised.
+
+- Cause: several observed exit directives (bisected first to
+  `exit_mx_variant 009BC4 0 0 0 0`) let `$0C:8000` (frame wait) compile at
+  M1X1, and the IRQ-to-main-thread handover ($92FC -> $C7D8 -> $0C:8000)
+  breaks when it is native. Fix: `$0C:8000` emit=false in symbols.toml.
+- Declaring `$0C:8000`'s exit widths (it is PHP..PLP, provably preserving)
+  lets its callers compile and crashes inside the raster IRQ at `$00:B8D0`;
+  left out. So code around the frame wait must stay interpreted for now --
+  a framework-level issue worth handing to the snesrecomp session.
+- Interim result: 1314 AOT / 131 LLE (superseded, see below).
+- New gate before any build goes to Carl: `.local/tools/boot_test.sh`
+  (power-on, Start, name entry, onto the Hill of Destiny; PASS = no BRK and
+  the hero moved off the title position) plus a Continue-from-save check.
+
+**Final decision (same night):** with the frame wait pinned the build booted
+and loaded saves, but the full 31-point sweep crashed at 27 points (raster IRQ
+$B846/$B862/$B8D0 and $0C:D0C1). Observed exit widths are not safe as compile
+facts here: they move code next to the IRQ chain into native code. All 176
+directives were removed (kept in `.local/exit_directives.kept.txt` for
+reference); the 67 seeded entries stay. Result: 1179 AOT / 244 LLE, boot test
+PASS, Continue PASS, sweep 31/31 clean, uncovered opcodes 2108 -> 1029.
+Next step for coverage is the framework side (why native code near the
+IRQ-to-main handover breaks), not more observed directives.
