@@ -369,8 +369,7 @@ IRQ-to-main handover breaks), not more observed directives.
 **Turbo was slow** because `_interp_run_core` called `getenv("SNESRECOMP_WLOG_STATE")` on every interpreter entry. That one call took about 42% of all frame time (ucrtbase), and it made battles choppy at normal speed too.
 - Found with the env-gated sampler `FFMQ_PROF=<file>` in `src/ffmq_playtest.c`, reported by `tools/prof_report.py EXE FILE` (needs `LLVM_NM`).
 - Caching it: uncapped fps went from 120 to 211 on f100000. The worst frame across four sweep points is now about 8 ms.
-- Upstream on the fork as 27f33ad2 (plus three other hot-path getenv caches).
-- The submodule here still has the same edit uncommitted against the cfa6a886 pin. Drop it at the next repin.
+- Upstream on the fork as 27f33ad2 (plus three other hot-path getenv caches); the port is pinned there now.
 
 **Hold-to-run** lives in `src/ffmq_run.c`. Y by default; `run_button.txt` beside the exe can name B/Y/X/A/L/R/SELECT or OFF.
 - How walking works: `$1928` is the walk speed and `$1926` is the step counter. The counter is set to $0F at each step and has the speed subtracted every frame (`$01:93AD`). The per-frame delta is `$1928 * dir` via the PPU multiplier (`$01:8C83`).
