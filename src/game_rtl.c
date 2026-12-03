@@ -92,13 +92,33 @@ static void FfmqDebugIrqEntry(CpuState *cpu, uint32_t pc24)
 
 /* FFMQ_DEBUG_PC=hex24: print the master clock each time that instruction runs
  * (with FFMQ_DEBUG_LATE's IRQ entries it places the code within the frame). */
+#include "snes/ppu.h"
+extern Ppu *g_ppu;
 static void FfmqDebugPc(CpuState *cpu, uint32_t pc24)
 {
-    fprintf(stderr, "[pc] %06X mc=%llu\n", (unsigned)pc24, (unsigned long long)cpu->master_cycles);
+    fprintf(stderr, "[pc] %06X mc=%llu A=%04X X=%04X D=%04X P=%02X remap=%u inc=%u hi=%d vptr=%04X\n", (unsigned)pc24,
+            (unsigned long long)cpu->master_cycles, cpu->A, cpu->X, cpu->D, cpu->P,
+            g_ppu ? g_ppu->vramRemapMode : 99u, g_ppu ? g_ppu->vramIncrement : 0u,
+            g_ppu ? (int)g_ppu->vramIncrementOnHigh : -1, g_ppu ? g_ppu->vramPointer : 0u);
+}
+
+/* FFMQ_DEBUG_VREAD=1: at the VRAM->WRAM read DMA set-up ($01:D5BD), print
+ * its parameters ($192B VRAM address, $192D bank, $192E WRAM address, $1930
+ * size) and the VRAM words at the source. */
+static void FfmqDebugVread(CpuState *cpu, uint32_t pc24)
+{
+    (void)cpu; (void)pc24;
+    uint16_t va = (uint16_t)(g_ram[0x192B] | g_ram[0x192C] << 8);
+    uint16_t wa = (uint16_t)(g_ram[0x192E] | g_ram[0x192F] << 8);
+    uint16_t sz = (uint16_t)(g_ram[0x1930] | g_ram[0x1931] << 8);
+    fprintf(stderr, "[vread] vram=%04X -> %02X:%04X size=%04X  vram[va..]=%04X %04X %04X %04X\n", va, g_ram[0x192D], wa, sz,
+            g_ppu->vram[va & 0x7fff], g_ppu->vram[(va + 1) & 0x7fff], g_ppu->vram[(va + 2) & 0x7fff], g_ppu->vram[(va + 3) & 0x7fff]);
 }
 
 static void GameInitialize(void)
 {
+    if (getenv("FFMQ_DEBUG_VREAD"))
+        interp_bridge_add_pre_opcode_hook(0x01D5BD, FfmqDebugVread);
     if (getenv("FFMQ_DEBUG_PC"))
         interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(getenv("FFMQ_DEBUG_PC"), NULL, 16), FfmqDebugPc);
     if (getenv("FFMQ_DEBUG_LATE"))
