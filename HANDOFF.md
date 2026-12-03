@@ -308,3 +308,27 @@ reach.
 `../.local` (outside this repo) holds the bsnes v115 oracle, the 15-minute
 `tas_explore` output (landings, edges, RAM code, codemap) and the converter
 scripts.
+
+## Playtest logging and the gap sweep (2026-12-02, after Illusion of Gaia)
+
+- `src/ffmq_playtest.c`: on when `diagnostics/on.txt` sits beside the exe, or
+  `FFMQ_DIAG_DIR=<dir>`. **B** = bug mark: `mark-<id>.sav` (save state),
+  `mark-<id>.bmp` (screen) and a MARK line with map `$0E88`, x `$0E89`, y
+  `$0E8A`, facing `$0E8B` in `session-<t>.txt` (which also logs every map
+  change). `gaps-<t>.txt` lists every opcode the interpreter ran (pc, m, x,
+  count, first frame, map, entry kind, predecessor pc), via
+  `g_interp_bridge_pc_hook`. Rewritten every 30 s and at exit.
+  `FFMQ_DIAG_MARK_AT=N` fakes a mark at frame N for headless tests.
+- `tools/playtest_gaps.py LOG|DIR ...`: classifies each opcode against
+  `src/gen/program_manifest.json` as uncovered (real gap), tier-down (compiled
+  node ran interpreted) or expected (lle_only node), groups uncovered code into
+  regions with how each is reached, writes REPORT.md and a tas_explore-style
+  gaps.json for `.local/tools/gaps_to_symbols.py`.
+- `.local/tools/gap_sweep.py`: Gaia's sweep for FFMQ. Each oracle snapshot:
+  bridge in, TAS input for `--tas` s, then a fixed explore pattern for
+  `--explore` s, headless, logger on; then the analyzer over all points.
+- Playtest: `FFMQ\play\FFMQ Playtest.cmd` (desktop shortcut "FFMQ Playtest")
+  runs the game with logging and writes `diagnostics\report\REPORT.md` on exit.
+- First finding: most uncovered code is entered by the `$00:97D9` RTI of the
+  inline-table dispatcher (`$97BE`, kept LLE): its targets in bank 02 (battle)
+  are never compiled because tas_explore saw them only as goto landings.
