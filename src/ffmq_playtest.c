@@ -7,7 +7,7 @@
  *   B key      a bug mark: saves diagnostics/mark-<id>.sav (a save state of
  *              this moment), diagnostics/mark-<id>.bmp (the frame on screen)
  *              and a MARK line with map and position in the session log.
- *              Play is not paused. The window title says "marked".
+ *              Play is not paused. "MARKED" shows on screen for 1.5 s.
  *   session    diagnostics/session-<t>.txt: one line per map change (frame,
  *              map id $0E88, x $0E89, y $0E8A, facing $0E8B) and every mark.
  *   gaps       diagnostics/gaps-<t>.txt: every opcode the interpreter ran,
@@ -247,9 +247,14 @@ void FfmqPlaytestBeforeFrame(void) {
 #endif
     int down = keys && keys[SDL_SCANCODE_B];
     /* FFMQ_DIAG_MARK_AT=N: a mark at frame N, for headless tests of this path. */
-    static long mark_at = -2;
-    if (mark_at == -2) { const char *e = getenv("FFMQ_DIAG_MARK_AT"); mark_at = e ? atol(e) : -1; }
-    if (mark_at >= 0 && snes_frame_counter == mark_at) down = 1;
+    /* (a comma list marks at each frame) */
+    static const char *mark_at;
+    static int mark_init;
+    if (!mark_init) { mark_init = 1; mark_at = getenv("FFMQ_DIAG_MARK_AT"); }
+    for (const char *e = mark_at; e && *e; ) {
+        if (atol(e) == snes_frame_counter) { down = 1; held = 0; break; }
+        e = strchr(e, ','); if (e) e++;
+    }
     if (down && !held) {
         unsigned id = (unsigned)time(NULL);
         if (id <= s_mark_id) id = s_mark_id + 1;
@@ -278,11 +283,54 @@ void FfmqPlaytestBeforeFrame(void) {
     }
 }
 
+/* On-screen confirmation: "MARKED" in a yellow-bordered box at the top of
+ * the picture for 1.5 s (the window title is invisible in fullscreen). Drawn
+ * into the frame after the screenshot is taken, so the screenshot is clean. */
+static int s_banner;
+static const uint8_t kGlyphs[6][7] = { /* 5x7: M A R K E D */
+    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}, {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},
+    {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}, {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}, {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E}};
+static void Px(int x, int y, uint32_t c) {
+    const int w = 256 + g_ppu->extraFrameLeft + g_ppu->extraFrameRight;
+    if (x < 0 || y < 0 || x >= w || y >= 224) return;
+    memcpy(g_ppu->renderBuffer + (size_t)y * g_ppu->renderPitch + (size_t)x * 4, &c, 4);
+}
+static void DrawBanner(void) {
+    if (!g_ppu || !g_ppu->renderBuffer) return;
+    const int scale = 2, bw = 6 * 6 * scale + 10, bh = 7 * scale + 10;
+    const int x0 = (256 + g_ppu->extraFrameLeft + g_ppu->extraFrameRight - bw) / 2, y0 = 6;
+    const uint32_t yellow = 0x00FFD400, dark = 0x00101010;
+    for (int y = 0; y < bh; y++)
+        for (int x = 0; x < bw; x++)
+            Px(x0 + x, y0 + y, (x < 2 || y < 2 || x >= bw - 2 || y >= bh - 2) ? yellow : dark);
+    for (int g = 0; g < 6; g++)
+        for (int r = 0; r < 7; r++)
+            for (int c = 0; c < 5; c++)
+                if (kGlyphs[g][r] & (0x10 >> c))
+                    for (int dy = 0; dy < scale; dy++)
+                        for (int dx = 0; dx < scale; dx++)
+                            Px(x0 + 5 + (g * 6 + c) * scale + dx, y0 + 5 + r * scale + dy, yellow);
+}
+
 void FfmqPlaytestAfterDraw(void) {
-    if (!s_on || !s_mark_pending) return;
-    s_mark_pending = 0;
-    char path[1200], leaf[64];
-    snprintf(leaf, sizeof leaf, "mark-%u.bmp", s_mark_id);
-    DiagPath(path, sizeof path, leaf);
-    WriteBmp(path);
+    if (!s_on) return;
+    if (s_mark_pending) {
+        s_mark_pending = 0;
+        char path[1200], leaf[64];
+        snprintf(leaf, sizeof leaf, "mark-%u.bmp", s_mark_id);
+        DiagPath(path, sizeof path, leaf);
+        WriteBmp(path);
+        s_banner = 90;
+    }
+    if (s_banner > 0) {
+        s_banner--;
+        DrawBanner();
+        /* FFMQ_DIAG_BANNER_SHOT: headless proof the banner reaches the frame */
+        if (s_banner == 60 && getenv("FFMQ_DIAG_BANNER_SHOT")) {
+            char path[1200];
+            DiagPath(path, sizeof path, "banner-test.bmp");
+            WriteBmp(path);
+        }
+    }
 }
