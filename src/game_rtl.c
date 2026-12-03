@@ -37,6 +37,7 @@
 #include "beam_frame_driver.h"
 #include "ffmq_bridge.h"
 #include "ffmq_playtest.h"
+#include "ffmq_run.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -126,6 +127,7 @@ static void GameInitialize(void)
         interp_bridge_add_pre_opcode_hook(0x000117, FfmqDebugIrqEntry);
     FfmqBridgeInitialize();
     FfmqPlaytestInitialize();
+    FfmqRunInitialize();
     if (getenv("FFMQ_DEBUG_BRK"))
         interp_bridge_add_pre_opcode_hook(0x00011B, FfmqDebugBrk);
     if (getenv("FFMQ_DEBUG_FLYIN")) {
@@ -142,6 +144,7 @@ void GameRunOneFrame(void)
 {
     FfmqBridgeBeforeFrame();
     FfmqPlaytestBeforeFrame();
+    FfmqRunBeforeFrame();
     snes_beam_frame_driver_run_frame();
 }
 

@@ -363,3 +363,21 @@ reference); the 67 seeded entries stay. Result: 1179 AOT / 244 LLE, boot test
 PASS, Continue PASS, sweep 31/31 clean, uncovered opcodes 2108 -> 1029.
 Next step for coverage is the framework side (why native code near the
 IRQ-to-main handover breaks), not more observed directives.
+
+## 2026-12-03 evening: turbo speed and hold-to-run
+
+**Turbo was slow** because `_interp_run_core` called `getenv("SNESRECOMP_WLOG_STATE")` on every interpreter entry. That one call took about 42% of all frame time (ucrtbase), and it made battles choppy at normal speed too.
+- Found with the env-gated sampler `FFMQ_PROF=<file>` in `src/ffmq_playtest.c`, reported by `tools/prof_report.py EXE FILE` (needs `LLVM_NM`).
+- Caching it: uncapped fps went from 120 to 211 on f100000. The worst frame across four sweep points is now about 8 ms.
+- Upstream on the fork as 27f33ad2 (plus three other hot-path getenv caches).
+- The submodule here still has the same edit uncommitted against the cfa6a886 pin. Drop it at the next repin.
+
+**Hold-to-run** lives in `src/ffmq_run.c`. Y by default; `run_button.txt` beside the exe can name B/Y/X/A/L/R/SELECT or OFF.
+- How walking works: `$1928` is the walk speed and `$1926` is the step counter. The counter is set to $0F at each step and has the speed subtracted every frame (`$01:93AD`). The per-frame delta is `$1928 * dir` via the PPU multiplier (`$01:8C83`).
+- Running sets speed 2 only when the counter is odd or idle, which keeps the hero on the grid.
+- It only applies while speed is 1 and a direction is held, so scripted movement is left alone.
+- Verified: 4 tiles take 32 frames instead of 56, and the hero stays aligned.
+
+**Gate on this build:** boot PASS, Continue PASS, sweep 31/31, and sweep with `--run` (Y held on every walk) 31/31.
+
+Research aid: `FFMQ_RAMDUMP="first last path"` dumps WRAM $0000-$1FFF for each frame.

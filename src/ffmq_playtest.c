@@ -193,9 +193,108 @@ static void SetTitle(const char *text) {
     SDL_SetWindowTitle(win, text ? text : s_title);
 }
 
+/* ---- sampling profiler (FFMQ_PROF=path) ---------------------------------
+ * Diagnostic only. A thread samples the main thread's instruction pointer
+ * about every millisecond; at exit it writes "rva count" lines, which
+ * tools/prof_report.py maps to function names with llvm-nm. */
+#ifdef _WIN32
+#include <windows.h>
+static HANDLE s_prof_thread_target;
+static volatile LONG s_prof_stop;
+static uint64_t *s_prof_rva;
+static uint32_t *s_prof_cnt;
+enum { kProfSlots = 1 << 20 };
+static char s_prof_path[1100];
+static DWORD WINAPI ProfThread(LPVOID arg) {
+    (void)arg;
+    uintptr_t base = (uintptr_t)GetModuleHandleA(NULL);
+    while (!s_prof_stop) {
+        Sleep(1);
+        if (SuspendThread(s_prof_thread_target) == (DWORD)-1) continue;
+        CONTEXT c; memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_FULL;
+        if (GetThreadContext(s_prof_thread_target, &c)) {
+            uint64_t ip = (uint64_t)c.Rip;
+            uint64_t rva = ip >= base && ip - base < 0x7FFFFFFF ? ip - base : ip | (1ull << 63);
+            if (rva >> 63) {
+                /* Outside the exe: unwind to the first exe frame and charge
+                 * the sample to it (bit 62 marks "time spent in a callee DLL"). */
+                CONTEXT u = c;
+                for (int d = 0; d < 32; d++) {
+                    DWORD64 img = 0; PVOID hd; DWORD64 est[2];
+                    PRUNTIME_FUNCTION fe = RtlLookupFunctionEntry(u.Rip, &img, NULL);
+                    if (!fe) { u.Rip = *(DWORD64 *)u.Rsp; u.Rsp += 8; }
+                    else RtlVirtualUnwind(UNW_FLAG_NHANDLER, img, u.Rip, fe, &u, &hd, est, NULL);
+                    if (!u.Rip) break;
+                    if (u.Rip >= base && u.Rip - base < 0x7FFFFFFF) { rva = (u.Rip - base) | (1ull << 62); break; }
+                }
+            }
+            uint32_t h = (uint32_t)((rva ^ (rva >> 29)) * 2654435761u) & (kProfSlots - 1);
+            while (s_prof_cnt[h] && s_prof_rva[h] != rva) h = (h + 1) & (kProfSlots - 1);
+            s_prof_rva[h] = rva; s_prof_cnt[h]++;
+        }
+        ResumeThread(s_prof_thread_target);
+    }
+    return 0;
+}
+/* Frame-time histogram, host time between BeforeFrame calls (ms buckets). */
+static int s_prof_on;
+static unsigned s_ft_hist[64];
+static double s_ft_max;
+static int s_ft_max_frame, s_ft_frame;
+static void ProfFrame(void) {
+    static LARGE_INTEGER last, freq;
+    LARGE_INTEGER now; QueryPerformanceCounter(&now);
+    if (!freq.QuadPart) QueryPerformanceFrequency(&freq);
+    s_ft_frame++;
+    if (last.QuadPart && s_ft_frame > 130) {
+        double ms = 1000.0 * (double)(now.QuadPart - last.QuadPart) / (double)freq.QuadPart;
+        s_ft_hist[ms < 63 ? (int)ms : 63]++;
+        if (ms > s_ft_max) { s_ft_max = ms; s_ft_max_frame = s_ft_frame; }
+    }
+    last = now;
+}
+static void ProfWrite(void) {
+    s_prof_stop = 1;
+    Sleep(5);
+    FILE *f = fopen(s_prof_path, "w");
+    if (!f) return;
+    fprintf(f, "# frametime max %.2f ms at frame %d; hist", s_ft_max, s_ft_max_frame);
+    for (int i = 0; i < 64; i++) if (s_ft_hist[i]) fprintf(f, " %d:%u", i, s_ft_hist[i]);
+    fprintf(f, "\n");
+    for (unsigned i = 0; i < kProfSlots; i++)
+        if (s_prof_cnt[i]) {
+            uint64_t r = s_prof_rva[i];
+            if (!(r >> 63)) { fprintf(f, "%08X %u\n", (unsigned)r, s_prof_cnt[i]); continue; }
+            HMODULE m = NULL; char name[MAX_PATH] = "?";
+            if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                   (LPCSTR)(uintptr_t)(r & ~(1ull << 63)), &m))
+                GetModuleFileNameA(m, name, sizeof name);
+            const char *leaf = strrchr(name, '\\');
+            fprintf(f, "MOD %s %u\n", leaf ? leaf + 1 : name, s_prof_cnt[i]);
+        }
+    fclose(f);
+}
+static void ProfStart(void) {
+    const char *p = getenv("FFMQ_PROF");
+    if (!p || !*p) return;
+    snprintf(s_prof_path, sizeof s_prof_path, "%s", p);
+    s_prof_rva = calloc(kProfSlots, sizeof *s_prof_rva);
+    s_prof_cnt = calloc(kProfSlots, sizeof *s_prof_cnt);
+    if (!s_prof_rva || !s_prof_cnt) return;
+    s_prof_on = 1;
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &s_prof_thread_target,
+                    THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, 0);
+    atexit(ProfWrite);
+    CreateThread(NULL, 0, ProfThread, NULL, 0, NULL);
+}
+#else
+static void ProfStart(void) {}
+#endif
+
 /* ---- public ----------------------------------------------------------- */
 
 void FfmqPlaytestInitialize(void) {
+    ProfStart();
     const char *env = getenv("FFMQ_DIAG_DIR");
     if (env && *env) {
         snprintf(s_dir, sizeof s_dir, "%s", env);
@@ -230,7 +329,25 @@ void FfmqPlaytestInitialize(void) {
     fprintf(stderr, "[ffmq-diag] playtest logging on: %s\n", s_dir);
 }
 
+/* FFMQ_RAMDUMP="first last path": append WRAM $0000-$1FFF of each frame in
+ * [first, last] to path (8 KiB per frame). Research aid. */
+static void RamDumpFrame(void) {
+    static int init, first, last, frame; static FILE *f;
+    if (!init) {
+        init = 1;
+        const char *e = getenv("FFMQ_RAMDUMP");
+        char path[1100];
+        if (e && sscanf(e, "%d %d %1099[^\n]", &first, &last, path) == 3) f = fopen(path, "wb");
+    }
+    frame++;
+    if (f && frame >= first && frame <= last) { fwrite(g_ram, 1, 0x2000, f); fflush(f); }
+}
+
 void FfmqPlaytestBeforeFrame(void) {
+    RamDumpFrame();
+#ifdef _WIN32
+    if (s_prof_on) ProfFrame();
+#endif
     if (!s_on) return;
     static int map = -1, held;
     if (g_ram[0x0E88] != map) {
