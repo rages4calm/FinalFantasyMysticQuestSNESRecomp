@@ -157,7 +157,16 @@ in one run: `ORACLE_SNAP_EVERY=10000 ORACLE_SNAP_OFFSET=300`.
   `program_manifest.json` found 231 entry points that still run in the
   interpreter, out of 1,523 used. It was 1,474 before seeding. They're in
   `../.local/explore-manifest/gaps.json`.
-- **Save screen: broken, reported to the snesrecomp session.** Opening Save
+- **Save screen: fixed in snesrecomp** (fork `f4ec17a0`, pinned here in
+  96fc7c5). A 16-bit store to `$2118` took a word fast path,
+  `WriteVramWord` in `common_rtl.c`, that ignored the VMAIN remap and
+  increment mode and bypassed `ppu_write`. The fast path is gone. The save
+  screen's VRAM now equals bsnes byte for byte, and its three "Empty!"
+  slots draw. **Save/load round trip checked:** saving to slot 1 in Focus
+  Tower gives "Save Completed" and writes `saves/save.srm`. After a fresh
+  boot, the file screen lists it (Focus Tower 1F, Level 10, 00:34), and
+  loading it resumes there. The fidelity sweep is still 30/31.
+- **Superseded, the original report:** Save screen broken. Opening Save
   shows noise instead of three "Empty!" boxes. The font blitter `$00:8E54`
   writes VRAM through direct page `$2100` with VMAIN `$88` (remap mode 2).
   The port matches bsnes on every register and loaded word and on the VRAM
