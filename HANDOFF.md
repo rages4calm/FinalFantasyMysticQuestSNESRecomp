@@ -141,6 +141,34 @@ in one run: `ORACLE_SNAP_EVERY=10000 ORACLE_SNAP_OFFSET=300`.
   23/31 identical points and the lag match show. It matters for frame-exact
   TAS sync and for the fidelity sweep.
 
+## Status 2026-12-02 (late): player-facing checks
+
+- **Cycle drift: fixed in snesrecomp** (fork `fix/ffmq-cycle-drift`
+  0860c168, pinned here in f998288). Region-paced code now settles DRAM
+  refresh and HDMA stalls before its IRQ deadline poll. Before, a stall paid
+  late made the line-7 IRQ two instructions late, which pushed the nested
+  H-IRQ between `CLI` and `WAI`. Fidelity sweep: **30/31 points
+  state-identical**, and 40000 is now VRAM 0 / WRAM 22. 20000 still
+  diverges, and identically with everything interpreted, so it's a separate
+  bug.
+- **Sound: works.** A 20 s headless capture of boot and title is silent for
+  2 s (boot), then has steady audio (peaks 3,500-9,000).
+- **Gaps:** a 15-minute `tas_explore` run against this build's
+  `program_manifest.json` found 231 entry points that still run in the
+  interpreter, out of 1,523 used. It was 1,474 before seeding. They're in
+  `../.local/explore-manifest/gaps.json`.
+- **Save screen: broken, reported to the snesrecomp session.** Opening Save
+  shows noise instead of three "Empty!" boxes. The font blitter `$00:8E54`
+  writes VRAM through direct page `$2100` with VMAIN `$88` (remap mode 2).
+  The port matches bsnes on every register and loaded word and on the VRAM
+  pointer, but the bytes land in VRAM unremapped. The suspect is the
+  runner's deferred PPU write journal resolving addresses after the game
+  restores VMAIN to `$80`. The repro is in
+  `../.local/savetest/` (`map.ffqs`, `in1.txt`, `dump2.txt`,
+  `save-real.ffqs`). The TAS never saves (its SRAM stays at power-on
+  contents), so the save and load round trip is untested until this is
+  fixed.
+
 ## Fixed
 
 1. **WAI inside an IRQ handler** (framework, fork branch
