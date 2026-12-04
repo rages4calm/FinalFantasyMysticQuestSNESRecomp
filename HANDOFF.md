@@ -380,3 +380,26 @@ IRQ-to-main handover breaks), not more observed directives.
 **Gate on this build:** boot PASS, Continue PASS, sweep 31/31, and sweep with `--run` (Y held on every walk) 31/31.
 
 Research aid: `FFMQ_RAMDUMP="first last path"` dumps WRAM $0000-$1FFF for each frame.
+
+## 2026-12-03 night: first routine lifted to C (hle_func pilot)
+
+`$01:8C83` (the per-frame walk delta) is now readable C: `HleWalkDelta` in `src/ffmq_field.c`, declared at the bottom of `recomp/bank01.cfg`, outside the generated block. Regen rewrites that block from `recomp/symbols.toml`, so hand-written `func`/`hle_func` lines must go below it.
+- The helper replays the original's bus accesses, open bus, PPU multiplier writes, stack byte and clock charges instruction by instruction, so it is exact, not approximate.
+- It needed snesrecomp d74d7d75. FFMQ's walk loop `$01:946B` yields at the frame wait and resumes in the interpreter, which reaches `$8C83` by `JMP` at `$01:94C4`. Before that commit the interpreter only intercepted calls, so the ROM bytes always ran. Regen now also emits `src/gen/hle_funcs_v2.c` listing every hle_func PC for the interpreter.
+- Also since d74d7d75, the per-frame oracle (`SNESRECOMP_ORACLE_FRAMES=1`) runs the ROM bytes for hle_func PCs in its interpreted pass, so it compares helper against ROM.
+
+**How to verify a lifted routine:**
+1. A/B the WRAM dumps against the plain build. Copy `.local/conttest/saves` over the test folder before every run: Continue runs write `save.srm`, and a stale save makes identical builds differ from about frame 607.
+2. Run the frame oracle.
+3. Run a negative control: a deliberately broken helper must show up in both checks.
+
+**Results:**
+| Check | Correct helper | Broken (delta ×2) |
+|---|---|---|
+| Calls reached (3,300-frame Continue + walk/run script) | 17+ | 17+ |
+| WRAM vs plain build | identical, all 3,300 frames | diverges at frame ~1518 |
+| Frame oracle | 0 differing | 26 frame_diff |
+
+`tools/dis65.py ROM BB:AAAA [count m x]` is a linear 65816 disassembler built on snesrecomp's decoder, for lifting.
+
+**Gate on this build (d74d7d75):** boot PASS, Continue PASS, sweep 31/31, and sweep with `--run` 31/31.
