@@ -10,11 +10,24 @@
  *          so the step ends after 16 pixels whatever the speed. $FF = idle.
  *   $01:8C83  per-frame delta = $1928 * direction via the PPU multiplier.
  *
- * Switching speed 1 -> 2 is only grid-safe when the counter is odd (15, 13,
- * ... : an even number of pixels left) or idle; 2 -> 1 is always safe. Speed
- * is only touched while it is 1 (or our own 2), so scripted movement at
- * other speeds is left alone, and only while a direction is held, so
- * cutscenes that walk the hero at speed 1 do not run.
+ * A step, traced frame by frame: the frame a step starts, the game sets
+ * $1926 = $0F, writes $1928 = 1 and moves 1 pixel. Every later frame
+ * subtracts $1928 and moves $1928 pixels while the result is >= 0; the
+ * frame it goes negative is the next step's first frame. So a counter of c
+ * means exactly c pixels are left, and switching 1 -> 2 is grid-exact only
+ * when c is EVEN (14, 12, ... 2): 14 = 7 frames of 2. Switching at an odd c
+ * loses a pixel: 15 at speed 2 is 13, 11, ... 1 = 7 frames = 14 pixels.
+ * At c = 0 speed goes back to 1, so the step ends on $FF as walking does
+ * (0 - 2 would leave $FE).
+ * (The first version switched on odd counters. Each running step then
+ * moved 15 pixels while the tile position still counted 16, so the camera
+ * and the hero's sprite slid one pixel off the map per step: walls you
+ * pass through, chests a tile off, map edges streamed in the wrong place,
+ * all reset by the next room change. The 2026-12-05 playtest.)
+ * 2 -> 1 is always exact. Speed is only touched while it is 1 (or our own
+ * 2), so scripted movement at other speeds is left alone, and only while a
+ * direction is held, so cutscenes that walk the hero at speed 1 do not run.
+ * A run step is 9 frames instead of 16 (1 + 1 at speed 1, then 7 at 2).
  *
  * Button: Y by default. A file "run_button.txt" beside the exe may name
  * another (B, Y, X, A, L, R, SELECT) or OFF. */
@@ -53,14 +66,18 @@ void FfmqRunBeforeFrame(void) {
     uint16_t pad = g_snes->input1_currentState;
     int want = s_mask && (pad & s_mask) && (pad & 0x0F0); /* run + a direction */
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
-    if (want) {
-        if (speed == 1 && g_ram[0x1929] == 0 && (counter == 0xFF || (counter & 1))) {
+    if (s_ours && speed != kRunSpeed && speed != 1) s_ours = 0; /* a script took over */
+    if (want && counter >= 2 && counter <= 0x0E && !(counter & 1)) {
+        /* Even and mid-step: exact (see above). Never when idle; the game
+         * writes speed 1 at the next step's start anyway. */
+        if (speed == 1 && g_ram[0x1929] == 0) {
             g_ram[0x1928] = kRunSpeed;
             s_ours = 1;
         }
     } else if (s_ours) {
+        /* Released, or the counter is 0: the step's last tick runs at speed
+         * 1, so the counter ends on $FF exactly as walking leaves it. */
         if (speed == kRunSpeed) g_ram[0x1928] = 1;
         s_ours = 0;
     }
-    if (s_ours && speed != kRunSpeed && speed != 1) s_ours = 0; /* a script took over */
 }

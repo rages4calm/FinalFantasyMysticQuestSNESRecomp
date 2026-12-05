@@ -20,8 +20,10 @@
  *   inputs     diagnostics/inputs-<t>.txt: player 1's buttons, one line per
  *              change, in --input-script format ("<frame> BUTTONS"). With the
  *              saves the session started from, a run from power-on replays
- *              the session exactly. Rewind, state loads and resets break the
- *              replay from that point; they show as "# JUMP" lines.
+ *              the session exactly. After a rewind, state load or reset the
+ *              first normal frame saves resume-<t>-<frame>.sav and starts
+ *              inputs-<t>-from-<frame>.txt (frames counted from that load),
+ *              so every stretch of play replays, however it was started.
  *
  * Files are rewritten every 30 s and at exit, so a crash loses at most that.
  */
@@ -73,38 +75,77 @@ static void InputsOpen(void) {
                           "# with the saves this session started from (diagnostics/start-saves)\n");
 }
 
+static void InputsWrite(FILE *f, uint32_t label, uint16_t w) {
+    static const char *const kNames[12] = {"B", "Y", "SELECT", "START", "UP", "DOWN",
+                                           "LEFT", "RIGHT", "A", "X", "L", "R"};
+    fprintf(f, "%u ", label);
+    if (!w) fputc('-', f);
+    for (int i = 0, first = 1; i < 12; i++)
+        if (w & (1u << i)) { fprintf(f, "%s%s", first ? "" : "+", kNames[i]); first = 0; }
+    fputc('\n', f);
+}
+
+/* After a rewind, state load or reset the power-on replay is broken, so the
+ * first normal frame after one saves resume-<t>-<frame>.sav (this moment)
+ * and starts inputs-<t>-from-<frame>.txt, whose frames count from that
+ * load: script `loadstate` of the .sav, then that file as --input-script.
+ * A rewind jumps every frame while F12 is held; only the point where play
+ * carries on is saved. */
+static FILE *s_seg;
+static uint32_t s_seg_base;
+
+static void InputsResume(uint32_t frame, uint32_t from) {
+    char path[1200], sav[96], seg[96];
+    snprintf(sav, sizeof sav, "resume-%lld-%u.sav", s_session, frame);
+    snprintf(seg, sizeof seg, "inputs-%lld-from-%u.txt", s_session, frame);
+    DiagPath(path, sizeof path, sav);
+    RtlSaveSnapshot(path);
+    if (s_seg) fclose(s_seg);
+    DiagPath(path, sizeof path, seg);
+    s_seg = fopen(path, "w");
+    s_seg_base = frame;
+    if (s_seg)
+        fprintf(s_seg, "# player 1 buttons from frame %u, counted from the load:\n"
+                       "# script `loadstate` of %s, then this file as --input-script\n", frame, sav);
+    fprintf(s_inputs, "# JUMP %u -> %u (rewind, state load or reset); continued in %s from %s\n",
+            from, frame, seg, sav);
+    if (s_log) { fprintf(s_log, "%u RESUME from %u %s %s\n", frame, from, sav, seg); fflush(s_log); }
+}
+
 /* Called before each frame: the pad word the engine latched for the frame
  * that just ran is still in input1_currentState. The script numbers that
  * frame snes_frame_counter + 1 (checked: record, replay, identical WRAM). */
 static void InputsRecord(void) {
-    static int have_last;
+    static int have_last, jumped;
     static uint16_t last;
-    static uint32_t last_frame;
+    static uint32_t last_frame, jump_from;
     if (!s_inputs || !g_snes) return;
     const uint32_t frame = (uint32_t)snes_frame_counter;
     if (frame == 0) return;
-    if (have_last && frame != last_frame + 1) {
-        fprintf(s_inputs, "# JUMP %u -> %u (rewind, state load or reset)\n", last_frame, frame);
-        if (s_log) fprintf(s_log, "%u JUMP from %u\n", frame, last_frame);
+    if (last_frame && frame != last_frame + 1) {
+        if (!jumped) jump_from = last_frame;
+        jumped = 1;
         have_last = 0;
+    } else if (jumped) {
+        jumped = 0;
+        InputsResume(frame, jump_from);
     }
     last_frame = frame;
+    if (jumped) return;
     const uint16_t w = (uint16_t)(g_snes->input1_currentState & 0xFFF);
     if (have_last && w == last) return;
     have_last = 1;
     last = w;
-    static const char *const kNames[12] = {"B", "Y", "SELECT", "START", "UP", "DOWN",
-                                           "LEFT", "RIGHT", "A", "X", "L", "R"};
-    fprintf(s_inputs, "%u ", frame + 1);  /* the script counts that frame as counter + 1 */
-    if (!w) fputc('-', s_inputs);
-    for (int i = 0, first = 1; i < 12; i++)
-        if (w & (1u << i)) { fprintf(s_inputs, "%s%s", first ? "" : "+", kNames[i]); first = 0; }
-    fputc('\n', s_inputs);
+    InputsWrite(s_inputs, frame + 1, w);  /* the script counts that frame as counter + 1 */
+    if (s_seg) InputsWrite(s_seg, frame + 1 - s_seg_base, w);
     static unsigned lines;
-    if ((++lines & 63) == 0) fflush(s_inputs);
+    if ((++lines & 63) == 0) { fflush(s_inputs); if (s_seg) fflush(s_seg); }
 }
 
-static void InputsClose(void) { if (s_inputs) { fflush(s_inputs); fclose(s_inputs); s_inputs = NULL; } }
+static void InputsClose(void) {
+    if (s_seg) { fclose(s_seg); s_seg = NULL; }
+    if (s_inputs) { fflush(s_inputs); fclose(s_inputs); s_inputs = NULL; }
+}
 
 /* ---- interpreter residue -------------------------------------------- */
 

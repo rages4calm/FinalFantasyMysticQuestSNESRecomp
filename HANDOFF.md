@@ -487,3 +487,32 @@ The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each
 **Test-method finding: WRAM dumps are only comparable with low parallelism.** Two runs of the same exe (no hle_func) from the same snapshot and saves differed by 151, 2.27M and 671 bytes, first at frame 122–126. That was with 10–16 game processes running at once. The oracle shows 0 differing frames on both runs, so the emulated frames look exact and only the dump's capture moment moves. Confirmed: run one at a time, two runs of the same exe at 250000 are identical (0 bytes), and the shipped build matches the no-hle build exactly (0 bytes) at 210000, 250000 and 280000. Use the oracle as the deciding check, and run dump A/Bs at 4 jobs or fewer (1 for a final check).
 
 **Gate on this build (05c67679, flags + RNG + WalkDelta + combatant selector):** boot PASS, Continue PASS (4,000 frames, map 16, no BRK), sweep 31/31 and sweep `--run` 31/31, every point a complete run.
+
+## 2026-12-05 evening: the "unplayable" playtest was the run button
+
+**Symptom (Carl's first playtest, Bone Dungeon and back):** walls you pass through, chests that open a tile off, paths that don't match the picture, edge tiles that change, all different again after every room change.
+
+**Cause: `src/ffmq_run.c` (hold Y to run) switched to speed 2 on odd step counters.** Traced frame by frame:
+- The frame a step starts, the game sets `$1926 = $0F`, writes `$1928 = 1` and moves 1 pixel.
+- Every later frame subtracts `$1928` and moves that many pixels while the result stays ≥ 0.
+- So a counter of c means exactly c pixels are left. Switching to 2 at c = 15 gives 13, 11, ... 1: 14 pixels, not 15.
+- Each running step therefore moved 15 pixels while the tile position (`$0E89/$0E8A`, what collision uses) still counted 16. The camera and the hero's sprite slid a pixel off the map per running step, and map streaming followed the camera.
+- A room change rebuilds the camera from the tile position, which is why it "changed every time".
+- Carl moved with Y held 44% of the time.
+
+**Fix:** speed 2 only at even counters `$0E`..`$02`, and back to 1 at counter 0, so the step ends on `$FF` as walking leaves it (0 − 2 left `$FE`). A run step is now 9 frames: 1 + 1 at speed 1, then 7 at speed 2, exactly 16 pixels.
+
+**How it was found, and what was ruled out against bsnes v115 (the real reference, not the in-emulator oracle):**
+- Carl's marked screens match bsnes at the same map positions (`.local/bone/carl_vs_bsnes.png`). The maps were right; the camera was off.
+- Power-on + Continue from his SRAM with session 1's inputs: same screens as bsnes. Only battle timing differs by a few frames, then rejoins. `bsnes115-oracle` now takes `ORACLE_SRAM=path`, and `ORACLE_POSLOG=path` logs map/x/y every frame.
+- His save state and in-game save are consistent, so no stale state was involved.
+- **6,000 frames of Carl's own button presses** (wall bumps, menus, talking) from TAS 30000 in Bone Dungeon, run button off: WRAM, VRAM, CGRAM and OAM byte-identical to bsnes at all 60 checkpoints (`.local/fuzz30`). With the run button on, it is a tile off by +1300 frames.
+- Walk vs run over the same 10-leg route from his mark: before the fix, `$1902` and the sprite table were 2–3 px off after leg 1, and VRAM differed from leg 6. After the fix, VRAM and OAM are identical on every leg; WRAM differs only in scratch bytes `$0001` and `$0009`.
+- The `--run` sweep had only checked for crashes. A walk-vs-run state comparison is the test for any future movement change.
+
+**Smaller differences found on the way (not fixed, not what Carl saw):**
+- The port draws BG layers 1 px left of bsnes relative to sprites (`.local/cmp30k.png`): VRAM, CGRAM and OAM are identical, so it is the renderer.
+- A one-frame lag difference about 100–150 frames after TAS 20000 (`$0AED`, `$0E97`, `$19A6` one ahead). It desyncs frame-fed TAS input at 20300 and is the 247-byte VRAM difference in the fidelity report.
+- bsnes fills WRAM at power-on with a pattern (`91 91 91 91 e9 e9 e9 e9`, `6e…16…`); the port zeroes it. Only uninitialised regions differ.
+
+**Recorder now survives state loads, rewinds and resets.** At the first normal frame after a jump it saves `resume-<t>-<frame>.sav` and starts `inputs-<t>-from-<frame>.txt`, counted from that load. Replay: script `loadstate N` (the .sav copied to `saves/saveN.sav`), with the segment file as `--input-script`. After `loadstate`, `wait K` lands on frame `resume + K + 2` (measured: resume 1001, wait 1499, dump at 2502). Checked: replaying a recorded mid-session load from its resume file is byte-identical in WRAM, VRAM, CGRAM and OAM.
