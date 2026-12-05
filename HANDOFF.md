@@ -480,10 +480,10 @@ The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each
 **Verified on 05c67679:**
 - The helper runs at 22 of the 31 sweep points, the ones in battle: 35–292 calls each, about 4,000 in all.
 - WRAM is identical to the no-hle build at 5 of 8 battle points.
-- At the other 3, the differences match those between two runs of the same baseline exe. The `FFMQ_RAMDUMP` capture point drifted run to run with 10–16 parallel runs (see below).
+- At the other 3, the differences match those between two runs of the same baseline exe. The `FFMQ_RAMDUMP` capture point drifted run to run with 10–16 parallel runs (see below); run one at a time, all 3 match exactly.
 - Oracle: 0 differing and 0 timing frames at 5 battle points.
 - Broken control (wrong record, D ^ $80): differs from the no-hle build at all 8 points. Under the oracle it shows 17 and 24 differing frames.
 
-**Test-method finding: WRAM dumps are only comparable with low parallelism.** Two runs of the same exe (no hle_func) from the same snapshot and saves differed by 151, 2.27M and 671 bytes, first at frame 122–126. That was with 10–16 game processes running at once. The oracle shows 0 differing frames on both runs, so the emulated frames look exact and the dump capture moment is the likely cause (not yet proven). Earlier A/Bs ran 4 at a time and matched exactly. Use the oracle as the deciding check, and keep dump A/Bs at 4 jobs or fewer.
+**Test-method finding: WRAM dumps are only comparable with low parallelism.** Two runs of the same exe (no hle_func) from the same snapshot and saves differed by 151, 2.27M and 671 bytes, first at frame 122–126. That was with 10–16 game processes running at once. The oracle shows 0 differing frames on both runs, so the emulated frames look exact and only the dump's capture moment moves. Confirmed: run one at a time, two runs of the same exe at 250000 are identical (0 bytes), and the shipped build matches the no-hle build exactly (0 bytes) at 210000, 250000 and 280000. Use the oracle as the deciding check, and run dump A/Bs at 4 jobs or fewer (1 for a final check).
 
 **Gate on this build (05c67679, flags + RNG + WalkDelta + combatant selector):** boot PASS, Continue PASS (4,000 frames, map 16, no BRK), sweep 31/31 and sweep `--run` 31/31, every point a complete run.
