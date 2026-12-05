@@ -75,5 +75,11 @@ int main(int argc, char **argv)
         setenv("SNESRECOMP_APU_MASTER_CLOCK", "1", 0);
 #endif
     }
+#ifdef _WIN32
+    /* Window and taskbar icon: icon resource 1 (assets/icons/ffmq-game.rc).
+     * Set before SDL starts, as these hints require. */
+    SDL_SetHint("SDL_WINDOWS_INTRESOURCE_ICON", "1");
+    SDL_SetHint("SDL_WINDOWS_INTRESOURCE_ICON_SMALL", "1");
+#endif
     return snesrecomp_desktop_main(&kGameHost, argc, argv);
 }

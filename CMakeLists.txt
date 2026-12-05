@@ -51,6 +51,13 @@ add_executable(FinalFantasyMysticQuestSNESRecomp
     src/gen_stubs.c
 )
 
+# Exe icon (Explorer, taskbar and the SDL window): original art, see
+# assets/icons/README.md.
+if(WIN32)
+    enable_language(RC)
+    target_sources(FinalFantasyMysticQuestSNESRecomp PRIVATE assets/icons/ffmq-game.rc)
+endif()
+
 # ROM identity. rom_identity.txt is the one place the digests live: the build
 # turns it into snesrecomp_rom_identity.h (SNESRECOMP_ROM_EXPECTED_SHA256 and
 # friends) for src/main.c, and tools/regen.sh, scripts/package_release.sh and
