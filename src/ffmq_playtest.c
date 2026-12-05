@@ -17,6 +17,12 @@
  *              tools/playtest_gaps.py sorts these against the build's
  *              program manifest into real native gaps and expected LLE.
  *
+ *   inputs     diagnostics/inputs-<t>.txt: player 1's buttons, one line per
+ *              change, in --input-script format ("<frame> BUTTONS"). With the
+ *              saves the session started from, a run from power-on replays
+ *              the session exactly. Rewind, state loads and resets break the
+ *              replay from that point; they show as "# JUMP" lines.
+ *
  * Files are rewritten every 30 s and at exit, so a crash loses at most that.
  */
 #include "ffmq_playtest.h"
@@ -49,6 +55,56 @@ static long long s_session;
 static FILE *s_log;
 
 static void DiagPath(char *out, size_t n, const char *leaf) { snprintf(out, n, "%s/%s", s_dir, leaf); }
+
+/* ---- input recording ------------------------------------------------ */
+
+#include "snes/snes.h"
+extern Snes *g_snes;
+
+static FILE *s_inputs;
+
+static void InputsOpen(void) {
+    char path[1200], leaf[64];
+    snprintf(leaf, sizeof leaf, "inputs-%lld.txt", s_session);
+    DiagPath(path, sizeof path, leaf);
+    s_inputs = fopen(path, "w");
+    if (s_inputs)
+        fprintf(s_inputs, "# player 1 buttons, --input-script format; replay from power-on\n"
+                          "# with the saves this session started from (diagnostics/start-saves)\n");
+}
+
+/* Called before each frame: the pad word the engine latched for the frame
+ * that just ran is still in input1_currentState. The script numbers that
+ * frame snes_frame_counter + 1 (checked: record, replay, identical WRAM). */
+static void InputsRecord(void) {
+    static int have_last;
+    static uint16_t last;
+    static uint32_t last_frame;
+    if (!s_inputs || !g_snes) return;
+    const uint32_t frame = (uint32_t)snes_frame_counter;
+    if (frame == 0) return;
+    if (have_last && frame != last_frame + 1) {
+        fprintf(s_inputs, "# JUMP %u -> %u (rewind, state load or reset)\n", last_frame, frame);
+        if (s_log) fprintf(s_log, "%u JUMP from %u\n", frame, last_frame);
+        have_last = 0;
+    }
+    last_frame = frame;
+    const uint16_t w = (uint16_t)(g_snes->input1_currentState & 0xFFF);
+    if (have_last && w == last) return;
+    have_last = 1;
+    last = w;
+    static const char *const kNames[12] = {"B", "Y", "SELECT", "START", "UP", "DOWN",
+                                           "LEFT", "RIGHT", "A", "X", "L", "R"};
+    fprintf(s_inputs, "%u ", frame + 1);  /* the script counts that frame as counter + 1 */
+    if (!w) fputc('-', s_inputs);
+    for (int i = 0, first = 1; i < 12; i++)
+        if (w & (1u << i)) { fprintf(s_inputs, "%s%s", first ? "" : "+", kNames[i]); first = 0; }
+    fputc('\n', s_inputs);
+    static unsigned lines;
+    if ((++lines & 63) == 0) fflush(s_inputs);
+}
+
+static void InputsClose(void) { if (s_inputs) { fflush(s_inputs); fclose(s_inputs); s_inputs = NULL; } }
 
 /* ---- interpreter residue -------------------------------------------- */
 
@@ -326,6 +382,8 @@ void FfmqPlaytestInitialize(void) {
             atexit(GapsWrite);
         }
     }
+    InputsOpen();
+    atexit(InputsClose);
     fprintf(stderr, "[ffmq-diag] playtest logging on: %s\n", s_dir);
 }
 
@@ -349,6 +407,7 @@ void FfmqPlaytestBeforeFrame(void) {
     if (s_prof_on) ProfFrame();
 #endif
     if (!s_on) return;
+    InputsRecord();
     static int map = -1, held;
     if (g_ram[0x0E88] != map) {
         map = g_ram[0x0E88];
@@ -397,6 +456,7 @@ void FfmqPlaytestBeforeFrame(void) {
     if (snes_frame_counter - s_last_write >= 1800 || snes_frame_counter < s_last_write) {
         s_last_write = snes_frame_counter;
         GapsWrite();
+        if (s_inputs) fflush(s_inputs);
     }
 }
 
