@@ -403,3 +403,25 @@ Research aid: `FFMQ_RAMDUMP="first last path"` dumps WRAM $0000-$1FFF for each f
 `tools/dis65.py ROM BB:AAAA [count m x]` is a linear 65816 disassembler built on snesrecomp's decoder, for lifting.
 
 **Gate on this build (d74d7d75):** boot PASS, Continue PASS, sweep 31/31, and sweep with `--run` 31/31.
+
+## 2026-12-05: repin to snesrecomp 8f911c2b, game flags lifted but parked
+
+**Repin.** The port is now on snesrecomp 8f911c2b. That commit makes compiled code inside interrupt handlers yield at the scheduler deadline, and makes nested interpreted runs under compiled callers check the deadline and the IRQ line. As snesrecomp asked, `tas_0092FC` and `tas_00C7D8` are now `emit = true` in `recomp/symbols.toml`. The 176 kept directives are not restored yet.
+
+**Game flags.** These are lifted to C in `src/ffmq_flags.c`:
+- `SetGameFlag` ($00:9760)
+- `ClearGameFlag` ($00:976B)
+- `TestGameFlag` ($00:9776)
+
+The flag array is at $0EA8: flag n is byte $0EA8 + n/8, mask 0x80 >> (n % 8). Shared helpers (`FfmqClock`, push/pull) live in `src/ffmq_hle.h`, which `ffmq_field.c` uses too.
+
+On the d74d7d75 engine the helpers were exact: identical WRAM and 0 oracle frames at the walk script, the boot script and 7 sweep points, and broken controls were caught. **On 8f911c2b their `hle_func` lines are parked** (commented out at the bottom of `recomp/bank00.cfg`) for this reason:
+- Generated code checks the LLE deadline (an IRQ or the frame end) before every instruction. A helper runs straight through, so an IRQ that falls inside it is taken late. These routines run about 230,000 times in the TAS run, so that happens. Unguarded: drift at 5 of 7 points, and up to 161 differing oracle frames.
+- A guard inside the helper does not work. The guard runs the ROM via `interp_tier_run_call_frame` when the deadline is near. The ROM run returns a scheduler yield, and an hle PC that the interpreter resumes onto after a yield accepts only a normal return. The oracle aborts with "hle_func $009776 reached by a jump: the helper returned 1073741824". Even outside the oracle, a build that always runs the ROM from the helper drifts from pure compiled code at 130k, 140k and 260k, exactly as the guarded build does. So the nested ROM run is itself not timing-identical to the compiled routine.
+- The fix belongs in the engine. Before calling a helper, it should check whether the deadline falls within the helper's declared worst-case cost (for example a `max_master` field on `hle_func`), and if so run the ROM in its own context. Once it does that, un-comment the three lines.
+
+`HleWalkDelta` stays enabled with no guard. On 8f911c2b, WRAM matches a build with no hle_func at all at the walk script, the boot script and all 7 points, and the oracle shows 0 differing and 0 timing frames at all 8 runs.
+
+**Verify against pure compiled, not the previous build.** Build once with every `hle_func` line removed (that build has 0 oracle frames) and A/B against it. Comparing two hle builds hid the flag drift for a while.
+
+**Gate on this build (8f911c2b, WalkDelta only):** boot PASS, Continue PASS (map 16, no BRK), sweep 31/31, and sweep with `--run` 31/31.

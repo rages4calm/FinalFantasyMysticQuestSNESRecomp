@@ -467,7 +467,7 @@ note = "TAS oracle call gap: site 0x00926D, first frame 45, 591366 hits"
 name = "tas_0092FC"
 addr = "92FC"
 bank = 0x00
-emit = false
+emit = true
 entry_m = 0
 entry_x = 0
 note = "Kept interpreted: reached from inside the per-frame IRQ when Start is pressed ($8BCF JMP $92F0), where the handler turns into the main thread (CLI, frame waits, JMP $803A, no RTI). TAS oracle call gap: site 0x0092F0, first frame 457, 6 hits"
@@ -635,7 +635,7 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x00977B, first frame 585, 337403 hits"
 
 [[func]]
-name = "tas_009760"
+name = "SetGameFlag"
 addr = "9760"
 bank = 0x00
 emit = true
@@ -644,7 +644,7 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x00AEA9, first frame 754, 112 hits"
 
 [[func]]
-name = "tas_00976B"
+name = "ClearGameFlag"
 addr = "976B"
 bank = 0x00
 emit = true
@@ -653,7 +653,7 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x01C318, first frame 2716, 117 hits"
 
 [[func]]
-name = "tas_009776"
+name = "TestGameFlag"
 addr = "9776"
 bank = 0x00
 emit = true
@@ -2195,7 +2195,7 @@ note = "TAS oracle call gap: site 0x008158, first frame 484, 119 hits"
 name = "tas_00C7D8"
 addr = "C7D8"
 bank = 0x00
-emit = false
+emit = true
 entry_m = 0
 entry_x = 0
 note = "Kept interpreted: reached from inside the per-frame IRQ when Start is pressed ($8BCF JMP $92F0), where the handler turns into the main thread (CLI, frame waits, JMP $803A, no RTI). TAS oracle call gap: site 0x00815F, first frame 562, 415 hits"

@@ -14,21 +14,9 @@
  *   $19D7  facing: 0 up, 1 right, 2 down, 3 left
  *   $1908  this frame's X delta (16-bit, signed)
  *   $190A  this frame's Y delta (16-bit, signed) */
-#include "cpu_state.h"
+#include "ffmq_hle.h"
 
-/* One instruction's clock: `fetch` opcode/operand bytes at `pc`, each costing
- * its region speed, plus `internal` master clocks. Matches the generated
- * region-paced code (cpu_aot_insn_begin, then cycles, then master). */
-static void Clock(CpuState *cpu, uint16 pc, int cycles, int fetch, int internal) {
-    uint64 master = (uint64)internal;
-    for (int i = 0; i < fetch; i++)
-        master += cpu_region_speed(((uint32)cpu->PB << 16) | (uint16)(pc + i));
-    /* the bus holds the instruction's last byte, as on hardware */
-    cpu->open_bus = cpu_read8(cpu, cpu->PB, (uint16)(pc + fetch - 1));
-    cpu_aot_insn_begin(cpu, pc);
-    cpu->cycles += (uint32)cycles;
-    cpu_add_aot_master_cycles(cpu, master);
-}
+#define Clock FfmqClock
 
 /* $01:8C83  WalkDelta: this frame's movement delta.
  *
