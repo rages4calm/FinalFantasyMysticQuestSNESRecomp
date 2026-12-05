@@ -504,14 +504,14 @@ The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each
 
 **How it was found, and what was ruled out against bsnes v115 (the real reference, not the in-emulator oracle):**
 - Carl's marked screens match bsnes at the same map positions (`.local/bone/carl_vs_bsnes.png`). The maps were right; the camera was off.
-- Power-on + Continue from his SRAM with session 1's inputs: same screens as bsnes. Only battle timing differs by a few frames, then rejoins. `bsnes115-oracle` now takes `ORACLE_SRAM=path`, and `ORACLE_POSLOG=path` logs map/x/y every frame.
+- Power-on + Continue from his SRAM with session 1's inputs: same screens as bsnes through title, file select and world map. From the first battle (~frame 1200) VRAM and CGRAM differ and stay different, although the world-map screen afterwards matches. Not chased yet; candidates are the one-frame lag difference below and power-on WRAM (bsnes fills a pattern, the port zeroes it). The screenshot comparison in that run was one frame off (oracle labelling, below). `bsnes115-oracle` now takes `ORACLE_SRAM=path`, and `ORACLE_POSLOG=path` logs map/x/y every frame.
 - His save state and in-game save are consistent, so no stale state was involved.
 - **6,000 frames of Carl's own button presses** (wall bumps, menus, talking) from TAS 30000 in Bone Dungeon, run button off: WRAM, VRAM, CGRAM and OAM byte-identical to bsnes at all 60 checkpoints (`.local/fuzz30`). With the run button on, it is a tile off by +1300 frames.
 - Walk vs run over the same 10-leg route from his mark: before the fix, `$1902` and the sprite table were 2–3 px off after leg 1, and VRAM differed from leg 6. After the fix, VRAM and OAM are identical on every leg; WRAM differs only in scratch bytes `$0001` and `$0009`.
 - The `--run` sweep had only checked for crashes. A walk-vs-run state comparison is the test for any future movement change.
 
 **Smaller differences found on the way (not fixed, not what Carl saw):**
-- The port draws BG layers 1 px left of bsnes relative to sprites (`.local/cmp30k.png`): VRAM, CGRAM and OAM are identical, so it is the renderer.
+- ~~The port draws BG layers 1 px left of bsnes~~ — not real. The oracle's `--shots N` and `frameN.ppm` used the 0-based loop index, so its "frame N" was the picture after N+1 frames (its `fN.ffqs` snapshots count frames run). Fixed in `oracle.cpp`; the port's picture after N frames now matches bsnes pixel for pixel, scrolling included (`.local/fuzz30`, frames 31225–31226: 0 pixels differ).
 - A one-frame lag difference about 100–150 frames after TAS 20000 (`$0AED`, `$0E97`, `$19A6` one ahead). It desyncs frame-fed TAS input at 20300 and is the 247-byte VRAM difference in the fidelity report.
 - bsnes fills WRAM at power-on with a pattern (`91 91 91 91 e9 e9 e9 e9`, `6e…16…`); the port zeroes it. Only uninitialised regions differ.
 
