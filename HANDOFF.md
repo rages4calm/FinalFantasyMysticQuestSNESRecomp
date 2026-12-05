@@ -468,3 +468,22 @@ The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each
 - Re-checked with it, 925ff4c was 31/31 complete runs on both sweeps.
 
 **Gate on this build (05c67679, flags + RNG + WalkDelta):** boot PASS, Continue PASS (4,000 frames, map 16, no BRK), sweep 31/31 and sweep `--run` 31/31, every point a complete run.
+
+## 2026-12-05 night: battle combatant selector lifted
+
+**`$02:8F22` / `$02:8F2F` are now `SelectCombatantA` / `SelectCombatantB`**, in `src/ffmq_battle.c`, with `max_master:1024` (about 80 CPU cycles, under 600 master clocks). They have 128 JSR call sites in bank $02.
+- They load a slot from $048B (A) or $048D (B) and point D at that combatant's $80-byte record. The record comes from the word table at $02:8F4A: slots 0–4 give $1000, $1080, $1100, $1180 and $1200.
+- The index is (slot * 2) & $FF, because TAX runs with an 8-bit X. The slot and the table are read through DB.
+- X, Y and P come back unchanged. A is pushed and pulled while 8-bit, so B is left holding the high byte of the new D, as on hardware.
+- It is exact for any slot, including the abs,X page-cross cycle at slot ≥ $5B, which no real caller uses.
+
+**Verified on 05c67679:**
+- The helper runs at 22 of the 31 sweep points, the ones in battle: 35–292 calls each, about 4,000 in all.
+- WRAM is identical to the no-hle build at 5 of 8 battle points.
+- At the other 3, the differences match those between two runs of the same baseline exe. The `FFMQ_RAMDUMP` capture point drifted run to run with 10–16 parallel runs (see below).
+- Oracle: 0 differing and 0 timing frames at 5 battle points.
+- Broken control (wrong record, D ^ $80): differs from the no-hle build at all 8 points. Under the oracle it shows 17 and 24 differing frames.
+
+**Test-method finding: WRAM dumps are only comparable with low parallelism.** Two runs of the same exe (no hle_func) from the same snapshot and saves differed by 151, 2.27M and 671 bytes, first at frame 122–126. That was with 10–16 game processes running at once. The oracle shows 0 differing frames on both runs, so the emulated frames look exact and the dump capture moment is the likely cause (not yet proven). Earlier A/Bs ran 4 at a time and matched exactly. Use the oracle as the deciding check, and keep dump A/Bs at 4 jobs or fewer.
+
+**Gate on this build (05c67679, flags + RNG + WalkDelta + combatant selector):** boot PASS, Continue PASS (4,000 frames, map 16, no BRK), sweep 31/31 and sweep `--run` 31/31, every point a complete run.

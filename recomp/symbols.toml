@@ -6647,7 +6647,7 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x0284B4, first frame 3108, 662 hits"
 
 [[func]]
-name = "tas_028F22"
+name = "SelectCombatantA"
 addr = "8F22"
 bank = 0x02
 emit = true
@@ -6656,7 +6656,7 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x028332, first frame 3108, 8891 hits"
 
 [[func]]
-name = "tas_028F2F"
+name = "SelectCombatantB"
 addr = "8F2F"
 bank = 0x02
 emit = true
