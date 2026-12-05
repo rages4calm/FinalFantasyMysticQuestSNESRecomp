@@ -17,9 +17,9 @@
  * stack traffic and clock exactly, so they can be checked bit for bit
  * against the plain build and the per-frame oracle.
  *
- * Not hooked up yet: the hle_func lines in recomp/bank00.cfg are parked
- * because of the timing limit in ffmq_hle.h (these run about 230,000 times
- * in the TAS run, so a deadline lands inside one often enough to drift). */
+ * They run about 230,000 times in the TAS run, so a scheduler deadline lands
+ * inside one often: their hle_func lines carry max_master:2048 (see
+ * ffmq_hle.h), and near a deadline the engine runs the ROM bytes instead. */
 #include "ffmq_hle.h"
 
 enum { kGameFlags = 0x0EA8 };

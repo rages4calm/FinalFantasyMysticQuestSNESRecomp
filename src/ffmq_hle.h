@@ -22,13 +22,13 @@ static inline void FfmqClock(CpuState *cpu, uint16 pc, int cycles, int fetch, in
     cpu_add_aot_master_cycles(cpu, master);
 }
 
-/* Timing limit: generated code checks the LLE scheduler's deadline (an IRQ or
+/* Deadlines: generated code checks the LLE scheduler's deadline (an IRQ or
  * the frame end) before every instruction and yields exactly there; a helper
- * runs straight through, so a deadline inside it is taken late. Do not try to
- * dodge that inside a helper by running the ROM near the deadline: the ROM
- * run returns a scheduler yield, and an hle PC the interpreter resumes onto
- * after a yield accepts only a normal return (snesrecomp aborts). Tried on
- * 2026-12-05 for the game flags; see HANDOFF.md. */
+ * runs straight through, so a deadline inside it is taken late. A helper
+ * that runs often must declare its worst-case cost on its hle_func line
+ * (`max_master:N`, master clocks, whole path including the RTS/RTL); near a
+ * deadline the engine then runs the ROM bytes instead. Don't do that check
+ * inside the helper. See snesrecomp docs/HLE_FUNC.md, "Deadlines". */
 
 /* 16-bit push/pull as the 65816 does them (high byte at the higher address). */
 static inline void FfmqPush16(CpuState *cpu, uint16 v) {

@@ -425,3 +425,18 @@ On the d74d7d75 engine the helpers were exact: identical WRAM and 0 oracle frame
 **Verify against pure compiled, not the previous build.** Build once with every `hle_func` line removed (that build has 0 oracle frames) and A/B against it. Comparing two hle builds hid the flag drift for a while.
 
 **Gate on this build (8f911c2b, WalkDelta only):** boot PASS, Continue PASS (map 16, no BRK), sweep 31/31, and sweep with `--run` 31/31.
+
+## 2026-12-05 later: game flags live (snesrecomp 7b888281, `max_master`)
+
+snesrecomp 7b888281 adds `hle_func <pc> <name> max_master:N`. Before calling the helper, the generated stub checks whether a stop falls within the next N master clocks: the master deadline, a raster IRQ that will latch with I clear, or an IRQ line that is already asserted. If one does, the stub runs the ROM bytes instead. The same commit passes yields through at interpreted hle_func arrivals, so the "reached by a jump" abort above is gone. It also fixes the first-instruction stop in nested interpreter runs.
+
+The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each routine costs about 135 CPU cycles at most, at up to 12 master clocks each. `ffmq_flags.c` does no deadline check of its own. Its `RunRom` only handles entry modes the game never uses (X=1, emulation mode, decimal mode).
+
+**Verified against a build with no hle_func on 7b888281:**
+- WRAM is identical at the walk script, the boot script and all 7 sweep points.
+- Oracle: 0 differing and 0 timing frames at all 7 points and on the walk script. Before the fix, 130k, 140k and 260k gave 4, 161 and 130 differing.
+- The no-hle build on 7b888281 is identical to the no-hle build on 8f911c2b, so the engine change does not touch plain code.
+
+**Rule for future lifts:** any helper that runs often needs `max_master` set to its slowest whole path, RTS/RTL included. A larger N only costs speed. `WalkDelta` has none and still matches at every run, because it is called once per walking frame. Add one if it ever drifts.
+
+**Gate on this build (7b888281, flags + WalkDelta):** boot PASS, Continue PASS (map 16, no BRK), sweep 31/31, sweep `--run` 31/31.
