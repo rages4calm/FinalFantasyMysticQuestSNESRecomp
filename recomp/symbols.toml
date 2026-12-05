@@ -662,7 +662,7 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x0B8182, first frame 585, 231726 hits"
 
 [[func]]
-name = "tas_009783"
+name = "Random"
 addr = "9783"
 bank = 0x00
 emit = true

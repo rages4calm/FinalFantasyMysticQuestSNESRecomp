@@ -440,3 +440,31 @@ The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each
 **Rule for future lifts:** any helper that runs often needs `max_master` set to its slowest whole path, RTS/RTL included. A larger N only costs speed. `WalkDelta` has none and still matches at every run, because it is called once per walking frame. Add one if it ever drifts.
 
 **Gate on this build (7b888281, flags + WalkDelta):** boot PASS, Continue PASS (map 16, no BRK), sweep 31/31, sweep `--run` 31/31.
+
+## 2026-12-05 evening: correction, helpers now really run (snesrecomp 05c67679), RNG lifted
+
+**Correction to the section above.** On 7b888281 the flag helpers never ran. A call counter showed 0 calls in a 3,300-frame walk. The beam frame driver ends every LLE slice at the line's DRAM refresh point, which leaves at most 1,364 master clocks and usually under 256. `max_master:2048` therefore always sent the call to the ROM bytes. That build was exact, but only because the ROM ran. I had not repeated a broken-helper control on that config.
+
+**snesrecomp 05c67679** makes the driver also publish the first stop that is a real event (`interp_bridge_set_event_deadline`; for those slices, the field end). `max_master` now checks against that. An IRQ latch or an asserted IRQ line still runs the ROM bytes. Two new rules from docs/HLE_FUNC.md "Deadlines":
+- N must also cover 40 clocks per refresh point the helper can cross.
+- A routine that writes $4200 cannot use `max_master`.
+
+**Random number generator lifted:** `$00:9783` is now `Random`, in `src/ffmq_random.c`, with `max_master:2048`. It has 49 callers, mostly battle code in bank $02.
+- Callers put a range in $00A8.
+- seed = seed*5 + $3711 + [$0E96]. The seed is in SRAM at $70:1FFE. There is no CLC, so the carries chain.
+- $00A9 = (seed >> 8) % range, computed on the hardware divider through $00:9726. A range of 0 gives seed >> 8.
+- It writes only $4204/$4205/$4206. The plain build interpreted it from $97A5 on (those stores are MMIO), so the C version also takes it off the interpreter.
+
+**Verified on 05c67679, with counters and a control this time:**
+- Helper calls: flags 514 and RNG 7 in the walk script; flags 276–11,562 and RNG 12–652 at each of the 7 sweep points.
+- WRAM is identical to a no-hle build at the walk script, the boot script and all 7 points.
+- Broken control: every helper charging 6 extra master clocks differs from no-hle on all 9 runs.
+- Oracle: 0 differing and 0 timing frames at all 7 points and on the walk script.
+
+**Test tools hardened** (both live in `.local/tools/` or the scratchpad, outside this repo):
+- `gap_sweep.py` now gives each worker its own copy of the exe folder. Before, one point per sweep could quit on "cannot write mod state" and still count as clean.
+- It copies the manifest when it starts, so a regen during the sweep cannot relabel the logs.
+- It flags crashes, mods refusals and short runs, and exits 1 on any issue. It takes `--exe`, `--manifest` and `--out`.
+- Re-checked with it, 925ff4c was 31/31 complete runs on both sweeps.
+
+**Gate on this build (05c67679, flags + RNG + WalkDelta):** boot PASS, Continue PASS (4,000 frames, map 16, no BRK), sweep 31/31 and sweep `--run` 31/31, every point a complete run.
