@@ -668,3 +668,75 @@ The new build is installed in `play/` (backups `.exe.before-gaia-resume`,
     compiled code.
   - RAM code at $00:0030 / $011F / $0918.
   - The $0C:8000 frame wait is pinned LLE.
+
+## 2026-12-06: boss and talk sweeps, TableCall lifted, toolkit 4f36031e
+
+**Toolkit.** The submodule points at `fork/main-sync` 4f36031e (bumped in cccc53a; the fork
+tip). The new commits are interrupt-poll timing fixes (CLI/SEI/REP/SEP/PLP
+poll delay, I-flag sampling, interrupt sequence pricing) plus
+`tools/compile_list` and `tools/build_rom`. Codegen now emits
+`interp_bridge_irq_poll_sampled` calls. **Native and interpreter builds must
+come from the same toolkit commit:** a native build on 4f36031e against an
+LLE build on d70dc67d shows 1-byte dead-stack differences (interrupt frames
+land on different cycles). It looked like an HLE bug and wasn't.
+
+**$00:97BE TableCall lifted** (`src/ffmq_dispatch.c`, `hle_func 97be` in
+`recomp/bank00.cfg`). Battle code in banks $02/$0B calls through it:
+`PEA table / JSL $0097BE`, which the ROM turns into `JSR (table,A)` in the
+caller's bank with stack surgery and an RTI. The compiler cannot follow the
+RTI, so all 24 callers stayed interpreted. Lifted, they compile:
+- 1196 AOT / 232 LLE nodes, up from 1184 / 244.
+- Nodes now AOT: 02DF3E, 02EEE7, 02F1B7, 02F31B, 02F5C3, 02F90C, 02FDAA,
+  02FDBD, 0B8E91, 0B9046, 0B90F9, 0B91B6.
+- `exit_mx_set 0097BE M1X1 M1X1,M1X0`: entry $02:AE30 returns M1X0. Any other
+  width change is printed to stderr as
+  `[ffmq] TableCall entry ... returned ...`.
+- `FFMQ_TABLECALL_ROM=1` runs the ROM bytes instead, for A/B checks.
+- The per-frame oracle on room 06 shows 0 differing frames out of 1915.
+
+**Boss sweep** (`.local/sweep/boss`). Staging method:
+- Stand in room 13, then forcepoke `$0513` = battle id and `$0A9C` = arena
+  on the first frame. Battle init (02:8C1A) takes the formation from the id.
+- The kill phase gives Benjamin HP/status cheats (`1014`, `1021`, `102f`)
+  and sets enemy HP to 1 (HP 0 does not kill).
+- Ids/arenas: Behemoth 14/02, Minotaur 17/14, Flamerus Rex 21/0C,
+  Squidite 31/10, Snow Crab 34/03, Ice Golem 4F/13, Jinn 52/0D,
+  Medusa 5E/04, Hydra 7D/06, Gidrah 91/07, Dullahan 96/04, Pazuzu 99/08,
+  Skullrus C1/0E, Stone Golem C5/13, Wyvern C9/06, Zuh CD/08,
+  Dark King CE/00.
+- All 17 bosses load, are fought, are won, and return to the field, with
+  native WRAM equal to the interpreter.
+
+**Talk sweep** (`.local/sweep/talk`). Covers all 244 talk objects from the
+room object lists (07:AF3B → 07:B013+ptr; 8 attribute bytes, then 7-byte
+objects). For each one:
+- the object's show flag is set in the save (flags at $0EA8, block +0xCA);
+- Benjamin is placed below it facing up;
+- A is pressed until the end.
+
+**Gate run** (build-next and build-lle, both on 4f36031e):
+- Rooms: 101 of 101 arrive, and native WRAM equals the interpreter at the
+  end of every room.
+- Bosses: 17 of 17 are won and return to the field, with WRAM equal.
+- Talk: 244 of 244 have WRAM equal to the interpreter. Two points arrive
+  somewhere else: `r60_m34_0f06_o02_v73` ends in room 61, and
+  `r61_m34_102b_o00_v74` on the world map. The tile below those NPCs is an
+  exit, so this is staging, not the port.
+- No TableCall width warnings anywhere.
+- bsnes check (rooms, run button off): 65 pixel-identical, 28 differ by
+  under 2k px (idle-animation phase), and 8 battles have a different RNG
+  formation. These are the same counts as c69e908.
+- Power-on boot test passes.
+- Gap report: the residue is unchanged in kind.
+  - $02:F120 is still interpreted, because it cannot prove the exit of
+    $02:F5C3 (entered M1X1). Most of the 12 newly compiled nodes are called
+    from it, so they still run interpreted (tier-down).
+  - Boss fights run about 1-2% fewer interpreted instructions than the
+    c69e908 build (Hydra 36.3M to 35.6M, Pazuzu 38.0M to 37.6M).
+  - The next win in battle code is proving 02F5C3's exit, or declaring it.
+
+**Still open:**
+- Step-triggered (tile) cutscenes are not staged yet; their trigger
+  positions are not mapped.
+- Field weapon swing on objects: untested.
+- Structural interpreter residue: unchanged from the list above.
