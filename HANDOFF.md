@@ -594,3 +594,77 @@ FFMQ's line-7 handler B898 WAIs for an H-IRQ, so the nested B8DA started 35 cloc
 **TAS 20000 is a different lag difference.** The per-frame update INC `$0E97` (`00896C`) stops in both after movie frame 20108. bsnes resumes at 20126 and the port at 20125, so the port's no-update stretch is one field shorter. A load or transition ends one field early. The next step is to bracket 20109–20126 with `ORACLE_TRACEX` against `FFMQ_DEBUG_PC` and find the event that crosses a field end in one and not the other, as was done for the DMA above.
 
 **Gates and install:** exe md5 b3545fe36b3a52521bf4e884515cf640. Boot PASS, Continue clean, gap_sweep 0/31 plain and 0/31 `--run`. Installed in `play/`; the previous exe is `FinalFantasyMysticQuestSNESRecomp.exe.before-irqtiming`.
+
+## 2026-12-05 late night: TAS scrapped, Gaia-style room sweep, aot_resume on
+
+Carl's call: no more TAS/oracle-fidelity work. This port follows the Illusion
+of Gaia method from now on (teleport, cheats, flags, sweep, owner playtests).
+
+**Toolkit.** The snesrecomp submodule moved to `fork/main-sync` d70dc67d.
+`src/game_rtl.c` no longer calls `snes_set_irq_rule_bsnes` /
+`snes_beam_frame_driver_set_frame_per_field`: they were TAS-sync aids and
+don't exist on main-sync. The interpreter-only build must now be configured
+with `-DSNESRECOMP_ENGINE_PATH=lle` (the runtime override was retired).
+
+**aot_resume.** `recomp/generate.toml` now sets `aot_resume = true`, which the
+toolkit's frame-model docs require for compiled continuations. Without it,
+every compiled caller above the interpreted frame wait ($0C:8000) finished
+its body interpreted (`native_resumes: 0`). With it, each sweep run does about
+1.07M native resumes and runs about 29% fewer interpreted instructions
+(about 24M down to 17M). WRAM still matches the interpreter.
+
+**Sweep tooling** (`.local/tools`, local only):
+- `ffmq_sweep.py`: stages a room by editing a copy of the owner's save, then
+  Continue + EXPLORE on native and on build-lle, compares WRAM and collects
+  gap logs.
+  - Room staging: block +0xAA..0xAD = $0E88 (world-map location), x, y,
+    facing; **block +0xB3 = $0E91 = the room** (header from 07:AF3B).
+    $0E88 alone gives the wrong room.
+  - Entrance list: 05:F4A0/F72B/F79A (room, y, x|facing<<6) and 05:F89C
+    (location, room, y, x|f<<6). That gives 101 rooms.
+  - Every job copies the exe into its own folder: the exe chdir's to its own
+    directory. Gamepads are disabled in each job's config.
+- `ffmq_refshot.py`: the same inputs and the same staged save on
+  bsnes115-oracle, compared frame by frame. The run button is set OFF for
+  this comparison, because Y is the port's run and it outruns bsnes.
+- `ffmq_frames.py`: frame-by-frame port vs bsnes for one action.
+  `--pin 0e97:00` forcepokes the RNG frame counter on both sides. This
+  needs the oracle's new `ORACLE_FORCEPOKE`.
+
+**Carl's 2026-12-05 playtest list, checked against bsnes:**
+- **Movement, collision, chests, stairs, camera.** Fixed by the run-button
+  fix. The Bone Dungeon floors (rooms 12/13/14) are now pixel-identical to
+  bsnes with identical inputs.
+- **Enemies "not in the right place".** Enemy positions match bsnes. The port
+  finishes loading a save about 2 frames sooner than bsnes ($010D/$19A6 lead
+  by 2 from frame ~540). That shifts enemy idle-animation phase and the RNG
+  stream (LCG at $00:9783, seed in SRAM $70:1FFE + frame counter $0E97), so
+  random battle formations differ (Toad/Toad/Toad vs Toad/Toad/Mad Plant).
+  Not a placement bug, and invisible in play.
+- **Weapon swing.** Benjamin's battle attack is frame-identical to bsnes, and
+  Kaeli's axe swing looks the same (it hits a different target because of
+  the RNG). No difference reproduced. A field swing needs an object to act
+  on and was not tested.
+
+**Full sweep with aot_resume (101 rooms, run button on).** Every room
+arrived, and native WRAM equals the interpreter at the end of every room.
+
+**bsnes check (run button off).**
+- 65 of 101 rooms are pixel-identical at both checkpoints.
+- 28 differ by under 2k pixels: enemy idle-animation phase.
+- 8 are battles where the RNG picked a different formation; the battle
+  scenes themselves render identically.
+- No layout, collision, placement or rendering difference anywhere.
+
+The new build is installed in `play/` (backups `.exe.before-gaia-resume`,
+`manifest.json.before-gaia-resume`).
+
+**Still open:**
+- Story-flag staging for boss rooms and cutscenes (Gaia's `flag-presets`
+  step). The current points all use the owner's early save (Kaeli, level 3).
+- Structural interpreter residue:
+  - The field main loop $01:8271 is entered by a JMP from the Start IRQ
+    handler, and the toolkit never jumps from an interpreted PC into
+    compiled code.
+  - RAM code at $00:0030 / $011F / $0918.
+  - The $0C:8000 frame wait is pinned LLE.
