@@ -41,10 +41,12 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "cpu_state.h"
 #include "snes/interp_bridge.h"
 #include "snes/snes.h"
 extern Snes *g_snes;
+extern int snes_frame_counter;
 
 /* FFMQ_DEBUG_FLYIN=1: print X at the title fly-in loop's CPX ($0C:89EF) and on
  * entry to its step routine ($0C:8A76). Temporary diagnosis aid. */
@@ -98,8 +100,10 @@ static void FfmqDebugIrqEntry(CpuState *cpu, uint32_t pc24)
 extern Ppu *g_ppu;
 static void FfmqDebugPc(CpuState *cpu, uint32_t pc24)
 {
-    fprintf(stderr, "[pc] %06X mc=%llu A=%04X X=%04X D=%04X P=%02X remap=%u inc=%u hi=%d vptr=%04X\n", (unsigned)pc24,
-            (unsigned long long)cpu->master_cycles, cpu->A, cpu->X, cpu->D, cpu->P,
+    fprintf(stderr, "[pc] %06X f=%d mc=%llu beam=%llu v=%u h=%u A=%04X X=%04X D=%04X P=%02X remap=%u inc=%u hi=%d vptr=%04X\n", (unsigned)pc24,
+            snes_frame_counter, (unsigned long long)cpu->master_cycles,
+            g_snes ? (unsigned long long)g_snes->beamMasterLast : 0ull, g_snes ? g_snes->vPos : 0u, g_snes ? g_snes->hPos : 0u,
+            cpu->A, cpu->X, cpu->D, cpu->P,
             g_ppu ? g_ppu->vramRemapMode : 99u, g_ppu ? g_ppu->vramIncrement : 0u,
             g_ppu ? (int)g_ppu->vramIncrementOnHigh : -1, g_ppu ? g_ppu->vramPointer : 0u);
 }
@@ -119,10 +123,23 @@ static void FfmqDebugVread(CpuState *cpu, uint32_t pc24)
 
 static void GameInitialize(void)
 {
+    /* bsnes v115's IRQ timing (snes.h): the comparator's 10-clock lag and
+     * poll-to-transition, the last-cycle test, the WAI wake and the
+     * interrupt sequence. FFMQ's raster handlers WAI for an H-IRQ and its
+     * frame wait races the line-7 handler, so these clocks decide which
+     * frame a fade step lands in. FFMQ_IRQ_BSNES=0 restores the old rule. */
+    { const char *e = getenv("FFMQ_IRQ_BSNES"); snes_set_irq_rule_bsnes(!e || e[0] != '0'); }
+    /* One frame per field: the 64 KiB VRAM clear on map loads crosses two
+     * field ends, and dropping a frame there shifted all later frame-fed
+     * input one field against bsnes. FFMQ_FRAME_PER_FIELD=0: the old count. */
+    { const char *e = getenv("FFMQ_FRAME_PER_FIELD"); snes_beam_frame_driver_set_frame_per_field(!e || e[0] != '0'); }
     if (getenv("FFMQ_DEBUG_VREAD"))
         interp_bridge_add_pre_opcode_hook(0x01D5BD, FfmqDebugVread);
-    if (getenv("FFMQ_DEBUG_PC"))
-        interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(getenv("FFMQ_DEBUG_PC"), NULL, 16), FfmqDebugPc);
+    /* (a comma list hooks each) */
+    for (const char *e = getenv("FFMQ_DEBUG_PC"); e && *e; ) {
+        interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(e, NULL, 16), FfmqDebugPc);
+        e = strchr(e, ','); if (e) e++;
+    }
     if (getenv("FFMQ_DEBUG_LATE"))
         interp_bridge_add_pre_opcode_hook(0x000117, FfmqDebugIrqEntry);
     FfmqBridgeInitialize();

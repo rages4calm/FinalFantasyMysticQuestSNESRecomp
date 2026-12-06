@@ -516,3 +516,81 @@ The three flag lines in `recomp/bank00.cfg` are on, with `max_master:2048`. Each
 - bsnes fills WRAM at power-on with a pattern (`91 91 91 91 e9 e9 e9 e9`, `6e…16…`); the port zeroes it. Only uninitialised regions differ.
 
 **Recorder now survives state loads, rewinds and resets.** At the first normal frame after a jump it saves `resume-<t>-<frame>.sav` and starts `inputs-<t>-from-<frame>.txt`, counted from that load. Replay: script `loadstate N` (the .sav copied to `saves/saveN.sav`), with the segment file as `--input-script`. After `loadstate`, `wait K` lands on frame `resume + K + 2` (measured: resume 1001, wait 1499, dump at 2502). Checked: replaying a recorded mid-session load from its resume file is byte-identical in WRAM, VRAM, CGRAM and OAM.
+
+## 2026-12-05 night: first-battle difference explained; playtests now replay on bsnes
+
+**The session-1 difference is a replay desync, not a game bug.** Port vs bsnes, power-on + Continue from Carl's SRAM with his session-1 buttons:
+- **Power-on WRAM is ruled out.** `ORACLE_WRAM_FILL=00` (bsnes starts zeroed like the port) still diverges the same way.
+- **Sound traffic is ruled out.** No APU port traffic in the frames around the first difference.
+- **The first difference is frame 462:** one byte, `$0208`, a counter that steps once a frame with an occasional +2. Both machines have the same sequence (08 09/0A 0A 0B 0C/0D 0D), but the +2 lands one frame apart. That is a counter updated right at the frame boundary, nudged across it by sub-frame CPU timing: the same thing as the TAS-20000 lag difference above.
+- **Frame 491:** a scene change happens one frame earlier on the port. From then on frame-fed buttons land on different game state, and the session drifts (2,223 WRAM bytes by frame 2000).
+- **Fed by game reads instead of frames, it doesn't drift.** bsnes writes the pad value of every read the game makes (`ORACLE_POLLS`), and the port takes those (`FFMQ_POLLS`). That way VRAM and CGRAM are identical from frame 2000 to 4500, with WRAM within 12–49 bytes (timers).
+- The sub-frame timing difference itself is still open. Finding it means a per-instruction cycle trace on both sides; it doesn't change what a player sees.
+
+**New playtest logging** (`src/ffmq_playtest.c`; header comment has the details):
+- **Marks are numbered** from 1 per session. The banner reads `MARK 3`, the window title says `MARK 3`, and the session log line ends in `#3`.
+- **Session header:** start time, build version, exe size, write time and MD5, the run button, the start SRAM, and every `config.ini` and `run_button.txt` setting.
+- **`start-<t>.srm`:** `saves/save.srm` as it was at launch. Restore it before any replay: FFMQ keeps its random seed in SRAM (`$70:1FFE`), and a run writes its final SRAM back on exit. That cost one false alarm while testing this.
+- **`polls-<t>.txt`:** "frame pad" for every pad read, hooked on `$00:8BC2`/`$8BC7`/`$8BDF`, the only `LDA $4218` in the ROM.
+- **`hashes-<t>.txt`:** FNV-1a of all 128 KiB of WRAM, once a second, so a replay shows the first second it went elsewhere.
+- **`check-<t>-<frame>.sav`:** a checkpoint every 10 minutes (`FFMQ_DIAG_CHECK_EVERY` overrides this for tests).
+
+**Oracle** (`.local/bsnes115-oracle`):
+- `ORACLE_POLLS_IN=path` feeds input by game reads. Each frame offers the next unread value; a frame the game read consumes it.
+- `ORACLE_RUN=2` applies the port's hold-Y-to-run to WRAM before each frame, using that frame's pad. The port's hook runs after `RtlRunFrame` latches the buttons, so it is this frame's pad, not the last.
+
+**Port:** under `FFMQ_POLLS` the run hook takes the next recorded read (`FfmqBridgePollNext`), because the host's own pad is empty in a replay.
+
+**Checks, from one headless recording of session 1 with marks and checkpoints:**
+
+| Replay | Result |
+|---|---|
+| Port, the recorded `inputs` | identical hashes, 74/74 s |
+| Port, the recorded `polls` | identical hashes and identical reads |
+| bsnes, the recorded `polls` | VRAM identical from frame 1000; WRAM 10–30 timer bytes |
+| Port vs bsnes, TAS to Level Forest with Y held from frame 5661 (`ORACLE_RUN=2`, port poll-fed) | same tile, speed and step counter at every sample; at 6500 VRAM identical, WRAM 41 |
+
+The SRAM used for the TAS must be filled with 0xFF, as bsnes does. With zeros the TAS goes elsewhere on both machines, although the two still agree with each other.
+
+**Verifying a power-on playtest against bsnes:**
+
+```
+ORACLE_POLLS_IN=polls-<t>.txt ORACLE_SRAM=start-<t>.srm ORACLE_WRAM_FILL=00 ORACLE_RUN=2 ORACLE_SNAP_EVERY=600 \
+  bsnes115-oracle --bk2log <any log at least as long> --frames N ...
+```
+
+Then compare against port dumps or `hashes-<t>.txt` positions. Expect WRAM timer bytes to differ.
+
+Reads after a `# JUMP` line (state load, rewind, reset) follow that load, not power-on, so a bsnes replay stops there. The port's `FFMQ_POLLS` loader stops at the first `#` line anyway.
+
+Caveat: in live play the run hook sees the buttons of every frame, lag frames included, but the replay knows only the frames the game read. While walking the game reads every frame (checked 5800–5830).
+
+## 2026-12-05 late: the sub-frame gap vs bsnes was IRQ timing, plus a dropped frame on long DMAs
+
+Session 1 fed by frames now matches bsnes v115. Map and position agree at every check to frame 4550. WRAM is byte-identical at 75 of 81 checkpoints (every 50 frames); the other 6 differ in one scratch byte caught mid-update at the frame boundary. Before this, every checkpoint differed and `$0110` split at frame 477.
+
+**Cause 1: IRQ timing.** The engine latched an H-IRQ at `H = HTIME*4` (V-only at H=0) and charged a flat 60 clocks for the interrupt. bsnes (`sfc/cpu/irq.cpp`, `wdc65816`) differs in four ways:
+- its IRQ unit sees the counters 10 clocks late, compares against `(HTIME+1)*4`, and only polls every 4 clocks; the next poll turns the match into a transition, so the latch lands at `H = (HTIME+1)*4 + 14`, or H = 14 for V-only;
+- it tests at the start of an instruction's last cycle, so the IRQ follows the first instruction whose last cycle starts at or after the transition;
+- in WAI it tests at the start of each 6-clock idle cycle, then runs one more idle;
+- the sequence is a dummy read at PC, an idle cycle, 4 pushes and 2 vector reads: the PC region's speed + 54 clocks (62 in SlowROM).
+
+FFMQ's line-7 handler B898 WAIs for an H-IRQ, so the nested B8DA started 35 clocks early. In frame 475 a held B makes B8DA's pad read (8BC7) jump to 92F0, which does `CLI; JSL $C7D8` and runs the next fade step and frame wait from inside the IRQ. At the next frame's line-7 IRQ the wait loop was half a cycle (35 clocks) out of phase. B8DA doesn't save A, so the port exited the wait a frame early: `$0110` 0C vs 0D at frame 477.
+
+**Fix 1** (snesrecomp fork, opt-in): `snes_set_irq_rule_bsnes(true)` in `snes.h`. The comparator column, the last-cycle recognition (`finish_irq_approach`), the WAI wake on the idle grid with DRAM refresh (`bsnes_wai_wake`), and the speed+54 sequence are all in the exact driver. Default off; the MesenCE rules are unchanged for other ports. FFMQ turns it on in `GameInitialize`; `FFMQ_IRQ_BSNES=0` turns it off. After the fix, every IRQ chain event in frames 474–477 lands within 2 clocks of bsnes (B8D3 WAI 888/888, nested IRQ 1024/1024, the fade step's C7E6 at v222 h324 in both).
+
+**Cause 2: a dropped host frame.** The map-load VRAM clear at `$00:8050` is one 64 KiB general DMA (about 384 lines). It starts at v120 and crosses two V=225 boundaries while the CPU is halted, and the driver took the next boundary from the beam, so one `run_frame` covered 2.11 fields. From there port frame N was bsnes field N+1: frame-fed input landed a field late, and dumps showed `$0E97`, `$19A6` and `$010D` one step off. (This was taken for the "TAS 20000" lag difference noted above. It is not; see the fidelity results below.)
+
+**Fix 2** (fork, opt-in): `snes_beam_frame_driver_set_frame_per_field(true)`. When the beam already passed the field after the last boundary, that frame runs empty: no CPU and no NMI; the pending NMI follows the DMA in the next frame, as on hardware. FFMQ turns it on; `FFMQ_FRAME_PER_FIELD=0` turns it off. New helper: `snes_next_field_end()`.
+
+**What it isn't:** compiled-code cycle counting. With everything interpreted (`SNESRECOMP_EXECUTION_MODE=lle SNESRECOMP_LLE_BOUNCE=0`) the load timed the same, and the time between load milestones matched bsnes to within 40 clocks.
+
+**Still different:** a line-7 or 216 IRQ that lands while the main thread runs compiled code is taken at a block boundary, not an instruction boundary. That costs ±20 clocks, which can push B82A's nested H-IRQ to the next line, as at frame 510. It hasn't changed game state in session 1.
+
+**Tools:** the oracle's `ORACLE_TRACEX=lo-hi` traces every instruction (beam in dots; ×4 for clocks), and `ORACLE_WATCHX=addr:lo-hi` finds who writes a byte. Port: `FFMQ_DEBUG_PC=a,b,c` (comma list). Its h is the beam, which lags mc inside interrupt entry, so use `h + (mc - beam)`. Frame labels differ between the tools around vblank, so align event sequences rather than labels.
+
+**Fidelity points after both fixes** (`fidelity_sweep.py --only 20000,30000,40000,70000,90000`; the script has no `--help`, so any call runs a sweep): 30000 is now byte-perfect, 40000 has 22 WRAM bytes, 70000 has 15 and 90000 has 1. 20000 is unchanged (VRAM 247, WRAM 2400).
+
+**TAS 20000 is a different lag difference.** The per-frame update INC `$0E97` (`00896C`) stops in both after movie frame 20108. bsnes resumes at 20126 and the port at 20125, so the port's no-update stretch is one field shorter. A load or transition ends one field early. The next step is to bracket 20109–20126 with `ORACLE_TRACEX` against `FFMQ_DEBUG_PC` and find the event that crosses a field end in one and not the other, as was done for the DMA above.
+
+**Gates and install:** exe md5 b3545fe36b3a52521bf4e884515cf640. Boot PASS, Continue clean, gap_sweep 0/31 plain and 0/31 `--run`. Installed in `play/`; the previous exe is `FinalFantasyMysticQuestSNESRecomp.exe.before-irqtiming`.

@@ -3,5 +3,7 @@
 
 void FfmqRunInitialize(void);
 void FfmqRunBeforeFrame(void);
+/* The run button's name ("Y", "OFF", ...), for the playtest log. */
+const char *FfmqRunButtonName(void);
 
 #endif

@@ -32,6 +32,7 @@
  * Button: Y by default. A file "run_button.txt" beside the exe may name
  * another (B, Y, X, A, L, R, SELECT) or OFF. */
 #include "ffmq_run.h"
+#include "ffmq_bridge.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -45,6 +46,7 @@ extern Snes *g_snes;
 enum { kRunSpeed = 2 };
 static uint16_t s_mask = 0x002; /* runner pad order: B=1 Y=2 SELECT=4 ... */
 static int s_ours;              /* $1928 currently holds our speed */
+static const char *s_name = "Y";
 
 void FfmqRunInitialize(void) {
     char path[1100], word[32] = "";
@@ -58,12 +60,17 @@ void FfmqRunInitialize(void) {
         {"X", 0x200}, {"L", 0x400}, {"R", 0x800}, {"OFF", 0},
     };
     for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++)
-        if (!_stricmp(word, k[i].name)) { s_mask = k[i].mask; return; }
+        if (!_stricmp(word, k[i].name)) { s_mask = k[i].mask; s_name = k[i].name; return; }
 }
+
+const char *FfmqRunButtonName(void) { return s_name; }
 
 void FfmqRunBeforeFrame(void) {
     if (!g_snes) return;
+    /* The buttons the host latched for this frame. Under a poll replay
+     * (FFMQ_POLLS) the host's are empty; the next recorded read stands in. */
     uint16_t pad = g_snes->input1_currentState;
+    FfmqBridgePollNext(&pad);
     int want = s_mask && (pad & s_mask) && (pad & 0x0F0); /* run + a direction */
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
     if (s_ours && speed != kRunSpeed && speed != 1) s_ours = 0; /* a script took over */

@@ -70,6 +70,16 @@ static void poll_hook(CpuState *cpu, uint32_t pc24)
     g_snes->input1_currentState = s_poll_next < s_poll_n ? s_poll_pad[s_poll_next++] : 0;
 }
 
+/* The pad the game's next read will get, while FFMQ_POLLS drives the input.
+ * Hold-to-run (ffmq_run.c) asks for it: live, its hook sees the buttons the
+ * host latched for this frame, which are the ones a read this frame returns. */
+bool FfmqBridgePollNext(uint16_t *pad)
+{
+    if (!s_poll_live) return false;
+    *pad = s_poll_next < s_poll_n ? s_poll_pad[s_poll_next] : 0;
+    return true;
+}
+
 static void polls_load(const char *path)
 {
     FILE *f = fopen(path, "r");

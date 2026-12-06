@@ -6,4 +6,9 @@
 void FfmqBridgeInitialize(void);
 void FfmqBridgeBeforeFrame(void);
 
+#include <stdbool.h>
+#include <stdint.h>
+/* Under FFMQ_POLLS: the pad the game's next read gets. False otherwise. */
+bool FfmqBridgePollNext(uint16_t *pad);
+
 #endif
