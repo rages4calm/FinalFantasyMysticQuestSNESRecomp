@@ -740,3 +740,54 @@ objects). For each one:
   positions are not mapped.
 - Field weapon swing on objects: untested.
 - Structural interpreter residue: unchanged from the list above.
+
+## 2026-12-06 later: $02:F120 compiles (`stack_args`), and why it barely helps
+
+**Cause.** Battle code calls the table dispatcher as `PEA table / JSL $0097BE`,
+and the dispatcher removes the PEA'd word itself. The analyzer's stack count
+did not know that. In every routine that makes the call and then returns
+(02F5C3 is `PHP / ... / PEA / JSL $97BE / PLP / RTS`), the RTS looked two
+bytes deep, so it read as a return through a pushed address. The exit width
+was never proven, and the callers stayed interpreted.
+
+**Fix (toolkit).** snesrecomp branch `ffmq/callee-stack-bytes`, based on
+4f36031e; analyzer only, runtime unchanged:
+- `func ... stack_args:N` names the caller stack bytes a callee removes on
+  return.
+- The decoder tags direct JSR/JSL sites to that callee.
+- The stack count subtracts N across the call.
+- A unit test covers it (`callee_stack_args_balance_a_pushed_argument`).
+
+FFMQ declares it once: `func TableCall 97be entry_mx:1,1 stack_args:2`.
+
+**Result:**
+- 1200 AOT / 229 LLE, up from 1196 / 232.
+- 02F120, 02DA98 (267 opcodes), 02DCDD and a new 02E4EB variant now compile.
+
+**Gate:** clean on all of it.
+- 101/101 rooms and 17/17 bosses, WRAM equal.
+- Talk: 244/244 WRAM equal; the same 2 points stage onto an exit as before.
+- bsnes check: the same 65 identical rooms and the same 8 RNG battles.
+- Boot test passes.
+
+**Why it barely helps.** Boss fights run only about 0.15% fewer interpreted
+instructions (Hydra 35.64M to 35.58M). 02F120 now shows as tier-down, meaning
+compiled code that ran interpreted (8.4M executions in the boss sweep). Its
+only caller is RAM code:
+- WRAM $011F-$015B holds four copies of a stub chain, `JSL $00969F /
+  JSL ... / JSL ... / JML $00xxxx`, copied from ROM $00:965F-$969E.
+- The $014F copy calls $02F120. The others call $02D0FE, $02EEE7 and $02F0F5.
+- $00:8B69 and $00:8B88 call into it.
+
+Code run from RAM is interpreted, and the toolkit does not enter compiled
+code from interpreted code, so everything these stubs call stays
+interpreted. The toolkit's `ram_routine` directive compiles a WRAM routine
+from captured bytes, but it only accepts banks $7E/$7F. FFMQ reaches the
+stubs through the $00:01xx low-RAM mirror, so making it work there is the
+next toolkit step.
+
+The larger interpreted costs in battle are elsewhere:
+- $00:9998, 270M executions in the boss sweep;
+- $02:A633, 58M;
+- $01:82F1, 74M;
+- the $0C:8000 frame wait (tier-down, 179M).
