@@ -986,3 +986,46 @@ dummy/offscreen video driver skip the SDL clear, scale and present; frame
 dumps and capture still get every frame; `SNESRECOMP_HEADLESS_PRESENT=1`
 restores it). The native-only boss pass went from about 26.5 s to 20.3 s with
 identical end WRAM; bosses 0/17 at run-ahead 0 and 1 (377.48M / 59.4%).
+
+## 2026-12-07: idle-loop fast-forward is on
+
+`GameInitialize` calls `interp_bridge_set_idle_ff(true)` (docs/IDLE_POLL.md).
+The recompiler already emits the ROM's wait loops (`g_idle_loops`, 339
+entries: $0C:8009, $00:96A9, $01:82E5, ...). With the switch on, the
+interpreter charges their iterations up to the next event instead of running
+them. `SNESRECOMP_IDLE_FF=0` turns it off. The lle reference runs keep it off
+(`ffmq_sweep.py`'s default `SWEEP_LLE_ENV`), so every gate compares it
+against plain interpretation.
+
+The skip first stopped at the slice's master deadline. Under the exact beam
+driver that is every line's DRAM refresh point, so each line still spun a
+few iterations interpreted. Toolkit 234c860e (pinned here) lets the skip run
+to the slice's event deadline instead, the same pair
+`interp_bridge_hle_deadline_within` already reads. The refresh stalls are
+charged step by step inside the skip anyway (bridge_test S30: sliced runs
+equal spinning, and about 11 interpreted steps in all instead of about 10 per
+slice).
+
+Interpreted instructions and native share at run-ahead 0:
+
+| | before | skip to slice end | skip to event |
+|---|---|---|---|
+| 17 bosses | 377.48M / 59.4% | 211.75M / 71.7% | 161.26M / 76.5% |
+| 101 rooms | | 709.84M / 60.0% | 540.49M / 66.1% |
+
+Full gate on build-lto at both steps: boot passes at run-ahead 0 and 1;
+bosses 0/17 at 0, 1 and 2; rooms 0/101 at 0 and 1; talk 2/244 (known r60/r61)
+at 0 and 1; ref 36/101 (the usual set). No model mismatches. The full gate
+now runs in 12.5 minutes.
+
+What the gap report left after the first step:
+- **Uncovered** code is 3.0M executions, against 2.58G of tier-down. The top
+  three uncovered regions are RAM code:
+  - `$00:0030` and `$0B:0918/$091E` are `MVN` trampolines whose bank bytes
+    the caller patches before each call. `ram_routine`'s byte guard can't
+    match them, and the cost is the move itself.
+  - `$00:013F` is the third entry of the `$012F` stub chain, entered by the
+    IRQ vector's patched JML.
+- **Tier-down** is led by wait loops ($0C:8000 871M, $00:96A0 462M, $01:8271
+  276M, $01:82D8 209M) and $0D:8004 (222M, the APU handshake, which polls a
+  port and is never skipped).

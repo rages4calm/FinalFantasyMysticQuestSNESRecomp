@@ -129,6 +129,12 @@ static void GameInitialize(void)
      * points, gate g5 identical to the interpreter). SNESRECOMP_LATE_NMI_EVENT=0
      * turns it off. */
     snes_beam_frame_driver_set_late_nmi_event(true);
+    /* Wait loops the recompiler found in the ROM (g_idle_loops: $00:96A9,
+     * $0C:8009, $01:82E5, ...) are charged whole iterations up to the next
+     * event instead of being interpreted (docs/IDLE_POLL.md). Boss sweep:
+     * 377M -> 212M interpreted instructions, end WRAM identical to the
+     * interpreter, no model mismatches. SNESRECOMP_IDLE_FF=0 turns it off. */
+    interp_bridge_set_idle_ff(true);
     if (getenv("FFMQ_DEBUG_VREAD"))
         interp_bridge_add_pre_opcode_hook(0x01D5BD, FfmqDebugVread);
     /* (a comma list hooks each) */
