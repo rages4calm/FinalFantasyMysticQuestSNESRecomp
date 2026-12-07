@@ -101,10 +101,10 @@ static void FfmqDebugIrqEntry(CpuState *cpu, uint32_t pc24)
 extern Ppu *g_ppu;
 static void FfmqDebugPc(CpuState *cpu, uint32_t pc24)
 {
-    fprintf(stderr, "[pc] %06X f=%d mc=%llu beam=%llu v=%u h=%u A=%04X X=%04X D=%04X P=%02X remap=%u inc=%u hi=%d vptr=%04X\n", (unsigned)pc24,
+    fprintf(stderr, "[pc] %06X f=%d mc=%llu beam=%llu v=%u h=%u A=%04X X=%04X D=%04X DB=%02X P=%02X remap=%u inc=%u hi=%d vptr=%04X\n", (unsigned)pc24,
             snes_frame_counter, (unsigned long long)cpu->master_cycles,
             g_snes ? (unsigned long long)g_snes->beamMasterLast : 0ull, g_snes ? g_snes->vPos : 0u, g_snes ? g_snes->hPos : 0u,
-            cpu->A, cpu->X, cpu->D, cpu->P,
+            cpu->A, cpu->X, cpu->D, cpu->DB, cpu->P,
             g_ppu ? g_ppu->vramRemapMode : 99u, g_ppu ? g_ppu->vramIncrement : 0u,
             g_ppu ? (int)g_ppu->vramIncrementOnHigh : -1, g_ppu ? g_ppu->vramPointer : 0u);
 }
@@ -132,7 +132,7 @@ static void GameInitialize(void)
     /* Wait loops the recompiler found in the ROM (g_idle_loops: $00:96A9,
      * $0C:8009, $01:82E5, ...) are charged whole iterations up to the next
      * event instead of being interpreted (docs/IDLE_POLL.md). Boss sweep:
-     * 377M -> 212M interpreted instructions, end WRAM identical to the
+     * 377M -> 126M interpreted instructions, end WRAM identical to the
      * interpreter, no model mismatches. SNESRECOMP_IDLE_FF=0 turns it off. */
     interp_bridge_set_idle_ff(true);
     if (getenv("FFMQ_DEBUG_VREAD"))

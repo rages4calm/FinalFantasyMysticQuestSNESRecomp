@@ -1008,12 +1008,20 @@ slice).
 
 Interpreted instructions and native share at run-ahead 0:
 
-| | before | skip to slice end | skip to event |
+| | before | skip to slice end | skip to event | + walk HDMA |
 |---|---|---|---|
-| 17 bosses | 377.48M / 59.4% | 211.75M / 71.7% | 161.26M / 76.5% |
-| 101 rooms | | 709.84M / 60.0% | 540.49M / 66.1% |
+| 17 bosses | 377.48M / 59.4% | 211.75M / 71.7% | 161.26M / 76.5% | 126.07M / 80.2% |
+| 101 rooms | | 709.84M / 60.0% | 540.49M / 66.1% | 417.65M / 71.4% |
+| 244 talk points | | 1313.81M / 71.5% | | 954.65M / 77.4% |
 
-Full gate on build-lto at both steps: boot passes at run-ahead 0 and 1;
+The field runs HDMA on every visible line, and a skip also stopped at each
+HDMA point, so after the first toolkit change a room still made about 260K
+one-line skips. Toolkit 6ac12fd3 walks the beam at each HDMA point inside the
+skip (the stall lands at the boundary the interpreter puts it) and keeps 1024
+clocks of extra room when a point falls just before the limit. The same room
+now makes 2,377 skips.
+
+Full gate on build-lto at all three steps: boot passes at run-ahead 0 and 1;
 bosses 0/17 at 0, 1 and 2; rooms 0/101 at 0 and 1; talk 2/244 (known r60/r61)
 at 0 and 1; ref 36/101 (the usual set). No model mismatches. The full gate
 now runs in 12.5 minutes.
