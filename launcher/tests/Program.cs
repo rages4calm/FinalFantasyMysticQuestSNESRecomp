@@ -793,6 +793,11 @@ internal static class Program
         Equal(Path.Combine(game, GameProcess.ExeName), plan.Executable, "the game's exe");
         Equal(game, plan.WorkingDirectory, "run in the game folder");
         Equal("--no-launcher|--rom|" + rev1, string.Join("|", plan.Arguments), "Play starts the game directly");
+        File.WriteAllText(Path.Combine(game, GameAdapter.PlaytestScript), "@echo off" + Environment.NewLine);
+        var logged = adapter.BuildLaunchPlan(GameAdapter.Original, values, false);
+        Equal(Path.Combine(game, GameAdapter.PlaytestScript), logged.Executable, "a developer copy plays through its playtest wrapper");
+        Equal("--no-launcher|--rom|" + rev1, string.Join("|", logged.Arguments), "with the same arguments");
+        File.Delete(Path.Combine(game, GameAdapter.PlaytestScript));
         values[GameAdapter.ModeId] = OptionValue.From("toolkit");
         Equal("--launcher", adapter.BuildLaunchPlan(GameAdapter.Original, values, false).Arguments[0], "or the setup screen");
         var reference = ((IRetroAchievementsGame)adapter).GameFor(GameAdapter.Original, values)!;

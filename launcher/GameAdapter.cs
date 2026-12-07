@@ -262,9 +262,17 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var ready = CheckReady(profile, values);
         if (!ready.Ready) throw new InvalidOperationException(ready.Summary);
         var folder = values[FolderId].GetString()!;
-        return new(Path.Combine(folder, GameProcess.ExeName), folder,
-            new[] { values[ModeId].GetString() == "toolkit" ? "--launcher" : "--no-launcher", "--rom", values[RomId].GetString()! });
+        var arguments = new[] { values[ModeId].GetString() == "toolkit" ? "--launcher" : "--no-launcher", "--rom", values[RomId].GetString()! };
+        // A developer's own copy keeps a playtest wrapper beside the game (it logs the session, inputs, interpreted
+        // code and frame times, then writes the gap report). Release builds never ship it, so players start the
+        // game itself and nothing is logged.
+        var playtest = Path.Combine(folder, PlaytestScript);
+        if (File.Exists(playtest)) return new(playtest, folder, arguments);
+        return new(Path.Combine(folder, GameProcess.ExeName), folder, arguments);
     }
+
+    /// <summary>The playtest wrapper that only a developer's own game folder has.</summary>
+    public const string PlaytestScript = "FFMQ Playtest.cmd";
 
     /// <summary>The game folder in the saved launcher settings (Apply has to happen before a new one is used).</summary>
     public string CurrentFolder(ProfileDescriptor profile)

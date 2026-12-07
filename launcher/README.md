@@ -37,6 +37,8 @@ found and exits 0 if Play would work.
 ## Pages
 
 - **Play** starts the game with `--no-launcher --rom <your ROM>`, or the game's own setup screen with `--launcher`.
+  If the game folder holds `FFMQ Playtest.cmd` (a developer's own copy; release builds never ship it), Play runs
+  that wrapper with the same arguments, so every session is logged to `diagnostics\`.
 - **Game**: the game folder, your ROM and what Play does. The ROM must be Final Fantasy - Mystic Quest (USA) (Rev 1).
   The first 1992 printing (v1.0) is named and refused. The ROM is only read, never copied.
 - **Display** and **Audio**: the game's own `config.ini` keys, plus `widescreen.txt` for the widescreen shape. Only
