@@ -1,4 +1,4 @@
-/* Widescreen for the field and the world map.
+/* Widescreen for the field, the world map and battles.
  *
  * The PPU rasterizes a field wider than 256 columns (native_widescreen).
  * What the margins show comes from the game's own room data, not from VRAM:
@@ -27,17 +27,23 @@
  * recomputed every frame from the camera and the room bounds; past the room
  * edge the margin stays black rather than showing the wrapped far side.
  * Every frame is also proven before it is widened: sampled native cells of
- * the picture being drawn must match the resolver, so room changes, fades,
- * battles and menus (whose BG maps are something else) stay pillarboxed.
+ * the picture being drawn must match the resolver, so room changes, fades
+ * and menus (whose BG maps are something else) stay pillarboxed. Battles
+ * have their own policy (BattlePolicy): the backdrop is a tiled ring that
+ * VRAM already holds whole.
  *
  * The beam frame driver draws from the last completed field's snapshot, not
  * the live PPU, so the policy is set from its raster observer at line 8:
  * FFMQ force-blanks lines 0-7 ($00:B86C; the IRQ at VTIME 7 turns the display
  * on), so the scroll, maps and VRAM read there are the picture's own.
  *
- * Presentation only: nothing here writes guest memory or registers. */
+ * Nothing here writes PPU registers or game state. The sprite hooks below
+ * (field objects, world-map markers) do write the game's OAM staging buffer
+ * ($0C00-$0E1F) while widescreen is on, so WRAM-comparing gates and oracle
+ * sweeps run at 4:3 (or mask that range). */
 #include "ffmq_widescreen.h"
 
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -208,13 +214,16 @@ static Proof Prove(int layer, int cam_x, int cam_y)
     static const uint8_t kX[8] = {4, 36, 68, 100, 132, 164, 196, 228};
     static const uint8_t kRow[5] = {16, 56, 96, 136, 176};
     const unsigned base = PPU_bgTilemapAdr(g_ppu, layer);
+    const int tall = (g_ppu->bgXsc[layer] & 3) == 3;
     const unsigned h = g_ppu->hScroll[layer], v = g_ppu->vScroll[layer];
     Proof p = {0, 0};
     uint16_t first = 0;
     for (int i = 0; i < 16; i++) {
         const int x = kX[i & 7] + (i >> 3) * 16, row = kRow[i % 5];
-        const unsigned cx = ((x + h) >> 3) & 63, cy = ((row + v) >> 3) & 31;
-        const unsigned addr = base + ((cx & 32) << 5) + (cy << 5) + (cx & 31);
+        /* 64x32 maps ($41/$49): right half at +$400. 64x64 ($4B): also the
+         * bottom half at +$800. */
+        const unsigned cx = ((x + h) >> 3) & 63, cy = ((row + v) >> 3) & (tall ? 63 : 31);
+        const unsigned addr = base + ((cx & 32) << 5) + ((cy & 32) << 6) + ((cy & 31) << 5) + (cx & 31);
         const uint16_t native = g_ppu->vram[addr & 0x7FFF];
         const uint16_t mine = RoomEntry(layer, (uint32_t)(cam_x + s_bias.bias_x + x),
                                         (uint32_t)(cam_y + s_bias.bias_y + row));
@@ -231,6 +240,7 @@ static int s_streak;          /* consecutive proven frames */
 /* Margins of the last widened picture, for the field objects (below). */
 static int s_obj_left, s_obj_right;
 static void SyncFieldObjectHook(void);
+static int MapMarkerFullX(unsigned slot, int raw);
 
 static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -303,29 +313,43 @@ static void FieldPolicy(void)
          * visible tiles and FfmqWideFieldObjects' margin tiles do. Taken
          * from the OAM being drawn, so it matches the picture exactly. */
         uint8_t hints[16] = {0};
-        /* Nine bits cannot tell a left-margin tile (raw X = 512 + x) from a
-         * right-margin one (raw X = x) once the margins total more than 248
-         * (21:9 and wider), so every margin tile gets its full X
-         * (PpuWsSetOamFullX). The side comes from its object's position in
-         * WRAM: that can run a frame ahead of the picture, a few pixels,
-         * while the two candidates are 512 apart. Set here, for the OAM
-         * being drawn, so the coordinate and the picture always agree; the
-         * PPU still checks the low nine bits against OAM. */
         memset(g_ppu->wsOamFullXValid, 0, sizeof g_ppu->wsOamFullXValid);
-        for (unsigned s = 0x20; s < 0x80; s++) {
-            if (s >= 0x30 && s < 0x38) continue;
-            const uint16_t xy = g_ppu->oam[2 * s];
-            if (xy == 0xE080) continue;                       /* parked */
-            hints[s >> 3] |= (uint8_t)(1u << (s & 7));
-            const int raw = (xy & 0xFF) | ((g_ppu->highOam[s >> 2] >> ((s & 3) * 2)) & 1) << 8;
-            if (raw < 256) continue;                          /* plainly on screen */
-            const unsigned n = s < 0x30 ? (s - 0x20) >> 2 : 4 + ((s - 0x38) >> 2);
-            const uint32_t o = 0x1A62 + n * 0x1A;
-            int ox = ((Ram(o + 0x23) | Ram(o + 0x24) << 8) + (int8_t)Ram(o + 0x19)) & 0x3FF;
-            if (ox >= 0x200) ox -= 0x400;
-            const int near = ox + (int)(s & 1) * 8;
-            const int rx = raw, lx = raw - 512;
-            PpuWsSetOamFullX(g_ppu, s, (int16_t)(abs(rx - near) <= abs(lx - near) ? rx : lx));
+        if (Ram(0x0E91) == 0) {
+            /* The world map: its markers ($01:E633, sprites $40-$7F) are
+             * the only sprites that belong in the margins. Their X comes
+             * from the list FfmqWideMapMarkersEnd built. */
+            for (unsigned s = 0x40; s < 0x80; s++) {
+                const uint16_t xy = g_ppu->oam[2 * s];
+                const int raw = (xy & 0xFF) | ((g_ppu->highOam[s >> 2] >> ((s & 3) * 2)) & 1) << 8;
+                const int x = MapMarkerFullX(s - 0x40, raw);
+                if (x == INT16_MIN) continue;
+                hints[s >> 3] |= (uint8_t)(1u << (s & 7));
+                PpuWsSetOamFullX(g_ppu, s, (int16_t)x);
+            }
+        } else {
+            /* Nine bits cannot tell a left-margin tile (raw X = 512 + x) from a
+             * right-margin one (raw X = x) once the margins total more than 248
+             * (21:9 and wider), so every margin tile gets its full X
+             * (PpuWsSetOamFullX). The side comes from its object's position in
+             * WRAM: that can run a frame ahead of the picture, a few pixels,
+             * while the two candidates are 512 apart. Set here, for the OAM
+             * being drawn, so the coordinate and the picture always agree; the
+             * PPU still checks the low nine bits against OAM. */
+            for (unsigned s = 0x20; s < 0x80; s++) {
+                if (s >= 0x30 && s < 0x38) continue;
+                const uint16_t xy = g_ppu->oam[2 * s];
+                if (xy == 0xE080) continue;                       /* parked */
+                hints[s >> 3] |= (uint8_t)(1u << (s & 7));
+                const int raw = (xy & 0xFF) | ((g_ppu->highOam[s >> 2] >> ((s & 3) * 2)) & 1) << 8;
+                if (raw < 256) continue;                          /* plainly on screen */
+                const unsigned n = s < 0x30 ? (s - 0x20) >> 2 : 4 + ((s - 0x38) >> 2);
+                const uint32_t o = 0x1A62 + n * 0x1A;
+                int ox = ((Ram(o + 0x23) | Ram(o + 0x24) << 8) + (int8_t)Ram(o + 0x19)) & 0x3FF;
+                if (ox >= 0x200) ox -= 0x400;
+                const int near = ox + (int)(s & 1) * 8;
+                const int rx = raw, lx = raw - 512;
+                PpuWsSetOamFullX(g_ppu, s, (int16_t)(abs(rx - near) <= abs(lx - near) ? rx : lx));
+            }
         }
         PpuWsEnableOamFullX(g_ppu, true);
         PpuWsSetOamLeftHints(g_ppu, hints);
@@ -353,10 +377,41 @@ static void FieldPolicy(void)
     }
 }
 
+/* Battles: mode 1, BG1 the enemies at $4000 (32x64), BG2 the backdrop at
+ * $4800 (32x64), BG3 the menus and status. The backdrop is a 256 px ring
+ * drawn as tiled pattern, so it repeats seamlessly into the margins straight
+ * from VRAM; the enemies would repeat too, so BG1 stays inside 256. */
+static int BattlePolicy(void)
+{
+    const unsigned shown = g_ppu->screenEnabled[0] | g_ppu->screenEnabled[1];
+    if ((g_ppu->bgmode & 7) != 1 || (g_ppu->inidisp & 0x80) || g_ppu->mosaic & 0x0F ||
+        g_ppu->bgXsc[0] != 0x42 || g_ppu->bgXsc[1] != 0x4A || !(shown & 1))
+        return 0;
+    static int mode = -1;
+    if (mode < 0) mode = getenv("FFMQ_WS_BATTLE") ? atoi(getenv("FFMQ_WS_BATTLE")) : 1;
+    s_streak = 0;
+    s_obj_left = s_obj_right = 0;
+    if (!mode) return 1;
+    const int budget = g_ppu->extraLeftRight;
+    PpuSetExtraSideSpace(g_ppu, budget, budget, 0);
+    PpuSetWidescreenLayerClamp(g_ppu, 0x0D);
+    /* Dark King's arena ($0A9C = 0) has its floating platform in the
+     * backdrop, lines 112-183; repeated it would float two more beside it.
+     * Those lines keep only the native backdrop: empty space in the margins.
+     * (Repeating an edge strip instead smears the nebula streaks.) */
+    PpuSetWidescreenLayerClampBand(g_ppu, 1, Ram(0x0A9C) == 0x00 ? 112 : kHudLine, kLastLine);
+    static const uint8_t none[16];
+    PpuWsEnableOamFullX(g_ppu, false);
+    PpuWsSetOamLeftHints(g_ppu, none);
+    PpuWsSetOamRightHints(g_ppu, none);
+    g_ppu->wsOamMotionGraceOn = 0;
+    return 1;
+}
+
 static void Observe(const struct Ppu *ppu, unsigned line, void *context)
 {
     (void)ppu; (void)context;
-    if (line == kFirstLine) FieldPolicy();
+    if (line == kFirstLine && !BattlePolicy()) FieldPolicy();
 }
 
 void FfmqWideDrawPpuFrame(void)
@@ -387,6 +442,15 @@ void FfmqWideDrawPpuFrame(void)
             memset(row + budget + 256, 0, sizeof(uint32_t) * (size_t)budget);
         }
     snes_beam_frame_driver_draw_ppu_frame_observed(Observe, NULL);
+    /* The status band (lines 184-223) is the window system's in the field
+     * and in battle: its layers are clamped, but colour math on the backdrop
+     * (battle flashes, fades) would still light the margins beside it. */
+    if (g_ppu->renderBuffer && (g_ppu->extraLeftCur || g_ppu->extraRightCur))
+        for (int y = kHudLine; y < 224; y++) {
+            uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
+            memset(row, 0, sizeof(uint32_t) * (size_t)budget);
+            memset(row + budget + 256, 0, sizeof(uint32_t) * (size_t)budget);
+        }
 }
 
 /* ---- field objects in the margins ---------------------------------------
@@ -413,8 +477,11 @@ static void SyncFieldObjectHook(void)
     static int armed = -1;
     const int want = g_config.widescreen != 0;
     if (want == armed) return;
-    if (!snes_mod_hook_arm(0x01A0D4, want != 0))
-        fprintf(stderr, "[ffmq_ws] no mod_hook at $01:A0D4; field objects stay 4:3\n");
+    static const uint32_t kHooks[3] = {0x01A0D4, 0x01E6A9, 0x01E648};
+    for (int i = 0; i < 3; i++)
+        if (!snes_mod_hook_arm(kHooks[i], want != 0))
+            fprintf(stderr, "[ffmq_ws] no mod_hook at $%06X; its sprites stay 4:3\n",
+                    (unsigned)kHooks[i]);
     armed = want;
 }
 
@@ -455,5 +522,134 @@ uint32 FfmqWideFieldObjects(CpuState *cpu, uint32 pc24)
         }
         g_ram[high] = bits;
     }
+    return 0;
+}
+
+/* ---- world-map markers in the margins -------------------------------------
+ *
+ * On the world map ($0E91 = 0) $01:E633 draws the location markers, one
+ * 16x16 sprite each, into OAM from $0D00 (sprites $40-$7F; $01:E740 first
+ * parks all 64 at X/Y/tile/attr $01 with every high bit set). DP is $1CAE:
+ * $00/$01 cached hero tile, $02/$04 the pixel offsets of the view's first
+ * column/row, $06-$09 the column/row window [$06,$07) x [$08,$09) (19 x 13
+ * map tiles: one past the native view on each side), $0A/$0B the window's
+ * first column/row before clamping. The table at $07:EB44 is 5 bytes per
+ * marker: row, column, flag (0 = always; else $0EA8 bit, $00:9776), tile,
+ * attribute; a row byte with bit 7 ends it. Sprite X is
+ * ((col - $0A) & $1F) * 16 + $02, nine bits; Y is
+ * ((row - $0B) & $0F) * 16 + $04.
+ *
+ * The routine rebuilds only when the hero's tile changes or $12 asks for it,
+ * and the game relies on the buffer staying as it was in between. Two hooks:
+ * $E6A9 (right after the park call, rebuild path only) notes a rebuild;
+ * $E648 (the exit both paths share) appends the markers that fall in the
+ * current margins after the game's own, in the same format, and records
+ * every marker's full X for the policy (nine bits cannot tell the margins
+ * apart once they total more than 248 px). When nothing was rebuilt but the
+ * margins changed (the map widening as it fades in), the appended markers are
+ * parked and written again. */
+enum { kMapSlots = 64, kMapGens = 4 };
+static int16_t s_wm_x[kMapGens][kMapSlots];
+static uint8_t s_wm_n[kMapGens];
+static unsigned s_wm_gen;
+static int s_wm_rebuilt, s_wm_valid, s_wm_native, s_wm_extra, s_wm_l = -1, s_wm_r = -1;
+
+/* The full X of marker sprite `slot` ($40 + slot) whose OAM X is `raw`, from
+ * the newest list that matches (the picture can be a build or two behind,
+ * more with run-ahead); INT16_MIN if none does. */
+static int MapMarkerFullX(unsigned slot, int raw)
+{
+    for (unsigned k = 0; k < kMapGens; k++) {
+        const unsigned g = (s_wm_gen + kMapGens - k) % kMapGens;
+        if (slot < s_wm_n[g] && (s_wm_x[g][slot] & 0x1FF) == raw) return s_wm_x[g][slot];
+    }
+    return INT16_MIN;
+}
+
+uint32 FfmqWideMapMarkersBegin(CpuState *cpu, uint32 pc24)
+{
+    (void)cpu; (void)pc24;
+    s_wm_rebuilt = 1;
+    return 0;
+}
+
+uint32 FfmqWideMapMarkersEnd(CpuState *cpu, uint32 pc24)
+{
+    (void)pc24;
+    if (!g_ram || Ram(0x0E91) != 0) return 0;
+    const int L = s_obj_left, R = s_obj_right;
+    if (s_wm_rebuilt) {
+        s_wm_rebuilt = 0;
+        s_wm_native = cpu->Y >> 2;
+        s_wm_extra = 0;
+        s_wm_valid = s_wm_native <= kMapSlots;
+    } else if (!s_wm_valid || (L == s_wm_l && R == s_wm_r)) {
+        return 0;
+    }
+    s_wm_l = L; s_wm_r = R;
+    /* Park what was appended before (a rebuild has parked everything). */
+    for (int i = s_wm_native; i < s_wm_native + s_wm_extra; i++) {
+        g_ram[0x0D00 + 4 * i] = g_ram[0x0D01 + 4 * i] = 1;
+        g_ram[0x0D02 + 4 * i] = g_ram[0x0D03 + 4 * i] = 1;
+        g_ram[0x0E10 + i / 4] |= (uint8_t)(3u << 2 * (i % 4));
+    }
+    s_wm_extra = 0;
+    const uint32_t dp = 0x1CAE;
+    const int x0 = (int8_t)Ram(dp + 0x0A), y0 = (int8_t)Ram(dp + 0x0B);
+    const int ox = (int16_t)(Ram(dp + 2) | Ram(dp + 3) << 8);
+    const int oy = (int16_t)(Ram(dp + 4) | Ram(dp + 5) << 8);
+    const int c0 = Ram(dp + 6), c1 = Ram(dp + 7), r0 = Ram(dp + 8), r1 = Ram(dp + 9);
+    /* Columns (relative to $0A) whose sprite reaches the margins:
+     * X + 16 > -L and X < 256 + R. The game's own window is 0..18. */
+    int lo = 0, hi = 18;
+    while ((lo - 1) * 16 + ox + 16 > -L) lo--;
+    while ((hi + 1) * 16 + ox < 256 + R) hi++;
+    const int wc0 = x0 + lo, wc1 = x0 + hi + 1;
+    const unsigned g = (s_wm_gen + 1) % kMapGens;
+    int n = 0, extra = 0;
+    const uint8_t *t = RomPtr(0x07EB44);
+    for (;; t += 5) {
+        const uint8_t row = t[0], col = t[1], flag = t[2];
+        if (row & 0x80) break;
+        if (row < r0 || row >= r1) continue;
+        const int native = col >= c0 && col < c1;
+        if (!native && (col < wc0 || col >= wc1)) continue;
+        if (flag && !(Ram(0x0EA8 + (flag >> 3)) & (0x80 >> (flag & 7)))) continue;
+        const int x = ((int)col - x0) * 16 + ox;
+        if (native) {
+            if (n < kMapSlots) s_wm_x[g][n] = (int16_t)x;
+            n++;
+            continue;
+        }
+        const int i = s_wm_native + extra;
+        if (i >= kMapSlots) continue;               /* the game's 64 sprites */
+        s_wm_x[g][i] = (int16_t)x;
+        g_ram[0x0D00 + 4 * i] = (uint8_t)x;
+        g_ram[0x0D01 + 4 * i] = (uint8_t)(((row - y0) & 0x0F) * 16 + oy);
+        g_ram[0x0D02 + 4 * i] = t[3];
+        g_ram[0x0D03 + 4 * i] = t[4];
+        const unsigned bit = 1u << 2 * (i % 4);
+        g_ram[0x0E10 + i / 4] = (uint8_t)((g_ram[0x0E10 + i / 4] & ~bit) | (x & 0x100 ? bit : 0));
+        extra++;
+    }
+    s_wm_gen = g;
+    if (n != s_wm_native) {
+        /* Our reading of the routine disagrees with what it drew: undo, and
+         * leave the markers to the hardware decode. */
+        static int said;
+        if (!said++)
+            fprintf(stderr, "[ffmq_ws] world map: %d markers drawn, %d expected; margins off\n",
+                    s_wm_native, n);
+        for (int i = s_wm_native; i < s_wm_native + extra; i++) {
+            g_ram[0x0D00 + 4 * i] = g_ram[0x0D01 + 4 * i] = 1;
+            g_ram[0x0D02 + 4 * i] = g_ram[0x0D03 + 4 * i] = 1;
+            g_ram[0x0E10 + i / 4] |= (uint8_t)(3u << 2 * (i % 4));
+        }
+        s_wm_valid = 0;
+        s_wm_n[g] = 0;
+        return 0;
+    }
+    s_wm_extra = extra;
+    s_wm_n[g] = (uint8_t)(s_wm_native + extra);
     return 0;
 }

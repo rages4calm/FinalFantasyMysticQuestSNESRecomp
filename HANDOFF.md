@@ -1297,8 +1297,8 @@ Checked at 32:9 (RA0 and RA1): r0e/r50 gain the far-margin monster and sign,
 r1e's right-edge ghosts move to their left-margin places; 16:9 frames are
 byte-identical to the previous build.
 
-Limits: battles and the world-map sprite path (`$01:E633`) stay 4:3 / not
-extended.
+Limits at the time: battles and the world-map markers (`$01:E633`) were not
+widened (done since; see "battles and world-map markers" below).
 
 ## 2026-12-07 night: snesrecomp 5f40329a (timing horizon on)
 
@@ -1316,3 +1316,64 @@ the two known r06 BRKs, 5 gap entries. Wall time 981 s (gate16: 1107 s).
 Widescreen-on room sweeps on the same exe: 16:9 RA0 and 32:9 RA1 both widen
 100 of 101 rooms, no BRKs, WRAM differs from lle only in the OAM buffer.
 
+## 2026-12-07 night: widescreen battles and world-map markers
+
+**World map.** It is room `$00`, a mode 1 room (64x48) like any other, so the
+field policy already widened its map. What was missing were the location
+markers: `$01:E633` (DP `$1CAE`) writes them as 16x16 sprites from `$0D00`
+(sprites `$40`-`$7F`; `$01:E740` first parks all 64 at X/Y/tile/attr `$01`
+with every high bit set, X `$101`) from the table at `$07:EB44` (5 bytes:
+row, column, flag, tile, attribute; flag 0 = always, else bit
+`$80 >> (f & 7)` of `$0EA8 + f/8`, i.e. `$00:9776`; a row byte with bit 7
+ends it). It culls to a 19x13 tile window `[$06,$07) x [$08,$09)` around the
+hero, one tile past each native edge, and rebuilds only when the hero's tile
+changes or `$12` is set; the game relies on the buffer staying put between
+rebuilds. Two more hand-owned `mod_hook`s in `recomp/bank01.cfg`: `$E6A9`
+(after the park call, rebuild path only) notes a rebuild; `$E648` (the shared
+exit) re-reads the table, checks that it finds exactly the markers the game
+drew (else it backs off and logs once), appends the markers that fall in the
+current margins after the game's own (never past its 64 sprites), and keeps
+every marker's full X in a 4-generation list (the drawn OAM can be a build or
+two behind, more with run-ahead). If the margins change without a rebuild
+(the map widening as it fades in), the appended markers are parked and
+rewritten. While the world map is widened only those marker sprites are
+hinted, with their full X; the parked `$101`s and the HUD sprites decode
+like hardware. Not appending through the game's own window: 143 markers, so
+a wider window could run past sprite 127 into the high table. Coverage: the
+early-game map around Foresta (the only margin marker there sits under
+cloud cover, as natively); no later-game save was available to check a
+visible margin marker.
+
+**Battles.** Mode 1, BG1 the enemies at `$4000` (BGSC `$42`), BG2 the
+backdrop at `$4800` (`$4A`), BG3 menus/status. Every backdrop is a tiled
+256 px ring, so BG2 is drawn straight from VRAM into the margins (no
+resolver) while BG1 and BG3 stay inside 256; BG1 would repeat the enemies.
+`BattlePolicy` (before `FieldPolicy` at line 8) needs mode 1, `$42`/`$4A`,
+display on, no mosaic (the battle intro); sprites decode like hardware with
+no hints. `FFMQ_WS_BATTLE=0` keeps battles 4:3 for tests. Checked: all 17
+boss arenas at 32:9, three regular formations, Flamerus/Hydra/Dark King
+fights frame by frame at 21:9 (flashes, fades and HDMA splits carry into the
+margins), run-ahead 1. Dark King's arena (`$0A9C` = 0) has its floating
+platform in the backdrop, so BG2 is clamped on its lines 112-183 there
+(empty space beside it); `PpuSetWidescreenLayerWorldRepeatBand` was tried
+and smears a nebula streak across the margin.
+Menus and the save screen stay pillarboxed.
+
+**Status band.** After drawing, the margins of lines 184-223 are blanked
+whenever the frame is widened. Their layers were already clamped, but colour
+math on the backdrop (battle flashes) lit them, and room `$62`'s dark-blue
+backdrop showed beside the status window in the field (native is black there).
+That is the only 16:9 field-frame difference from the previous build
+(room `$0E` byte-identical).
+
+Also from the snesrecomp review: the proof's VRAM address now handles 64x64
+maps (`$4B`: bottom half at +`$800`), and the header no longer claims the code
+never writes guest memory (the sprite hooks write the OAM staging buffer
+`$0C00-$0E1F`; WRAM-comparing gates run at 4:3).
+
+Gate18 (4:3, build-lto vs build-lle) identical to gate17: boot RA0/RA1 pass,
+bosses 0/17 at RA0/1/2 (125.85M, 80.3% native), rooms 0/101 at RA0/RA1,
+ref 36/101, talk 2/244 (r60/r61), the two known r06 BRKs, 5 gap entries.
+Widescreen-on sweeps (native vs lle): rooms 16:9 RA0 and 32:9 RA1 widen 100
+of 101, bosses 21:9 RA1 all arrive; every WRAM difference is in the OAM
+buffer; no BRKs. Power-on RA0/RA1 and Continue from play/ pass.
