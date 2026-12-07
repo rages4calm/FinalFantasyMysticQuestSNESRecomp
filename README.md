@@ -1,134 +1,178 @@
-# Final Fantasy Mystic Quest Recomp
+<p align="center">
+  <img src="docs/images/key-art.jpg" alt="Final Fantasy Mystic Quest key art: Benjamin raising his sword on a cliff under the gold Mystic Quest logo" width="100%">
+</p>
 
-A native recompilation of **Final Fantasy Mystic Quest** (USA), built on
-[snesrecomp](https://github.com/RetroPortingToolKit/snesrecomp).
+# Final Fantasy Mystic Quest — native PC port
 
-_Add a short description here._
+A native Windows port of **Final Fantasy Mystic Quest** (SNES, USA Rev 1). The game's
+own 65816 code is recompiled ahead of time into C and built as a real program, so it
+runs as a PC game rather than inside an emulator, with widescreen, run-ahead,
+achievements, replacement music and a set of optional fixes on top. Built on the
+[snesrecomp](https://github.com/rages4calm/snesrecomp) toolkit.
 
+> **You need your own copy of the game.** No ROM data is in this repository or in any
+> release. The setup program builds the game on your PC from the ROM you own.
 
+**Status: public test builds.** The whole game is meant to be playable start to
+finish, and every build is checked against 101 rooms, all 17 boss fights and 244
+conversations before it ships, but this is still a test release. If something looks
+or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
+and say where you were.
 
-> **You must legally own a copy of the game.** No ROM data is distributed with
-> this project, in the repository or in any release. The recompiled C is
-> generated locally from your own copy and is never committed.
+<p align="center">
+  <img src="docs/images/battle-behemoth.png" alt="Battle with Behemoth in 16:9 widescreen, the command menu open" width="49%">
+  <img src="docs/images/world-map.png" alt="The world map near Foresta in 16:9 widescreen" width="49%">
+</p>
+<p align="center">
+  <img src="docs/images/field-tower.png" alt="A tower floor in 16:9 widescreen" width="32%">
+  <img src="docs/images/field-interior.png" alt="An interior room in 16:9 widescreen" width="32%">
+  <img src="docs/images/field-cliffs.png" alt="A cliffside floor in 16:9 widescreen" width="32%">
+</p>
 
-## Status
+## Features
 
-Scaffolded on 2026-12-02 — **not yet a working port.** The layout, build,
-regeneration pipeline, CI, and packaging are wired up; the game does not run
-until the host work in `src/game_rtl.c` is done. See
-[Porting from here](#porting-from-here).
+**Picture**
+- **Widescreen** in the field, on the world map and in battle: 16:9, 21:9, 32:9, or
+  fit to your screen. The extra width is drawn from the game's own map data, so the
+  edges show the real room, not a stretched picture. Off by default.
+- TV-shaped 4:3 or square 8:7 pixels, window sizes, fullscreen, vsync, optional smoothing.
+- High-resolution Mode 7 and no sprite-per-line limit.
 
-## ROM identity
+**Playing**
+- **Run-ahead** (0–4 frames) to take out the SNES's built-in input delay.
+- **Hold to run** (Y by default): Benjamin walks at double speed while you hold it.
+- Save states (10 slots plus a menu), rewind, turbo and screenshots.
+- Keyboard and up to two controllers, rebindable.
+
+**Optional fixes and settings** — all off by default, so the stock game is unchanged
+until you turn something on:
+
+| Package | Option | What it does |
+|---|---|---|
+| Bug fixes | Life kills undead | Life on a monster destroys the undead, as in the Japanese and European releases, instead of the living. |
+| Bug fixes | Silence works | Muffle and Silence Song actually silence, as intended. |
+| Bug fixes | Pazuzu stays on floor 6 | No more chasing Pazuzu up and down his tower. |
+| Gameplay | Battle rewards | Multiply experience and GP (0×–8×), including 0 for low-level runs. |
+| Gameplay | Difficulty | Easy (monster HP 60%, attack 75%) or Hard (HP 150%, attack 125%). |
+| Gameplay | No white magic on enemies | Removes the trick of curing undead monsters and the Dark King to death. |
+| Gameplay | Faster battle messages | Battle text and damage numbers clear quicker. |
+| Cheats | Refill HP, Refill spell charges, Gold | Classic cheats, for a relaxed run. |
+
+**Music** — play an MSU-1 replacement soundtrack in place of the SNES music. Drop the
+pack's download onto `Import Music Pack.cmd` and it is set up for you
+([docs/MUSIC.md](docs/MUSIC.md)).
+
+**RetroAchievements** — earn the official
+[Final Fantasy Mystic Quest set](https://retroachievements.org/game/909) in Casual
+mode. Sign in once with `RetroAchievements Sign-In.cmd`; your password is never saved.
+Anything that changes the game's rules (cheats, difficulty, rewards, the fixes) turns
+achievements off for that session and tells you why
+([docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md)).
+
+**In-game settings menu** — press **Esc** on the keyboard or **Select+L** on a
+controller, at any point in the game. The game pauses behind it. Change fullscreen, widescreen and
+volume, turn cheats on and off as you play, set up the fixes and gameplay options
+for your next launch, check RetroAchievements, open save states, reset or quit.
+
+<p align="center"><img src="docs/images/settings-menu.png" alt="The in-game settings menu, with display, audio, cheat and bug-fix rows" width="512"></p>
+
+**Companion launcher** (Windows) — one window for the game folder, your ROM,
+display, sound, controllers, mods and cheats, music packs and RetroAchievements
+sign-in ([launcher/README.md](launcher/README.md)).
+
+### Widescreen, side by side
+
+<p align="center">
+  <img src="docs/images/battle-behemoth-4x3.png" alt="The Behemoth battle in the original 4:3" height="260">
+  <img src="docs/images/battle-behemoth.png" alt="The same moment in 16:9" height="260">
+</p>
+<p align="center"><img src="docs/images/battle-dark-king-32x9.png" alt="The Dark King battle at 32:9" width="100%"></p>
+<p align="center"><sub>The same Behemoth fight in 4:3 and 16:9, and the Dark King at 32:9.</sub></p>
+
+## Play it
+
+1. Download the latest zip from [Releases](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases)
+   and unzip it anywhere you can write to.
+2. Start `FinalFantasyMysticQuestSNESRecomp.exe`. The first time, let it download its
+   portable build tools (one time per PC).
+3. Pick your ROM: **Final Fantasy - Mystic Quest (USA) (Rev 1)**.
+4. Choose **Generate & rebuild**. The game is built into `build\` and starts. From then
+   on, play from `build\FinalFantasyMysticQuestSNESRecomp.exe`.
+
+Needs Windows 10 or 11 (64-bit) and about 2 GB of free space while it builds.
+
+### Which ROM?
 
 | | |
 |---|---|
 | File | `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc` |
-| Publisher | — |
-| Developer | — |
-| Year | — |
-| Mapping | lorom |
-| Region | USA (North America) |
-| Coprocessor | none |
 | CRC32 | `2c52c792` |
 | SHA-256 | `f71817f55febd32fd1dce617a326a77b6b062dd0d4058ecd289f64af1b7a1d05` |
 
-`tools/regen.sh` refuses to run against anything else, so a mismatched
-revision fails immediately instead of producing subtly wrong output.
+The setup program checks the ROM before it builds anything. If you have the original
+USA 1.0 release instead, it is refused: the port follows Rev 1's code exactly, and
+RetroAchievements only accepts Rev 1. See [docs/REV1.md](docs/REV1.md).
 
-## Build
+### Default keys
+
+| Key | Action |
+|---|---|
+| Esc | Settings menu (Select+L on a controller) |
+| Alt+Enter | Fullscreen |
+| F1–F10 / Shift+F1–F10 | Load / save state |
+| F11 | Save state menu |
+| F12 | Rewind |
+| Tab | Turbo |
+| Ctrl+R | Reset |
+| Print Screen | Screenshot |
+
+## Build from source
+
+You need the ROM, Git, CMake, Clang (or the toolkit's portable `cmake-clang-v1`
+pack), Python 3 and Rust (the recompiler).
 
 ```sh
-git submodule update --init --recursive
-bash tools/regen.sh --rom /path/to/Final Fantasy - Mystic Quest (USA) (Rev 1).sfc
+git clone --recursive https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp
+cd FinalFantasyMysticQuestSNESRecomp
+bash tools/regen.sh --rom "/path/to/Final Fantasy - Mystic Quest (USA) (Rev 1).sfc"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-The ROM does not have to live in the repository — keeping it on your own
-drive is the better habit, and `SNESRECOMP_ROM` sets the path once for a
-shell. Without either, `tools/regen.sh` finds `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc` at the repo root,
-then the path the setup wizard recorded in `rom.cfg`; `.gitignore` blocks
-both from ever being committed.
-
-`tools/regen.sh` verifies the ROM, generates `src/gen/*.c`, and re-syncs
-`recomp/funcs.h`. Re-run it whenever you change anything under `recomp/`.
-
-## Run
-
-```sh
-./build/FinalFantasyMysticQuestSNESRecomp                     # launcher picks the ROM
-./build/FinalFantasyMysticQuestSNESRecomp /path/to/Final Fantasy - Mystic Quest (USA) (Rev 1).sfc # or name it and skip the launcher
-```
-
-With no ROM on the command line the build opens the recomp-ui launcher: a ROM
-picker with a verification badge, plus display / audio / input settings. Your
-choice is cached in `rom.cfg` beside the executable, so the next launch opens
-on it and "Skip launcher on boot" makes it immediate. If the launcher is not
-built in (`--no-recomp-ui`), the host falls back to a native file picker.
-
-Either way the ROM is checked against the digests above before anything boots
-— a dump that could not have produced this build is refused at the door rather
-than mis-executing ten frames in.
-
-## Music packs (MSU-1)
-
-The game can play an FFMQ MSU-1 music pack in place of its original music.
-Get the pack's audio download from the zeldix.net thread
-"Final Fantasy Mystic Quest" (<https://www.zeldix.net/t2045>), then drop the
-download (a `.rar`, about 185 MB) onto **`Import Music Pack.cmd`** in the game folder. The small
-`ffmq_msu1.zip` ROM patch kit is not needed and has no music in it. Details,
-manual steps and the track list: [docs/MUSIC.md](docs/MUSIC.md).
-
-## RetroAchievements
-
-The game earns the official
-[Final Fantasy Mystic Quest set on RetroAchievements](https://retroachievements.org/game/909)
-in Casual mode. It needs the **USA Rev 1** ROM, the one this port is built on. Sign in
-once with **`RetroAchievements Sign-In.cmd`** in the game folder; your password is
-never saved. Mods that change the game's rules (battle rewards, difficulty, the bug
-fixes) turn achievements off for the session and say why. Details:
-[docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md).
-
-## Layout
+`tools/regen.sh` verifies the ROM, generates `src/gen/*.c` and re-syncs
+`recomp/funcs.h`; run it again after any change under `recomp/`. The ROM can live
+anywhere: `--rom`, `SNESRECOMP_ROM`, a copy at the repo root or the path recorded in
+`rom.cfg` all work, and `.gitignore` keeps every one of them out of commits.
+`scripts/package_release.sh` builds the player setup pack.
 
 | Path | What lives there |
 |---|---|
 | `recomp/` | Analysis input: `bank*.cfg`, `symbols.toml`, generated `funcs.h` |
-| `rom_identity.txt` | ROM digests — read by the build, `tools/regen.sh` and CI |
-| `src/` | Host code you own: `main.c`, `game_rtl.c` |
-| `src/gen/` | Generated C. Never committed — regenerate locally |
-| `snesrecomp/` | Framework submodule (owns `lib/recomp-net`, `lib/retcomm-rbengine`) |
-| `tools/` | `regen.sh` — the ROM → C pipeline |
-| `scripts/` | `package_release.sh` — player-facing zip |
-| `framework_pins.txt` | Exact framework commits this project was scaffolded against |
+| `src/` | The port: frame driver, widescreen, hold-to-run, fixes, cheats, achievements |
+| `src/gen/` | Generated C. Never committed; regenerate locally |
+| `mods/preloaded/` | The optional packages (fixes, gameplay, cheats, music) |
+| `launcher/` | The Companion launcher (C#, .NET 8) |
+| `player/` | Player scripts shipped in the release (music import, RetroAchievements sign-in) |
+| `snesrecomp/` | The toolkit, as a submodule |
+| `docs/` | Music, RetroAchievements, Rev 1 and game-flag notes |
 
-## Porting from here
+## How it works
 
-The scaffold stops where the game-specific work starts. In rough order:
+snesrecomp reads the ROM, follows the game's code, and writes it out as C functions
+that compile to native code. Code it has not proven safe to compile runs in a
+built-in interpreter instead, so an unexplored corner never breaks the game, it only
+runs a little slower. The port's own code (`src/`) drives the frame, widens the
+picture and hooks the optional changes in at fixed addresses, each one checked
+against the bytes it expects so a wrong ROM can never be patched blind.
 
-1. **Make it boot.** `src/game_rtl.c` holds the frame driver. It starts on
-   the framework's beam-aligned driver (`snesrecomp/runner/src/beam_frame_driver.h`):
-   one frame per PPU field, interrupts taken where the beam latches them,
-   the field rasterized from the raster journal. A title whose main loop it
-   does not fit replaces those calls with its own driver.
-2. **Name things.** Add entries to `recomp/symbols.toml` as you identify
-   routines, then re-run `tools/regen.sh`. Set `emit = true` to promote one
-   into ahead-of-time analysis; leave it false to keep it interpreted.
-   Regen synchronizes the marked blocks in each bank cfg, creating missing
-   configs. Only proven variants become AOT code. See `recomp/README.md`.
-3. **Resolve dispatch misses.** After every run, deal with unresolved
-   indirect targets before anything else — they are the reason a port
-   diverges, and they are cheap to fix early.
-4. **Never synthesise a result** to get past uncovered code, and never edit
-   `src/gen/` by hand. Fix the config or the framework and regenerate.
+## Credits and license
 
-## Multiplayer
+- The [snesrecomp](https://github.com/rages4calm/snesrecomp) toolkit and its
+  contributors.
+- Key art and logo for this page made by a friend of the project.
+- Final Fantasy Mystic Quest © Square Enix. This is an unofficial fan project, not
+  affiliated with or endorsed by Square Enix.
 
-Single player.
-
-## License
-
-This project's own source is under the license in `LICENSE`. The framework
-carries its own terms — see `snesrecomp/LICENSE` and
-`snesrecomp/THIRD_PARTY_ATTRIBUTION.md`. Neither covers the game data, which
-is not distributed here.
+This project's own source is under the PolyForm Noncommercial 1.0.0 license in [`LICENSE`](LICENSE). The toolkit
+carries its own terms (`snesrecomp/LICENSE`, `snesrecomp/THIRD_PARTY_ATTRIBUTION.md`).
+Neither covers the game itself, which is not distributed here.
