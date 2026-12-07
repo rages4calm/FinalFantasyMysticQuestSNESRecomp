@@ -342,8 +342,14 @@ static void Observe(const struct Ppu *ppu, unsigned line, void *context)
 void FfmqWideDrawPpuFrame(void)
 {
     SyncFieldObjectHook();
-    if (!g_ppu || !g_ppu->extraLeftRight || !PpuPixelsRequested()) {
+    if (!g_ppu || !g_ppu->extraLeftRight) {
         s_streak = 0;
+        snes_beam_frame_driver_draw_ppu_frame();
+        return;
+    }
+    /* A frame that draws no pixels (run-ahead's hidden frames) says nothing
+     * about the picture: keep the proof streak and the margins as they are. */
+    if (!PpuPixelsRequested()) {
         snes_beam_frame_driver_draw_ppu_frame();
         return;
     }

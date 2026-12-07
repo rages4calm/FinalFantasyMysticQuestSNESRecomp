@@ -1275,6 +1275,12 @@ hook in the build (gate16): identical to gate14 (boot RA0/RA1 pass, bosses
 0/17 at RA0/1/2, rooms 0/101 at RA0/RA1, ref 36/101, talk 2/244 the known
 two, the two known BRKs, 5 gap entries).
 
+Run-ahead: its hidden frames draw no pixels. They must leave the proof
+streak alone, or the field never widens with `RunAhead = 1` (the first
+play/ install showed it; the sweeps run at run-ahead 0). Checked at
+run-ahead 1: Continue from play/ widens Foresta, room $62 keeps its margin
+guards.
+
 Limits: sprites reach at most 120 px into a margin (nine-bit OAM X; 32:9
 margins are wider, so far-margin objects stay hidden; `PpuWsSetOamFullX` would
 lift it). Battles and the world-map sprite path (`$01:E633`) are 4:3 / not
