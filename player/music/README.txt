@@ -10,7 +10,8 @@ file plays the original music.
    forum thread "Final Fantasy - Mystic Quest" (zeldix.net/t2045):
      - Sean Shakianski mastered soundtrack (presented by PepilloPeV):
        one file on box.com, FinalFantasyMq-Shianski-PresentedByPeV.rar,
-       about 185 MB. Use the "PCM Packs" link in the thread's first post.
+       about 185 MB (all 26 songs, about 285 MB once imported). Use the
+       "PCM Packs" link in the thread's first post.
      - Breath of Fire 3 and Lords of Thunder interpretations by Oipo
        (their download host was not answering in December 2026).
    You need a PCM pack: .pcm files named like ffmq_msu1-1.pcm ...

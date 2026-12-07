@@ -16,7 +16,7 @@ FFMQ packs are listed in the zeldix.net forum thread
 
 | Pack | Download | Notes |
 |---|---|---|
-| **Sean Shakianski** mastered soundtrack, presented by PepilloPeV | box.com, `FinalFantasyMq-Shianski-PresentedByPeV.rar`, about 185 MB | The one to get. |
+| **Sean Shakianski** mastered soundtrack, presented by PepilloPeV | box.com, `FinalFantasyMq-Shianski-PresentedByPeV.rar`, about 185 MB (all 26 songs; about 285 MB once imported) | The one to get. |
 | **Breath of Fire 3** interpretation by Oipo | `ffmq_bof3_msu.zip` | Host not answering (checked 2026-12-07). |
 | **Lords of Thunder** interpretation by Oipo | `ffmq_lot_msu.zip` | Same host, same state. |
 
