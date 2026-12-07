@@ -1076,3 +1076,74 @@ native would mean letting compiled code read the APU ports with the
 interpreter's per-byte timing, then re-entering compiled code after a single
 interpreted instruction. That is a toolkit timing change worth its own
 session, not a gap to seed.
+
+## 2026-12-07 day: hold-to-run checked and hardened, BRK flag, 13 roots seeded
+
+**Does running speed up the rest of the game? No, measured.** The field step
+loop (`$01:939F-93B7`) runs once per frame whether Benjamin walks or runs;
+running only shortens his step from 16 frames to 9. WRAM `$0000-$1FFF` was
+dumped every frame in three towns (rooms $06, $31, $52) standing still,
+walking and holding Y over the same pattern. Every byte that ticks on its own
+(NPCs, animation, timers) changes at the same rate walking or running; the
+only bytes that change faster are Benjamin's position and sprite, the camera
+and the map columns streamed in as he covers more ground. The step-end
+routine `$01:8B82` only sets two bits in `$8E`.
+
+**What could go wrong, and the fix (src/ffmq_run.c).** An interpreter trace of
+`$01:93AD` over all 244 talk points (`FFMQ_DEBUG_STACK`, new in game_rtl.c:
+prints the stack when an address runs, interpreter only) showed the player's
+step loop is also used by event scripts:
+- Script walks called from `$01:C064` (`$1929 = $40`), `$01:CDAD`
+  (`$1929 = $90`) and the command returning to `$01:F551` (`$1929 = $04`):
+  already excluded by the `$1929 == 0` test.
+- `$01:CD0E` and `$01:CDFD`: NPC commands that push Benjamin a step with
+  `$1929 = 0` (room $32).
+- Other field code borrows `$1926` as a plain counter (`$01:D7AD`, `$DE64`,
+  `$EDBB`).
+Run is now armed per step: only when it sees a step begin (`$1926` `$0F` ->
+`$0E` at speed 1 across one frame boundary) with `$1929` clear and the pad,
+on that frame or the one before (the frame the game read it), held the way
+Benjamin faces (`$0E8B`: 0 up, 1 right, 2 down, 3 left). The step stays armed
+while the counter keeps falling by 1 or 2 a frame; inside an armed step any
+held direction keeps running, so a turn or a one-frame release mid-step picks
+the run back up at the next even counter exactly as before. (The first
+version armed on the current frame's pad only and walked the rest of a step
+after a release: the play-config Continue test then split from the old exe at frame
+949/1010 and ended 12 steps elsewhere. Using the step-start frame's pad fixed
+it.)
+A/B against the previous exe: idle/walk/run in three towns and the Continue
+test from play\saves with play\config.ini (run-ahead 1, Y held): every
+frame's WRAM identical. Running is active (231-483 frames at speed 2 per
+town).
+
+**BRK flag in the sweep.** `ffmq_sweep.py` records the first `[brk]` line of
+each tier's log and counts a point as an issue when either tier reaches BRK,
+even if native and lle agree. `KNOWN_BRK` lists the two talk points whose BRK
+is a staging artifact: `r06_m16_1011_o04_vb0` and `r06_m16_1013_o08_vb4`.
+bsnes shows the same garbled dialogue from the same staged save and inputs
+(o04 identical frames to the end; o08 then derails into `$01:2000` I/O space
+and the port's open bus reaches BRK `$2C:9D04` while bsnes keeps drawing junk).
+
+**13 roots seeded** (`gap_*` in recomp/symbols.toml): functions that compiled
+code calls through pointers it cannot see, each starting right after a
+compiled function's RTS: `$00:E664`, `$00:E98A`, `$00:EB83`, `$00:F051`,
+`$02:F270`, `$02:FB50`, `$02:FE0F`, `$0B:8F33`, `$0C:81EF`, `$0C:8929`,
+`$0C:8B0C`, `$0C:9075`, `$0C:90D7`. Entry widths come from gap logs of a
+native rooms+bosses pass (`$00:F051` only runs in talk scenes; M0X0 from its
+code and neighbours). Regenerate: 1135 roots, 1537 AOT / 49 LLE; 15 new
+nodes (the 13 plus `$00:E9CE`, `$02:EACA`), no existing node changed. Not
+compilable by design: `$00:0030` and `$0B:0918` (MVN trampolines the caller
+patches) and `$00:013F` (the IRQ stub chain in RAM).
+
+**Gate on this build** (build-lto md5 dc45eb72, installed in play\ with
+backups `.exe.before-runarm` and `manifest.json.before-runarm`; play\manifest.json
+is now this build's program_manifest.json): boot passes at run-ahead 0 and 1;
+bosses 0/17 at 0/1/2 (125.85M interpreted, 80.3% native); rooms 0/101 at 0
+and 1; talk 2/244 at 0 and 1 (the known r60/r61); bsnes stills: the same 36
+rooms as gate13; the BRK flag fired on exactly the two known room-6 points.
+Gap report (362 runs): uncovered 12.4M -> 7.2M, of which 5.9M is the RAM
+trampolines and IRQ stub; what is left that could compile is `$00:EBD1-ECA4`
+(1.3M; the `$00:EB83` root decodes only 7 instructions). Tier-down 1,244M ->
+1,249M and the interpreted total is unchanged at 1.498G: most callers of the
+new roots run interpreted themselves (the MMIO tier-down rule), so the seeds
+matter only once that rule changes.

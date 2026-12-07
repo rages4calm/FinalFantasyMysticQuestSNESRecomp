@@ -29,6 +29,29 @@
  * direction is held, so cutscenes that walk the hero at speed 1 do not run.
  * A run step is 9 frames instead of 16 (1 + 1 at speed 1, then 7 at 2).
  *
+ * Only the player's own steps run. Event scripts walk Benjamin through the
+ * same loop (the script command at $01:C064 calls it), but with $1929 = $40;
+ * a player step has $1929 = 0. Other field code borrows $1926 as a plain
+ * counter, so the mod also has to have SEEN the step begin: the counter
+ * going $0F -> $0E at speed 1 between two frames arms it for that step, and
+ * the step stays armed only while the counter keeps falling by 1 or 2 a
+ * frame. Anything else that leaves an even number in $1926 never engages
+ * it. Two NPC commands ($01:CD0E, $01:CDFD, e.g. room $32) push Benjamin a
+ * step with $1929 = 0 as well, so arming also needs the held direction to
+ * be the one Benjamin faces ($0E8B: 0 up, 1 right, 2 down, 3 left), which a
+ * player step always is. (A push the same way you hold would still run; it
+ * waits for the step, ends on the grid, and only finishes sooner.) Once a
+ * step is armed, any held direction keeps it running: a step always ends
+ * the way it started, so turning or letting go of Y for a frame mid-step
+ * picks the run back up at the next even counter, as before.
+ *
+ * Nothing else in the game is sped up: the step loop runs once per frame
+ * either way, so NPCs, animation and timers tick at the same rate; a WRAM
+ * comparison of idle / walk / run in three towns (2026-12-07) found every
+ * self-ticking byte changing at the same rate walking or running. Only
+ * Benjamin, the camera that follows him and the map columns streamed in as
+ * he covers more ground change faster.
+ *
  * Button: Y by default. A file "run_button.txt" beside the exe may name
  * another (B, Y, X, A, L, R, SELECT) or OFF. */
 #include "ffmq_run.h"
@@ -45,7 +68,9 @@ extern Snes *g_snes;
 
 enum { kRunSpeed = 2 };
 static uint16_t s_mask = 0x002; /* runner pad order: B=1 Y=2 SELECT=4 ... */
-static int s_ours;              /* $1928 currently holds our speed */
+/* $1928 holds our speed; the counter seen at the previous frame. */
+typedef struct { int ours; int prev; int armed; uint16_t prev_pad; } RunState;
+static RunState s_run = {0, -1, 0, 0};
 static const char *s_name = "Y";
 
 void FfmqRunInitialize(void) {
@@ -68,14 +93,15 @@ const char *FfmqRunButtonName(void) { return s_name; }
 void FfmqRunBeforeFrame(void) {
     if (!g_snes) return;
     /* Run-ahead rewinds WRAM after its speculative frames but not this file,
-     * so they work on a copy of s_ours taken at the first one; a real frame
+     * so they work on a copy of s_run taken at the first one; a real frame
      * drops the copy. Otherwise a step that ends in speculation leaves
-     * s_ours 0 while the real $1928 still holds the run speed. */
-    static int s_spec_ours, s_spec_live;
-    int *ours = &s_ours;
+     * ours 0 while the real $1928 still holds the run speed. */
+    static RunState s_spec;
+    static int s_spec_live;
+    RunState *st = &s_run;
     if (RtlSpeculativeFrame()) {
-        if (!s_spec_live) { s_spec_ours = s_ours; s_spec_live = 1; }
-        ours = &s_spec_ours;
+        if (!s_spec_live) { s_spec = s_run; s_spec_live = 1; }
+        st = &s_spec;
     } else {
         s_spec_live = 0;
     }
@@ -85,18 +111,31 @@ void FfmqRunBeforeFrame(void) {
     FfmqBridgePollNext(&pad);
     int want = s_mask && (pad & s_mask) && (pad & 0x0F0); /* run + a direction */
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
-    if (*ours && speed != kRunSpeed && speed != 1) *ours = 0; /* a script took over */
-    if (want && counter >= 2 && counter <= 0x0E && !(counter & 1)) {
+    const int prev = st->prev;
+    const uint16_t prev_pad = st->prev_pad;
+    st->prev = counter;
+    st->prev_pad = pad;
+    if (st->ours && speed != kRunSpeed && speed != 1) st->ours = 0; /* a script took over */
+    static const uint16_t kFacingBit[4] = {0x010, 0x080, 0x020, 0x040}; /* up right down left */
+    const uint8_t facing = g_ram[0x0E8B];
+    if (prev == 0x0F && counter == 0x0E && speed == 1) {
+        /* A step's first frame: the player's own if $1929 is clear and it
+         * goes the way the pad was held. The game read the pad on the frame
+         * before (the one that started the step), so that frame's buttons
+         * count too: a press that ends as the step begins still arms it. */
+        st->armed = g_ram[0x1929] == 0 && facing < 4 && ((pad | prev_pad) & kFacingBit[facing]);
+    } else if (st->armed && (g_ram[0x1929] != 0 || counter > 0x0E || prev - counter < 1 || prev - counter > 2)) {
+        st->armed = 0;   /* the step ended, or something else owns $1926 now */
+    }
+    if (want && st->armed && counter >= 2 && counter <= 0x0E && !(counter & 1) && (speed == 1 || (speed == kRunSpeed && st->ours))) {
         /* Even and mid-step: exact (see above). Never when idle; the game
          * writes speed 1 at the next step's start anyway. */
-        if (speed == 1 && g_ram[0x1929] == 0) {
-            g_ram[0x1928] = kRunSpeed;
-            *ours = 1;
-        }
-    } else if (*ours) {
+        g_ram[0x1928] = kRunSpeed;
+        st->ours = 1;
+    } else if (st->ours) {
         /* Released, or the counter is 0: the step's last tick runs at speed
          * 1, so the counter ends on $FF exactly as walking leaves it. */
         if (speed == kRunSpeed) g_ram[0x1928] = 1;
-        *ours = 0;
+        st->ours = 0;
     }
 }

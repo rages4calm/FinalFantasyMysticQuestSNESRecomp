@@ -10067,3 +10067,120 @@ emit = true
 entry_m = 1
 entry_x = 1
 note = "TAS oracle call gap: site 0097D9, first frame 1248, 7321 hits"
+
+[[func]]
+name = "gap_00E664"
+addr = "E664"
+bank = 0x00
+emit = true
+entry_m = 0
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 1298 logged entries"
+
+[[func]]
+name = "gap_00E98A"
+addr = "E98A"
+bank = 0x00
+emit = true
+entry_m = 0
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 8044 logged entries"
+
+[[func]]
+name = "gap_00EB83"
+addr = "EB83"
+bank = 0x00
+emit = true
+entry_m = 0
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 118 logged entries"
+
+[[func]]
+name = "gap_00F051"
+addr = "F051"
+bank = 0x00
+emit = true
+entry_m = 0
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call; width from its code and neighbours (talk scenes only)"
+
+[[func]]
+name = "gap_02F270"
+addr = "F270"
+bank = 0x02
+emit = true
+entry_m = 1
+entry_x = 1
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 6540 logged entries"
+
+[[func]]
+name = "gap_02FB50"
+addr = "FB50"
+bank = 0x02
+emit = true
+entry_m = 1
+entry_x = 1
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 2 logged entries"
+
+[[func]]
+name = "gap_02FE0F"
+addr = "FE0F"
+bank = 0x02
+emit = true
+entry_m = 1
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 2 logged entries"
+
+[[func]]
+name = "gap_0B8F33"
+addr = "8F33"
+bank = 0x0B
+emit = true
+entry_m = 1
+entry_x = 1
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 17 logged entries"
+
+[[func]]
+name = "gap_0C81EF"
+addr = "81EF"
+bank = 0x0C
+emit = true
+entry_m = 1
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 118 logged entries"
+
+[[func]]
+name = "gap_0C8929"
+addr = "8929"
+bank = 0x0C
+emit = true
+entry_m = 1
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 1248 logged entries"
+
+[[func]]
+name = "gap_0C8B0C"
+addr = "8B0C"
+bank = 0x0C
+emit = true
+entry_m = 1
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 1298 logged entries"
+
+[[func]]
+name = "gap_0C9075"
+addr = "9075"
+bank = 0x0C
+emit = true
+entry_m = 1
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 118 logged entries"
+
+[[func]]
+name = "gap_0C90D7"
+addr = "90D7"
+bank = 0x0C
+emit = true
+entry_m = 1
+entry_x = 0
+note = "2026-12-07 playtest gap report: entered by an indirect call compiled code cannot see; entry width from 118 logged entries"

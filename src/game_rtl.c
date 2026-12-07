@@ -122,6 +122,18 @@ static void FfmqDebugVread(CpuState *cpu, uint32_t pc24)
             g_ppu->vram[va & 0x7fff], g_ppu->vram[(va + 1) & 0x7fff], g_ppu->vram[(va + 2) & 0x7fff], g_ppu->vram[(va + 3) & 0x7fff]);
 }
 
+static void FfmqDebugStack(CpuState *cpu, uint32_t pc24)
+{
+    static long n, lim = -1;
+    if (lim < 0) { const char *e = getenv("FFMQ_DEBUG_LIMIT"); lim = e ? atol(e) : 60; }
+    if (n++ >= lim) return;
+    fprintf(stderr, "[stack] %06X f=%d S=%04X 1926=%02X 1928=%02X 1929=%02X:", (unsigned)pc24, snes_frame_counter, cpu->S,
+            g_ram[0x1926], g_ram[0x1928], g_ram[0x1929]);
+    for (unsigned i = 1; i <= 24; i++)
+        fprintf(stderr, " %02X", g_ram[(uint16_t)(cpu->S + i)]);
+    fprintf(stderr, "\n");
+}
+
 static void GameInitialize(void)
 {
     /* The NMI-enabling $4200 write ends the slice instead of single-stepping
@@ -140,6 +152,12 @@ static void GameInitialize(void)
     /* (a comma list hooks each) */
     for (const char *e = getenv("FFMQ_DEBUG_PC"); e && *e; ) {
         interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(e, NULL, 16), FfmqDebugPc);
+        e = strchr(e, ','); if (e) e++;
+    }
+    /* FFMQ_DEBUG_STACK=hex24[,hex24...]: print the stack (return addresses)
+     * when that instruction runs. Interpreter runs only (build-lle). */
+    for (const char *e = getenv("FFMQ_DEBUG_STACK"); e && *e; ) {
+        interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(e, NULL, 16), FfmqDebugStack);
         e = strchr(e, ','); if (e) e++;
     }
     if (getenv("FFMQ_DEBUG_LATE"))
