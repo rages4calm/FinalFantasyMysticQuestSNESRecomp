@@ -905,3 +905,30 @@ variable set. The sweep tool now gives its lle tier
 stays the plain interpreter. It also runs unpaced (`DisableFrameDelay = 1` in
 each job's config): the boss pass dropped from 8 minutes to under 2, with
 identical counts.
+
+## 2026-12-06 night: LTO build, and gates in 15 minutes
+
+The toolkit pin moves to `ffmq/low-ram-routines` 03a5ff66, which merges fork
+main again. That brings in the opt-in `SNESRECOMP_LTO` switch (5b172969),
+rollback snapshots sized to the game (a4233d63), `--unpaced` (4e6d0278) and
+the no-UI build fix (4896b7f7). None of them touches the generator, and the
+default build gives the same boss counts (377.48M).
+
+The playtest build in `play\` is now the LTO build:
+
+    cmake -S . -B build-lto -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+      -DCMAKE_C_COMPILER=<retcomm>/bin/clang.exe -DCMAKE_CXX_COMPILER=<retcomm>/bin/clang++.exe ^
+      -DCMAKE_LINKER=<retcomm>/bin/ld.lld.exe -DCMAKE_RC_COMPILER=<retcomm>/bin/windres.exe ^
+      -DCMAKE_PREFIX_PATH=<retcomm>/deps -DZLIB_ROOT=<retcomm>/deps ^
+      -DSNESRECOMP_ENGINE_PATH=hle -DSNESRECOMP_LTO=ON
+
+Gate g8 on it: boot and Continue pass, bosses 0/17 (377.48M), rooms 0/101,
+talk 2/244 (the known `r60`/`r61`), and bsnes stills identical to g5. On a
+serial boss-point A/B it used about 8% less CPU than the default build, with
+identical WRAM.
+
+The sweep tools now run unpaced (`DisableFrameDelay = 1`), with 12 jobs, and
+cache the interpreter results in `.local/sweep/lle-cache`. The cache is keyed
+on the lle exe's hash plus the save, script, config and frame count, and
+`SWEEP_LLE_CACHE=0` turns it off. The whole gate took 15 minutes; the paced
+gates took 1-2 hours.
