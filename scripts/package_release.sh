@@ -58,8 +58,17 @@ ROM_CRC32="$(python3 "$IDENTITY_TOOL" rom_identity.txt --get expected_crc32)"
 # mods/ is the catalog the build stages beside the executable, and the package
 # a netplay host transfers to a guest. Add --runtime-dir <name> for any other
 # directory the game loads exe-relative (translations, ...).
+# The music importer and the RetroAchievements sign-in ship at the top of the
+# zip, where players look first; they act on the game the setup builds in
+# build/ (and refuse until it exists). player/RELEASE_README.txt names them in
+# the zip's README.txt.
 exec bash "$IMPL" \
   --runtime-dir mods \
+  --runtime-file "Import Music Pack.cmd" \
+  --runtime-file import_music.ps1 \
+  --runtime-file "RetroAchievements Sign-In.cmd" \
+  --runtime-file retroachievements_signin.ps1 \
+  --readme-extra player/RELEASE_README.txt \
   --build-dir "$BUILD_DIR" \
   --artifact "$PLATFORM" \
   --exe-name FinalFantasyMysticQuestSNESRecomp \

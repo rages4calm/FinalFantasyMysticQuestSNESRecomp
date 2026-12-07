@@ -19,11 +19,11 @@
  * ffmq.fixes / silence
  *   $02:9CB6 applies an attack's statuses. Each one loads its bit before
  *   JSR $9DE4 (TSB on the target's status) except Silence, whose A is 0 at
- *   $02:9CD4, so Muffle and Silence Song never land. The blocking ("X is
+ *   $02:9CE8 (1.0: $9CD4), so Muffle and Silence Song never land. The blocking ("X is
  *   silenced.", the field magic menu) and the cures already exist.
  *
  * ffmq.fixes / pazuzu_floor6
- *   Pazuzu's tower warp ($03:FCBC) picks a random candidate floor and sets
+ *   Pazuzu's tower warp ($03:FC6B; 1.0 $FCBC) picks a random candidate floor and sets
  *   its flag ($40-$45) with event opcode 23 ($00:AEA2). The hook keeps the
  *   RNG call and makes the flag it sets $45, so he always reappears on 6F.
  *
@@ -133,12 +133,12 @@ static void ActivateLife(void)
 
 /* ---- Silence ----------------------------------------------------------- */
 
-enum { kSilenceHook = 0x029CD4, kStatusSilence = 0x01 };
+enum { kSilenceHook = 0x029CE8, kStatusSilence = 0x01 };   /* Rev 1 (1.0: $02:9CD4) */
 
 uint32 FfmqFixSilence(CpuState *cpu, uint32 pc24)
 {
     (void)pc24;
-    /* About to JSR $9DE4 (TSB $21 on the target) with A = 0; m = 1. */
+    /* About to JSR $9DF8 (1.0: $9DE4; TSB $21 on the target) with A = 0; m = 1. */
     cpu->A = (cpu->A & 0xFF00) | kStatusSilence;
     if (Log()) fprintf(stderr, "[ffmq_qol] f=%d Silence lands\n", snes_frame_counter);
     return 0;
@@ -157,7 +157,9 @@ static void ActivateSilence(void)
  * the pointer they leave behind. Bank 03 has no cfg, so the script bytes
  * are checked at activation instead of by expect_bytes. */
 enum { kPazuzuHook = 0x00AEA9, kPazuzuFlag6F = 0x45 };
-static const uint16_t kPazuzuSites[6] = { 0xFCE5, 0xFCF6, 0xFD07, 0xFD18, 0xFD29, 0xFD3A };
+/* Rev 1 addresses: bank $03 from $ADD0 on is 81 bytes earlier than in 1.0
+ * (1.0: $FCE5, $FCF6, $FD07, $FD18, $FD29, $FD3A). */
+static const uint16_t kPazuzuSites[6] = { 0xFC94, 0xFCA5, 0xFCB6, 0xFCC7, 0xFCD8, 0xFCE9 };
 
 uint32 FfmqPazuzuFloor6(CpuState *cpu, uint32 pc24)
 {
@@ -177,11 +179,11 @@ uint32 FfmqPazuzuFloor6(CpuState *cpu, uint32 pc24)
 
 static void ActivatePazuzu(void)
 {
-    static const uint8_t first[5] = { 0x23, 0x40, 0x0A, 0x3D, 0xFD };   /* $03:FCE3 */
-    static const uint8_t last[5]  = { 0x23, 0x45, 0x0A, 0x3D, 0xFD };   /* $03:FD38 */
+    static const uint8_t first[5] = { 0x23, 0x40, 0x0A, 0xEC, 0xFC };   /* $03:FC92 (1.0: $FCE3, ... $3D $FD) */
+    static const uint8_t last[5]  = { 0x23, 0x45, 0x0A, 0xEC, 0xFC };   /* $03:FCE7 (1.0: $FD38) */
     const uint8_t *rom = g_snes && g_snes->cart ? g_snes->cart->rom : NULL;
-    if (!rom || g_snes->cart->romSize < 0x1FD3D ||
-        memcmp(rom + 0x1FCE3, first, 5) || memcmp(rom + 0x1FD38, last, 5)) {
+    if (!rom || g_snes->cart->romSize < 0x1FCEC ||
+        memcmp(rom + 0x1FC92, first, 5) || memcmp(rom + 0x1FCE7, last, 5)) {
         fprintf(stderr, "[ffmq_qol] Pazuzu's warp script is not the expected bytes; floor 6 option off\n");
         return;
     }
@@ -192,13 +194,13 @@ static void ActivatePazuzu(void)
 /* ---- faster battles ---------------------------------------------------- *
  * A battle message lasts ($0E9B & 7) * 60 + 15 frames, $0E9B being the
  * Customize menu's MESSAGE SPEED, unless a button ends it early. Script
- * $03:AF37 loads it with event command 0F, whose STA $9E is $00:AFE6 (m = 1,
- * script pointer $17-$19 = $03:AF3A there); the hook clears the speed bits
+ * $03:AEE6 (1.0: $AF37) loads it with event command 0F, whose STA $9E is
+ * $00:AFE6 (m = 1, script pointer $17-$19 = $03:AEE9 there; 1.0: $AF3A); the hook clears the speed bits
  * so every message gets the 15-frame minimum. The saved setting is not
  * touched. The damage numbers then hold for 60 frames in $02:ED77
  * (LDA #$3C, then the vblank loop at $ED79, count in A); the hook caps the
  * count at 30. */
-enum { kMsgSpeedHook = 0x00AFE6, kMsgSpeedSetting = 0x0E9B, kMsgSpeedScript = 0x03AF3A,
+enum { kMsgSpeedHook = 0x00AFE6, kMsgSpeedSetting = 0x0E9B, kMsgSpeedScript = 0x03AEE9,
        kDamageHoldHook = 0x02ED79, kDamageHoldFrames = 30 };
 
 static uint32_t ScriptPointer(const CpuState *cpu)

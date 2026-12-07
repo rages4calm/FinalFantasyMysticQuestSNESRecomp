@@ -22,15 +22,15 @@ until the host work in `src/game_rtl.c` is done. See
 
 | | |
 |---|---|
-| File | `Final Fantasy - Mystic Quest (USA).sfc` |
+| File | `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc` |
 | Publisher | — |
 | Developer | — |
 | Year | — |
 | Mapping | lorom |
 | Region | USA (North America) |
 | Coprocessor | none |
-| CRC32 | `6b19a2c6` |
-| SHA-256 | `6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255` |
+| CRC32 | `2c52c792` |
+| SHA-256 | `f71817f55febd32fd1dce617a326a77b6b062dd0d4058ecd289f64af1b7a1d05` |
 
 `tools/regen.sh` refuses to run against anything else, so a mismatched
 revision fails immediately instead of producing subtly wrong output.
@@ -39,14 +39,14 @@ revision fails immediately instead of producing subtly wrong output.
 
 ```sh
 git submodule update --init --recursive
-bash tools/regen.sh --rom /path/to/Final Fantasy - Mystic Quest (USA).sfc
+bash tools/regen.sh --rom /path/to/Final Fantasy - Mystic Quest (USA) (Rev 1).sfc
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
 The ROM does not have to live in the repository — keeping it on your own
 drive is the better habit, and `SNESRECOMP_ROM` sets the path once for a
-shell. Without either, `tools/regen.sh` finds `Final Fantasy - Mystic Quest (USA).sfc` at the repo root,
+shell. Without either, `tools/regen.sh` finds `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc` at the repo root,
 then the path the setup wizard recorded in `rom.cfg`; `.gitignore` blocks
 both from ever being committed.
 
@@ -57,7 +57,7 @@ both from ever being committed.
 
 ```sh
 ./build/FinalFantasyMysticQuestSNESRecomp                     # launcher picks the ROM
-./build/FinalFantasyMysticQuestSNESRecomp /path/to/Final Fantasy - Mystic Quest (USA).sfc # or name it and skip the launcher
+./build/FinalFantasyMysticQuestSNESRecomp /path/to/Final Fantasy - Mystic Quest (USA) (Rev 1).sfc # or name it and skip the launcher
 ```
 
 With no ROM on the command line the build opens the recomp-ui launcher: a ROM
@@ -78,6 +78,16 @@ Get the pack's audio download from the zeldix.net thread
 download (a `.rar`, about 185 MB) onto **`Import Music Pack.cmd`** in the game folder. The small
 `ffmq_msu1.zip` ROM patch kit is not needed and has no music in it. Details,
 manual steps and the track list: [docs/MUSIC.md](docs/MUSIC.md).
+
+## RetroAchievements
+
+The game earns the official
+[Final Fantasy Mystic Quest set on RetroAchievements](https://retroachievements.org/game/909)
+in Casual mode. It needs the **USA Rev 1** ROM, the one this port is built on. Sign in
+once with **`RetroAchievements Sign-In.cmd`** in the game folder; your password is
+never saved. Mods that change the game's rules (battle rewards, difficulty, the bug
+fixes) turn achievements off for the session and say why. Details:
+[docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md).
 
 ## Layout
 

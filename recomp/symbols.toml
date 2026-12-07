@@ -2013,7 +2013,7 @@ note = "TAS oracle call gap: site 0x00BCEE, first frame 128644, 112 hits"
 
 [[func]]
 name = "tas_00BEA3"
-addr = "BEA3"
+addr = "BE83"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2022,7 +2022,7 @@ note = "TAS oracle call gap: site 0x00C044, first frame 128659, 94 hits"
 
 [[func]]
 name = "tas_00C032"
-addr = "C032"
+addr = "C012"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2031,7 +2031,7 @@ note = "TAS oracle call gap: site 0x00BFC4, first frame 128659, 72 hits"
 
 [[func]]
 name = "tas_00C1AD"
-addr = "C1AD"
+addr = "C18D"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2040,7 +2040,7 @@ note = "TAS oracle call gap: site 0x00C17E, first frame 222734, 7 hits"
 
 [[func]]
 name = "tas_00C1D1"
-addr = "C1D1"
+addr = "C1B1"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2049,7 +2049,7 @@ note = "TAS oracle call gap: site 0x00C08F, first frame 128852, 22 hits"
 
 [[func]]
 name = "tas_00C4FB"
-addr = "C4FB"
+addr = "C4DB"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2058,7 +2058,7 @@ note = "TAS oracle call gap: site 0x00BC2B, first frame 128624, 113 hits"
 
 [[func]]
 name = "tas_00C56B"
-addr = "C56B"
+addr = "C54B"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2067,7 +2067,7 @@ note = "TAS oracle call gap: site 0x00C560, first frame 128630, 2176 hits"
 
 [[func]]
 name = "tas_00C581"
-addr = "C581"
+addr = "C561"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2076,7 +2076,7 @@ note = "TAS oracle call gap: site 0x00C4FB, first frame 128624, 140 hits"
 
 [[func]]
 name = "tas_00C596"
-addr = "C596"
+addr = "C576"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2085,7 +2085,7 @@ note = "TAS oracle call gap: site 0x00C4FE, first frame 128624, 1177 hits"
 
 [[func]]
 name = "tas_00C5AB"
-addr = "C5AB"
+addr = "C58B"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2094,7 +2094,7 @@ note = "TAS oracle call gap: site 0x00C501, first frame 128625, 140 hits"
 
 [[func]]
 name = "tas_00C5C0"
-addr = "C5C0"
+addr = "C5A0"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2103,7 +2103,7 @@ note = "TAS oracle call gap: site 0x00C504, first frame 128625, 1170 hits"
 
 [[func]]
 name = "tas_00C5D5"
-addr = "C5D5"
+addr = "C5B5"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2112,7 +2112,7 @@ note = "TAS oracle call gap: site 0x00C627, first frame 128772, 85 hits"
 
 [[func]]
 name = "tas_00C624"
-addr = "C624"
+addr = "C604"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2121,7 +2121,7 @@ note = "TAS oracle call gap: site 0x00C507, first frame 128625, 113 hits"
 
 [[func]]
 name = "tas_00C627"
-addr = "C627"
+addr = "C607"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2130,7 +2130,7 @@ note = "TAS oracle call gap: site 0x00C842, first frame 128772, 85 hits"
 
 [[func]]
 name = "tas_00C638"
-addr = "C638"
+addr = "C618"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2139,7 +2139,7 @@ note = "TAS oracle call gap: site 0x00C7FE, first frame 128625, 27 hits"
 
 [[func]]
 name = "tas_00C643"
-addr = "C643"
+addr = "C623"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2148,7 +2148,7 @@ note = "TAS oracle call gap: site 0x00C87A, first frame 128837, 327 hits"
 
 [[func]]
 name = "tas_00C67A"
-addr = "C67A"
+addr = "C65A"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2157,7 +2157,7 @@ note = "TAS oracle call gap: site 0x00C64C, first frame 128625, 439 hits"
 
 [[func]]
 name = "tas_00C749"
-addr = "C749"
+addr = "C729"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2166,7 +2166,7 @@ note = "TAS oracle call gap: site 0x00C72A, first frame 128771, 1974 hits"
 
 [[func]]
 name = "tas_00C77B"
-addr = "C77B"
+addr = "C75B"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2175,7 +2175,7 @@ note = "TAS oracle call gap: site 0x00C711, first frame 128771, 1470 hits"
 
 [[func]]
 name = "tas_00C7AD"
-addr = "C7AD"
+addr = "C78D"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2184,7 +2184,7 @@ note = "TAS oracle call gap: site 0x00BD20, first frame 128697, 105 hits"
 
 [[func]]
 name = "tas_00C7B5"
-addr = "C7B5"
+addr = "C795"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2193,7 +2193,7 @@ note = "TAS oracle call gap: site 0x008158, first frame 484, 119 hits"
 
 [[func]]
 name = "tas_00C7D8"
-addr = "C7D8"
+addr = "C7B8"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2202,7 +2202,7 @@ note = "Kept interpreted: reached from inside the per-frame IRQ when Start is pr
 
 [[func]]
 name = "tas_00C7FE"
-addr = "C7FE"
+addr = "C7DE"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2211,7 +2211,7 @@ note = "TAS oracle call gap: site 0x00BCC6, first frame 128625, 27 hits"
 
 [[func]]
 name = "tas_00C810"
-addr = "C810"
+addr = "C7F0"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2220,7 +2220,7 @@ note = "TAS oracle call gap: site 0x00BCCB, first frame 128769, 86 hits"
 
 [[func]]
 name = "tas_00C94B"
-addr = "C94B"
+addr = "C92B"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2229,7 +2229,7 @@ note = "TAS oracle call gap: site 0x00CA39, first frame 24, 3068 hits"
 
 [[func]]
 name = "tas_00C962"
-addr = "C962"
+addr = "C942"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2238,7 +2238,7 @@ note = "TAS oracle call gap: site 0x00C9BB, first frame 128796, 1221 hits"
 
 [[func]]
 name = "tas_00C96F"
-addr = "C96F"
+addr = "C94F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2247,7 +2247,7 @@ note = "TAS oracle call gap: site 0x00CA42, first frame 24, 1365 hits"
 
 [[func]]
 name = "tas_00C97C"
-addr = "C97C"
+addr = "C95C"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2256,7 +2256,7 @@ note = "TAS oracle call gap: site 0x00CA45, first frame 24, 2586 hits"
 
 [[func]]
 name = "tas_00C99D"
-addr = "C99D"
+addr = "C97D"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2265,7 +2265,7 @@ note = "TAS oracle call gap: site 0x00CA48, first frame 24, 1365 hits"
 
 [[func]]
 name = "tas_00C9B2"
-addr = "C9B2"
+addr = "C992"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2274,7 +2274,7 @@ note = "TAS oracle call gap: site 0x00CA22, first frame 128796, 1221 hits"
 
 [[func]]
 name = "tas_00C9F3"
-addr = "C9F3"
+addr = "C9D3"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2283,7 +2283,7 @@ note = "TAS oracle call gap: site 0x00C39F, first frame 128796, 407 hits"
 
 [[func]]
 name = "tas_00CA34"
-addr = "CA34"
+addr = "CA14"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2292,7 +2292,7 @@ note = "TAS oracle call gap: site 0x00CA96, first frame 24, 144 hits"
 
 [[func]]
 name = "tas_00CA83"
-addr = "CA83"
+addr = "CA63"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2301,7 +2301,7 @@ note = "TAS oracle call gap: site 0x0082D2, first frame 24, 48 hits"
 
 [[func]]
 name = "tas_00CAD9"
-addr = "CAD9"
+addr = "CAB9"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2310,7 +2310,7 @@ note = "TAS oracle call gap: site 0x00C8CE, first frame 128841, 575 hits"
 
 [[func]]
 name = "tas_00CBB1"
-addr = "CBB1"
+addr = "CB91"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2319,7 +2319,7 @@ note = "TAS oracle call gap: site 0x00CC12, first frame 128769, 255 hits"
 
 [[func]]
 name = "tas_00CBE6"
-addr = "CBE6"
+addr = "CBC6"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2328,7 +2328,7 @@ note = "TAS oracle call gap: site 0x00CB4C, first frame 128872, 169 hits"
 
 [[func]]
 name = "tas_00CC0C"
-addr = "CC0C"
+addr = "CBEC"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2337,7 +2337,7 @@ note = "TAS oracle call gap: site 0x00C824, first frame 128769, 86 hits"
 
 [[func]]
 name = "tas_00CC29"
-addr = "CC29"
+addr = "CC09"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2346,7 +2346,7 @@ note = "TAS oracle call gap: site 0x00CB11, first frame 128841, 252 hits"
 
 [[func]]
 name = "tas_00CC7B"
-addr = "CC7B"
+addr = "CC5B"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2355,7 +2355,7 @@ note = "TAS oracle call gap: site 0x00CC39, first frame 128841, 7056 hits"
 
 [[func]]
 name = "tas_00CC8E"
-addr = "CC8E"
+addr = "CC6E"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2364,7 +2364,7 @@ note = "TAS oracle call gap: site 0x00CB74, first frame 131381, 63 hits"
 
 [[func]]
 name = "tas_00CCDD"
-addr = "CCDD"
+addr = "CCBD"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2373,7 +2373,7 @@ note = "TAS oracle call gap: site 0x00CB2C, first frame 131402, 62 hits"
 
 [[func]]
 name = "tas_00CD2F"
-addr = "CD2F"
+addr = "CD0F"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2382,7 +2382,7 @@ note = "TAS oracle call gap: site 0x00CCED, first frame 131402, 1736 hits"
 
 [[func]]
 name = "tas_00CD42"
-addr = "CD42"
+addr = "CD22"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2391,7 +2391,7 @@ note = "TAS oracle call gap: site 0x00CB31, first frame 128865, 261 hits"
 
 [[func]]
 name = "tas_00CD62"
-addr = "CD62"
+addr = "CD42"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2400,7 +2400,7 @@ note = "TAS oracle call gap: site 0x00CB9C, first frame 128848, 342 hits"
 
 [[func]]
 name = "tas_00CD80"
-addr = "CD80"
+addr = "CD60"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2409,7 +2409,7 @@ note = "TAS oracle call gap: site 0x00CB99, first frame 128848, 574 hits"
 
 [[func]]
 name = "tas_00CDEA"
-addr = "CDEA"
+addr = "CDCA"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2418,7 +2418,7 @@ note = "TAS oracle call gap: site 0x00CE27, first frame 128646, 7817 hits"
 
 [[func]]
 name = "tas_00CE27"
-addr = "CE27"
+addr = "CE07"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2427,7 +2427,7 @@ note = "TAS oracle call gap: site 0x00CDCA, first frame 128646, 3533 hits"
 
 [[func]]
 name = "tas_00CE62"
-addr = "CE62"
+addr = "CE42"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2436,7 +2436,7 @@ note = "TAS oracle call gap: site 0x00CE5E, first frame 128670, 4284 hits"
 
 [[func]]
 name = "tas_00CF5F"
-addr = "CF5F"
+addr = "CF3F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2445,7 +2445,7 @@ note = "TAS oracle call gap: site 0x00C3A8, first frame 128798, 407 hits"
 
 [[func]]
 name = "tas_00CF82"
-addr = "CF82"
+addr = "CF62"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2454,7 +2454,7 @@ note = "TAS oracle call gap: site 0x00CF6A, first frame 128625, 1560 hits"
 
 [[func]]
 name = "tas_00D011"
-addr = "D011"
+addr = "CFF1"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2463,7 +2463,7 @@ note = "TAS oracle call gap: site 0x00D89B, first frame 3099, 17802 hits"
 
 [[func]]
 name = "tas_00D029"
-addr = "D029"
+addr = "D009"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2472,7 +2472,7 @@ note = "TAS oracle call gap: site 0x028838, first frame 3108, 3016 hits"
 
 [[func]]
 name = "tas_00D04C"
-addr = "D04C"
+addr = "D02C"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2481,7 +2481,7 @@ note = "TAS oracle call gap: site 0x00D040, first frame 3108, 3017 hits"
 
 [[func]]
 name = "tas_00D072"
-addr = "D072"
+addr = "D052"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2490,7 +2490,7 @@ note = "TAS oracle call gap: site 0x00D045, first frame 310454, 1 hits"
 
 [[func]]
 name = "tas_00D0A0"
-addr = "D0A0"
+addr = "D080"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2499,7 +2499,7 @@ note = "TAS oracle call gap: site 0x00A292, first frame 2891, 196 hits"
 
 [[func]]
 name = "tas_00D1A9"
-addr = "D1A9"
+addr = "D189"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2508,7 +2508,7 @@ note = "TAS oracle call gap: site 0x00D0D8, first frame 2891, 392 hits"
 
 [[func]]
 name = "tas_00D2C6"
-addr = "D2C6"
+addr = "D2A6"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2517,7 +2517,7 @@ note = "TAS oracle call gap: site 0x028096, first frame 3086, 353 hits"
 
 [[func]]
 name = "tas_00D3B7"
-addr = "D3B7"
+addr = "D397"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2526,7 +2526,7 @@ note = "TAS oracle call gap: site 0x00D341, first frame 3103, 344 hits"
 
 [[func]]
 name = "tas_00D401"
-addr = "D401"
+addr = "D3FC"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2535,7 +2535,7 @@ note = "TAS oracle call gap: site 0x00D458, first frame 3096, 1111 hits"
 
 [[func]]
 name = "tas_00D429"
-addr = "D429"
+addr = "D424"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2544,7 +2544,7 @@ note = "TAS oracle call gap: site 0x00D379, first frame 3093, 519 hits"
 
 [[func]]
 name = "tas_00D518"
-addr = "D518"
+addr = "D513"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2553,7 +2553,7 @@ note = "TAS oracle call gap: site 0x00D4EF, first frame 3097, 296 hits"
 
 [[func]]
 name = "tas_00D53D"
-addr = "D53D"
+addr = "D538"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2562,7 +2562,7 @@ note = "TAS oracle call gap: site 0x00D449, first frame 3093, 1049 hits"
 
 [[func]]
 name = "tas_00D552"
-addr = "D552"
+addr = "D54D"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2571,7 +2571,7 @@ note = "TAS oracle call gap: site 0x00D487, first frame 3097, 429 hits"
 
 [[func]]
 name = "tas_00D58A"
-addr = "D58A"
+addr = "D585"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2580,7 +2580,7 @@ note = "TAS oracle call gap: site 0x00D4BB, first frame 51839, 20 hits"
 
 [[func]]
 name = "tas_00D644"
-addr = "D644"
+addr = "D63F"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2589,7 +2589,7 @@ note = "TAS oracle call gap: site 0x00D6BB, first frame 11857, 151 hits"
 
 [[func]]
 name = "tas_00D668"
-addr = "D668"
+addr = "D663"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2598,7 +2598,7 @@ note = "TAS oracle call gap: site 0x00D4C8, first frame 11850, 105 hits"
 
 [[func]]
 name = "tas_00D727"
-addr = "D727"
+addr = "D722"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2607,7 +2607,7 @@ note = "TAS oracle call gap: site 0x00D4F7, first frame 3097, 419 hits"
 
 [[func]]
 name = "tas_00D905"
-addr = "D905"
+addr = "D900"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2616,7 +2616,7 @@ note = "TAS oracle call gap: site 0x00D861, first frame 169336, 11 hits"
 
 [[func]]
 name = "tas_00D993"
-addr = "D993"
+addr = "D98E"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2625,7 +2625,7 @@ note = "TAS oracle call gap: site 0x00D866, first frame 51847, 21 hits"
 
 [[func]]
 name = "tas_00DA23"
-addr = "DA23"
+addr = "DA1E"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2634,7 +2634,7 @@ note = "TAS oracle call gap: site 0x00D85C, first frame 55970, 11 hits"
 
 [[func]]
 name = "tas_00DA6A"
-addr = "DA6A"
+addr = "DA65"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2643,7 +2643,7 @@ note = "TAS oracle call gap: site 0x02A5EC, first frame 10770, 80 hits"
 
 [[func]]
 name = "tas_00DAAA"
-addr = "DAAA"
+addr = "DAA5"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2652,7 +2652,7 @@ note = "TAS oracle call gap: site 0x00D2EA, first frame 3086, 353 hits"
 
 [[func]]
 name = "tas_00DB0A"
-addr = "DB0A"
+addr = "DB05"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2661,7 +2661,7 @@ note = "TAS oracle call gap: site 0x00DB00, first frame 23245, 5 hits"
 
 [[func]]
 name = "tas_00DB40"
-addr = "DB40"
+addr = "DB3B"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2670,7 +2670,7 @@ note = "TAS oracle call gap: site 0x00D3E1, first frame 51871, 13 hits"
 
 [[func]]
 name = "tas_00DBF9"
-addr = "DBF9"
+addr = "DBF4"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2679,7 +2679,7 @@ note = "TAS oracle call gap: site 0x028598, first frame 52045, 11 hits"
 
 [[func]]
 name = "tas_00DBFD"
-addr = "DBFD"
+addr = "DBF8"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2688,7 +2688,7 @@ note = "TAS oracle call gap: site 0x00D614, first frame 51871, 25 hits"
 
 [[func]]
 name = "tas_00DC1B"
-addr = "DC1B"
+addr = "DC16"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2697,7 +2697,7 @@ note = "TAS oracle call gap: site 0x00D6E2, first frame 11857, 101 hits"
 
 [[func]]
 name = "tas_00DC3F"
-addr = "DC3F"
+addr = "DC3A"
 bank = 0x00
 emit = true
 entry_m = 1
@@ -2706,7 +2706,7 @@ note = "TAS oracle call gap: site 0x00D6D6, first frame 11857, 101 hits"
 
 [[func]]
 name = "tas_00DC63"
-addr = "DC63"
+addr = "DC5E"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2715,7 +2715,7 @@ note = "TAS oracle call gap: site 0x00E140, first frame 1101, 11397 hits"
 
 [[func]]
 name = "tas_00DDFA"
-addr = "DDFA"
+addr = "DDF5"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2724,7 +2724,7 @@ note = "TAS oracle call gap: site 0x00E0AF, first frame 1102, 3480 hits"
 
 [[func]]
 name = "tas_00DE14"
-addr = "DE14"
+addr = "DE0F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2733,7 +2733,7 @@ note = "TAS oracle call gap: site 0x00E088, first frame 1101, 63350 hits"
 
 [[func]]
 name = "tas_00DEBC"
-addr = "DEBC"
+addr = "DEB7"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2742,7 +2742,7 @@ note = "TAS oracle call gap: site 0x00DE9A, first frame 1101, 63354 hits"
 
 [[func]]
 name = "tas_00DF48"
-addr = "DF48"
+addr = "DF43"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2751,7 +2751,7 @@ note = "TAS oracle call gap: site 0x00DE0E, first frame 1102, 3480 hits"
 
 [[func]]
 name = "tas_00DF98"
-addr = "DF98"
+addr = "DF93"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2760,7 +2760,7 @@ note = "TAS oracle call gap: site 0x00E645, first frame 1094, 6372 hits"
 
 [[func]]
 name = "tas_00DFC3"
-addr = "DFC3"
+addr = "DFBE"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2769,7 +2769,7 @@ note = "TAS oracle call gap: site 0x00DFB7, first frame 1094, 6372 hits"
 
 [[func]]
 name = "tas_00DFFF"
-addr = "DFFF"
+addr = "DFFA"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2778,7 +2778,7 @@ note = "TAS oracle call gap: site 0x00DFD5, first frame 1094, 53929 hits"
 
 [[func]]
 name = "tas_00E044"
-addr = "E044"
+addr = "E03F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2787,7 +2787,7 @@ note = "TAS oracle call gap: site 0x00DE15, first frame 1101, 63347 hits"
 
 [[func]]
 name = "tas_00E05A"
-addr = "E05A"
+addr = "E055"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2796,7 +2796,7 @@ note = "TAS oracle call gap: site 0x009DAF, first frame 1101, 30961 hits"
 
 [[func]]
 name = "tas_00E07B"
-addr = "E07B"
+addr = "E076"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2805,7 +2805,7 @@ note = "TAS oracle call gap: site 0x00E062, first frame 1101, 319203 hits"
 
 [[func]]
 name = "tas_00E09F"
-addr = "E09F"
+addr = "E09A"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2814,7 +2814,7 @@ note = "TAS oracle call gap: site 0x00E099, first frame 23246, 5 hits"
 
 [[func]]
 name = "tas_00E0A4"
-addr = "E0A4"
+addr = "E09F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2823,7 +2823,7 @@ note = "TAS oracle call gap: site 0x00E099, first frame 1102, 2906 hits"
 
 [[func]]
 name = "tas_00E0AA"
-addr = "E0AA"
+addr = "E0A5"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2832,7 +2832,7 @@ note = "TAS oracle call gap: site 0x00E176, first frame 1115, 567 hits"
 
 [[func]]
 name = "tas_00E1A9"
-addr = "E1A9"
+addr = "E1A4"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2841,7 +2841,7 @@ note = "TAS oracle call gap: site 0x00E179, first frame 1116, 568 hits"
 
 [[func]]
 name = "tas_00E45B"
-addr = "E45B"
+addr = "E456"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2850,7 +2850,7 @@ note = "TAS oracle call gap: site 0x00E099, first frame 1103, 108256 hits"
 
 [[func]]
 name = "tas_00E467"
-addr = "E467"
+addr = "E462"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2859,7 +2859,7 @@ note = "TAS oracle call gap: site 0x00E099, first frame 26237, 66 hits"
 
 [[func]]
 name = "tas_00E565"
-addr = "E565"
+addr = "E560"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2868,7 +2868,7 @@ note = "TAS oracle call gap: site 0x00E55B, first frame 5297, 68 hits"
 
 [[func]]
 name = "tas_00E5C4"
-addr = "E5C4"
+addr = "E5BF"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2877,7 +2877,7 @@ note = "TAS oracle call gap: site 0x0CA07C, first frame 328330, 175 hits"
 
 [[func]]
 name = "tas_00E5CD"
-addr = "E5CD"
+addr = "E5C8"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2886,7 +2886,7 @@ note = "TAS oracle call gap: site 0x00A388, first frame 1094, 6090 hits"
 
 [[func]]
 name = "tas_00E699"
-addr = "E699"
+addr = "E694"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2895,7 +2895,7 @@ note = "TAS oracle call gap: site 0x00E0D5, first frame 2583, 143 hits"
 
 [[func]]
 name = "tas_00E71C"
-addr = "E71C"
+addr = "E717"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2904,7 +2904,7 @@ note = "TAS oracle call gap: site 0x00E6FD, first frame 2583, 143 hits"
 
 [[func]]
 name = "tas_00E954"
-addr = "E954"
+addr = "E94F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2913,7 +2913,7 @@ note = "TAS oracle call gap: site 0x0CA037, first frame 328329, 876 hits"
 
 [[func]]
 name = "tas_00E95D"
-addr = "E95D"
+addr = "E958"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2922,7 +2922,7 @@ note = "TAS oracle call gap: site 0x00E958, first frame 328329, 876 hits"
 
 [[func]]
 name = "tas_00EB67"
-addr = "EB67"
+addr = "EB62"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2931,7 +2931,7 @@ note = "TAS oracle call gap: site 0x00EAE3, first frame 1096, 6411 hits"
 
 [[func]]
 name = "tas_00ECA5"
-addr = "ECA5"
+addr = "ECA0"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2940,7 +2940,7 @@ note = "TAS oracle call gap: site 0x00EBE1, first frame 1119, 16845 hits"
 
 [[func]]
 name = "tas_00ED90"
-addr = "ED90"
+addr = "ED8B"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2949,7 +2949,7 @@ note = "TAS oracle call gap: site 0x00EBF1, first frame 1119, 16836 hits"
 
 [[func]]
 name = "tas_00EE7B"
-addr = "EE7B"
+addr = "EE76"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2958,7 +2958,7 @@ note = "TAS oracle call gap: site 0x00EBE9, first frame 1119, 16846 hits"
 
 [[func]]
 name = "tas_00EF66"
-addr = "EF66"
+addr = "EF61"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -2976,7 +2976,7 @@ note = "TAS oracle call gap: site 0x000123, first frame 476, 9 hits"
 
 [[func]]
 name = "tas_01817B"
-addr = "817B"
+addr = "817C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -2985,7 +2985,7 @@ note = "TAS oracle call gap: site 0x01811F, first frame 476, 9 hits"
 
 [[func]]
 name = "tas_0181B9"
-addr = "81B9"
+addr = "81BA"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -2994,7 +2994,7 @@ note = "TAS oracle call gap: site 0x018122, first frame 476, 9 hits"
 
 [[func]]
 name = "tas_0181DB"
-addr = "81DB"
+addr = "81DC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3003,7 +3003,7 @@ note = "TAS oracle call gap: site 0x018125, first frame 476, 283 hits"
 
 [[func]]
 name = "tas_018207"
-addr = "8207"
+addr = "8208"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3012,7 +3012,7 @@ note = "TAS oracle call gap: site 0x0181EC, first frame 476, 849 hits"
 
 [[func]]
 name = "tas_01822E"
-addr = "822E"
+addr = "822F"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3021,7 +3021,7 @@ note = "TAS oracle call gap: site 0x018215, first frame 476, 15847 hits"
 
 [[func]]
 name = "FieldMainLoop"
-addr = "8271"
+addr = "8272"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3030,7 +3030,7 @@ note = "Field main loop; never returns. Entered by JMP from the Start IRQ handle
 
 [[func]]
 name = "tas_0182CF"
-addr = "82CF"
+addr = "82D0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3039,7 +3039,7 @@ note = "TAS oracle call gap: site 0x0193AA, first frame 869, 24853 hits"
 
 [[func]]
 name = "tas_0182D8"
-addr = "82D8"
+addr = "82D9"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3048,7 +3048,7 @@ note = "TAS oracle call gap: site 0x0193AA, first frame 4979, 129698 hits"
 
 [[func]]
 name = "tas_0182F1"
-addr = "82F1"
+addr = "82F2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3057,7 +3057,7 @@ note = "TAS oracle call gap: site 0x0182B1, first frame 4856, 33921 hits"
 
 [[func]]
 name = "tas_01831F"
-addr = "831F"
+addr = "8320"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3066,7 +3066,7 @@ note = "TAS oracle call gap: site 0x000153, first frame 483, 580542 hits"
 
 [[func]]
 name = "tas_018336"
-addr = "8336"
+addr = "8337"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3075,7 +3075,7 @@ note = "TAS oracle call gap: site 0x000133, first frame 483, 558260 hits"
 
 [[func]]
 name = "tas_01836C"
-addr = "836C"
+addr = "836D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3084,7 +3084,7 @@ note = "TAS oracle call gap: site 0x019204, first frame 602, 912 hits"
 
 [[func]]
 name = "tas_0183BE"
-addr = "83BE"
+addr = "83BF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3093,7 +3093,7 @@ note = "TAS oracle call gap: site 0x01FFE3, first frame 603, 16947 hits"
 
 [[func]]
 name = "tas_0183CA"
-addr = "83CA"
+addr = "83CB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3102,7 +3102,7 @@ note = "TAS oracle call gap: site 0x018351, first frame 691, 234854 hits"
 
 [[func]]
 name = "tas_0183CB"
-addr = "83CB"
+addr = "83CC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3111,7 +3111,7 @@ note = "TAS oracle call gap: site 0x0183BE, first frame 603, 16947 hits"
 
 [[func]]
 name = "tas_018400"
-addr = "8400"
+addr = "8401"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3120,7 +3120,7 @@ note = "TAS oracle call gap: site 0x0183C7, first frame 603, 16602 hits"
 
 [[func]]
 name = "tas_018435"
-addr = "8435"
+addr = "8436"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3129,7 +3129,7 @@ note = "TAS oracle call gap: site 0x0191F8, first frame 601, 591 hits"
 
 [[func]]
 name = "tas_01845D"
-addr = "845D"
+addr = "845E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3138,7 +3138,7 @@ note = "TAS oracle call gap: site 0x0191FB, first frame 602, 711 hits"
 
 [[func]]
 name = "tas_018492"
-addr = "8492"
+addr = "8493"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3147,7 +3147,7 @@ note = "TAS oracle call gap: site 0x0191FE, first frame 602, 591 hits"
 
 [[func]]
 name = "tas_0184B8"
-addr = "84B8"
+addr = "84B9"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3156,7 +3156,7 @@ note = "TAS oracle call gap: site 0x019201, first frame 602, 591 hits"
 
 [[func]]
 name = "tas_0184E0"
-addr = "84E0"
+addr = "84E1"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3165,7 +3165,7 @@ note = "TAS oracle call gap: site 0x01920D, first frame 608, 591 hits"
 
 [[func]]
 name = "tas_018521"
-addr = "8521"
+addr = "8522"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3174,7 +3174,7 @@ note = "TAS oracle call gap: site 0x018351, first frame 29268, 132 hits"
 
 [[func]]
 name = "tas_018527"
-addr = "8527"
+addr = "8528"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3183,7 +3183,7 @@ note = "TAS oracle call gap: site 0x000143, first frame 484, 558217 hits"
 
 [[func]]
 name = "tas_01855E"
-addr = "855E"
+addr = "855F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3192,7 +3192,7 @@ note = "TAS oracle call gap: site 0x018550, first frame 585, 274 hits"
 
 [[func]]
 name = "tas_01857A"
-addr = "857A"
+addr = "857B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3201,7 +3201,7 @@ note = "TAS oracle call gap: site 0x018550, first frame 665, 275 hits"
 
 [[func]]
 name = "tas_0185DA"
-addr = "85DA"
+addr = "85DB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3210,7 +3210,7 @@ note = "TAS oracle call gap: site 0x018550, first frame 666, 13765 hits"
 
 [[func]]
 name = "tas_018672"
-addr = "8672"
+addr = "8673"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3219,7 +3219,7 @@ note = "TAS oracle call gap: site 0x01920A, first frame 608, 245530 hits"
 
 [[func]]
 name = "tas_0186B4"
-addr = "86B4"
+addr = "86B5"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3228,7 +3228,7 @@ note = "TAS oracle call gap: site 0x0186A9, first frame 2326, 72195 hits"
 
 [[func]]
 name = "tas_0186C7"
-addr = "86C7"
+addr = "86C8"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3237,7 +3237,7 @@ note = "TAS oracle call gap: site 0x0186A9, first frame 608, 85136 hits"
 
 [[func]]
 name = "tas_0186DB"
-addr = "86DB"
+addr = "86DC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3246,7 +3246,7 @@ note = "TAS oracle call gap: site 0x018550, first frame 586, 272998 hits"
 
 [[func]]
 name = "tas_0186DC"
-addr = "86DC"
+addr = "86DD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3255,7 +3255,7 @@ note = "TAS oracle call gap: site 0x0186A9, first frame 77152, 35626 hits"
 
 [[func]]
 name = "tas_018735"
-addr = "8735"
+addr = "8736"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3264,7 +3264,7 @@ note = "TAS oracle call gap: site 0x0186A9, first frame 5703, 47313 hits"
 
 [[func]]
 name = "tas_018779"
-addr = "8779"
+addr = "877a"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3273,7 +3273,7 @@ note = "TAS oracle call gap: site 0x0186A9, first frame 1637, 4754 hits"
 
 [[func]]
 name = "tas_01879E"
-addr = "879E"
+addr = "879F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3282,7 +3282,7 @@ note = "TAS oracle call gap: site 0x0186A9, first frame 190700, 504 hits"
 
 [[func]]
 name = "tas_0187E0"
-addr = "87E0"
+addr = "87E1"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3291,7 +3291,7 @@ note = "TAS oracle call gap: site 0x0190C8, first frame 869, 7903 hits"
 
 [[func]]
 name = "tas_01880B"
-addr = "880B"
+addr = "880C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3300,7 +3300,7 @@ note = "TAS oracle call gap: site 0x01C974, first frame 5841, 85 hits"
 
 [[func]]
 name = "tas_01885F"
-addr = "885F"
+addr = "8860"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3309,7 +3309,7 @@ note = "TAS oracle call gap: site 0x01C0AC, first frame 869, 7807 hits"
 
 [[func]]
 name = "tas_0188CC"
-addr = "88CC"
+addr = "88CD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3318,7 +3318,7 @@ note = "TAS oracle call gap: site 0x01D78A, first frame 8897, 73 hits"
 
 [[func]]
 name = "tas_018A2C"
-addr = "8A2C"
+addr = "8A2D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3327,7 +3327,7 @@ note = "TAS oracle call gap: site 0x018329, first frame 691, 248101 hits"
 
 [[func]]
 name = "tas_018A51"
-addr = "8A51"
+addr = "8A52"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3336,7 +3336,7 @@ note = "TAS oracle call gap: site 0x00B583, first frame 1094, 333 hits"
 
 [[func]]
 name = "tas_018ACA"
-addr = "8ACA"
+addr = "8ACB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3345,7 +3345,7 @@ note = "TAS oracle call gap: site 0x018ABA, first frame 1094, 333 hits"
 
 [[func]]
 name = "tas_018AE4"
-addr = "8AE4"
+addr = "8AE5"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3354,7 +3354,7 @@ note = "TAS oracle call gap: site 0x01BC30, first frame 1259, 290 hits"
 
 [[func]]
 name = "tas_018B75"
-addr = "8B75"
+addr = "8B76"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3363,7 +3363,7 @@ note = "TAS oracle call gap: site 0x01914C, first frame 585, 8691 hits"
 
 [[func]]
 name = "tas_018B82"
-addr = "8B82"
+addr = "8B83"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3372,7 +3372,7 @@ note = "TAS oracle call gap: site 0x01925B, first frame 690, 10385 hits"
 
 [[func]]
 name = "tas_018B8F"
-addr = "8B8F"
+addr = "8B90"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3381,7 +3381,7 @@ note = "TAS oracle call gap: site 0x01E03C, first frame 8991, 167 hits"
 
 [[func]]
 name = "tas_018BD0"
-addr = "8BD0"
+addr = "8BD1"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3390,7 +3390,7 @@ note = "TAS oracle call gap: site 0x0B80E4, first frame 7672, 12 hits"
 
 [[func]]
 name = "tas_018BD4"
-addr = "8BD4"
+addr = "8BD5"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3399,7 +3399,7 @@ note = "TAS oracle call gap: site 0x018BD0, first frame 7672, 12 hits"
 
 [[func]]
 name = "tas_018C1E"
-addr = "8C1E"
+addr = "8C1F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3408,7 +3408,7 @@ note = "TAS oracle call gap: site 0x018803, first frame 869, 7903 hits"
 
 [[func]]
 name = "tas_018C3C"
-addr = "8C3C"
+addr = "8C3D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3417,7 +3417,7 @@ note = "TAS oracle call gap: site 0x018806, first frame 869, 7903 hits"
 
 [[func]]
 name = "tas_018C5A"
-addr = "8C5A"
+addr = "8C5B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3426,7 +3426,7 @@ note = "TAS oracle call gap: site 0x018286, first frame 585, 4 hits"
 
 [[func]]
 name = "WalkDelta"
-addr = "8C83"
+addr = "8C84"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3435,7 +3435,7 @@ note = "TAS oracle call gap: site 0x019DEE, first frame 1571, 4496 hits"
 
 [[func]]
 name = "tas_018CAF"
-addr = "8CAF"
+addr = "8CB0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3444,7 +3444,7 @@ note = "TAS oracle call gap: site 0x0194DD, first frame 600, 137537 hits"
 
 [[func]]
 name = "tas_018DF2"
-addr = "8DF2"
+addr = "8DF3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3453,7 +3453,7 @@ note = "TAS oracle call gap: site 0x01C702, first frame 4716, 1318 hits"
 
 [[func]]
 name = "tas_018E06"
-addr = "8E06"
+addr = "8E07"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3462,7 +3462,7 @@ note = "TAS oracle call gap: site 0x018343, first frame 691, 244941 hits"
 
 [[func]]
 name = "tas_018F0D"
-addr = "8F0D"
+addr = "8F0E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3471,7 +3471,7 @@ note = "TAS oracle call gap: site 0x018EF7, first frame 691, 244941 hits"
 
 [[func]]
 name = "tas_018F2D"
-addr = "8F2D"
+addr = "8F2E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3480,7 +3480,7 @@ note = "TAS oracle call gap: site 0x018F01, first frame 691, 244941 hits"
 
 [[func]]
 name = "tas_018F4F"
-addr = "8F4F"
+addr = "8F50"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3489,7 +3489,7 @@ note = "TAS oracle call gap: site 0x018E33, first frame 692, 57009 hits"
 
 [[func]]
 name = "tas_018F6E"
-addr = "8F6E"
+addr = "8F6F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3498,7 +3498,7 @@ note = "TAS oracle call gap: site 0x018E4A, first frame 692, 57009 hits"
 
 [[func]]
 name = "tas_018F8D"
-addr = "8F8D"
+addr = "8F8E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3507,7 +3507,7 @@ note = "TAS oracle call gap: site 0x018EFB, first frame 691, 55352 hits"
 
 [[func]]
 name = "tas_019037"
-addr = "9037"
+addr = "9038"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3516,7 +3516,7 @@ note = "TAS oracle call gap: site 0x0196EC, first frame 5841, 340 hits"
 
 [[func]]
 name = "tas_019057"
-addr = "9057"
+addr = "9058"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3525,7 +3525,7 @@ note = "TAS oracle call gap: site 0x019389, first frame 869, 8354 hits"
 
 [[func]]
 name = "tas_01907A"
-addr = "907A"
+addr = "907B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3534,7 +3534,7 @@ note = "TAS oracle call gap: site 0x01938C, first frame 869, 8222 hits"
 
 [[func]]
 name = "tas_0190BC"
-addr = "90BC"
+addr = "90BD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3543,7 +3543,7 @@ note = "TAS oracle call gap: site 0x019397, first frame 869, 7903 hits"
 
 [[func]]
 name = "tas_0190DC"
-addr = "90DC"
+addr = "90DD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3552,7 +3552,7 @@ note = "TAS oracle call gap: site 0x01A6BB, first frame 598, 24567 hits"
 
 [[func]]
 name = "tas_01912A"
-addr = "912A"
+addr = "912B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3561,7 +3561,7 @@ note = "TAS oracle call gap: site 0x01934D, first frame 3708, 308 hits"
 
 [[func]]
 name = "tas_01914C"
-addr = "914C"
+addr = "914D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3570,7 +3570,7 @@ note = "TAS oracle call gap: site 0x01829A, first frame 585, 257 hits"
 
 [[func]]
 name = "tas_0192A1"
-addr = "92A1"
+addr = "92A2"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3579,7 +3579,7 @@ note = "TAS oracle call gap: site 0x00D151, first frame 3677, 192 hits"
 
 [[func]]
 name = "tas_01935C"
-addr = "935C"
+addr = "935D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3588,7 +3588,7 @@ note = "TAS oracle call gap: site 0x0182FA, first frame 4979, 7152 hits"
 
 [[func]]
 name = "tas_01946B"
-addr = "946B"
+addr = "946C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3597,7 +3597,7 @@ note = "TAS oracle call gap: site 0x01939F, first frame 869, 123804 hits"
 
 [[func]]
 name = "tas_0194CC"
-addr = "94CC"
+addr = "94CD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3606,7 +3606,7 @@ note = "TAS oracle call gap: site 0x0182FA, first frame 5171, 7781 hits"
 
 [[func]]
 name = "tas_019511"
-addr = "9511"
+addr = "9512"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3615,7 +3615,7 @@ note = "TAS oracle call gap: site 0x019507, first frame 130536, 71 hits"
 
 [[func]]
 name = "tas_019539"
-addr = "9539"
+addr = "953a"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3624,7 +3624,7 @@ note = "TAS oracle call gap: site 0x0194F6, first frame 134729, 71 hits"
 
 [[func]]
 name = "tas_0195D7"
-addr = "95D7"
+addr = "95D8"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3633,7 +3633,7 @@ note = "TAS oracle call gap: site 0x0195CC, first frame 134729, 142 hits"
 
 [[func]]
 name = "tas_019646"
-addr = "9646"
+addr = "9647"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3642,7 +3642,7 @@ note = "TAS oracle call gap: site 0x019618, first frame 134729, 2979 hits"
 
 [[func]]
 name = "tas_019680"
-addr = "9680"
+addr = "9681"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3651,7 +3651,7 @@ note = "TAS oracle call gap: site 0x01D7F6, first frame 8897, 3172 hits"
 
 [[func]]
 name = "tas_0196D2"
-addr = "96D2"
+addr = "96D3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3660,7 +3660,7 @@ note = "TAS oracle call gap: site 0x01D741, first frame 8897, 73 hits"
 
 [[func]]
 name = "tas_019739"
-addr = "9739"
+addr = "973a"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3669,7 +3669,7 @@ note = "TAS oracle call gap: site 0x018346, first frame 691, 244941 hits"
 
 [[func]]
 name = "tas_019786"
-addr = "9786"
+addr = "9787"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3678,7 +3678,7 @@ note = "TAS oracle call gap: site 0x019778, first frame 77508, 245 hits"
 
 [[func]]
 name = "tas_0197F9"
-addr = "97F9"
+addr = "97FA"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3687,7 +3687,7 @@ note = "TAS oracle call gap: site 0x0197DE, first frame 77508, 3920 hits"
 
 [[func]]
 name = "tas_019828"
-addr = "9828"
+addr = "9829"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3696,7 +3696,7 @@ note = "TAS oracle call gap: site 0x019813, first frame 77508, 980 hits"
 
 [[func]]
 name = "tas_0198B2"
-addr = "98B2"
+addr = "98B3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3705,7 +3705,7 @@ note = "TAS oracle call gap: site 0x01D8E8, first frame 30095, 65 hits"
 
 [[func]]
 name = "tas_0198BF"
-addr = "98BF"
+addr = "98C0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3714,7 +3714,7 @@ note = "TAS oracle call gap: site 0x0198BB, first frame 157319, 19 hits"
 
 [[func]]
 name = "tas_0198E1"
-addr = "98E1"
+addr = "98E2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3723,7 +3723,7 @@ note = "TAS oracle call gap: site 0x0198BB, first frame 30095, 11 hits"
 
 [[func]]
 name = "tas_019903"
-addr = "9903"
+addr = "9904"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3732,7 +3732,7 @@ note = "TAS oracle call gap: site 0x0198BB, first frame 156757, 23 hits"
 
 [[func]]
 name = "tas_019925"
-addr = "9925"
+addr = "9926"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3741,7 +3741,7 @@ note = "TAS oracle call gap: site 0x0198BB, first frame 157033, 12 hits"
 
 [[func]]
 name = "tas_01996B"
-addr = "996B"
+addr = "996C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3750,7 +3750,7 @@ note = "TAS oracle call gap: site 0x01990B, first frame 156757, 42 hits"
 
 [[func]]
 name = "tas_01997B"
-addr = "997B"
+addr = "997C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3759,7 +3759,7 @@ note = "TAS oracle call gap: site 0x0198E9, first frame 30095, 23 hits"
 
 [[func]]
 name = "tas_01998B"
-addr = "998B"
+addr = "998C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3768,7 +3768,7 @@ note = "TAS oracle call gap: site 0x01D8FA, first frame 30095, 65 hits"
 
 [[func]]
 name = "tas_019A7C"
-addr = "9A7C"
+addr = "9A7D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3777,7 +3777,7 @@ note = "TAS oracle call gap: site 0x0199F6, first frame 30095, 932 hits"
 
 [[func]]
 name = "tas_019B00"
-addr = "9B00"
+addr = "9B01"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3786,7 +3786,7 @@ note = "TAS oracle call gap: site 0x019C4E, first frame 30130, 812 hits"
 
 [[func]]
 name = "tas_019B2D"
-addr = "9B2D"
+addr = "9B2E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3795,7 +3795,7 @@ note = "TAS oracle call gap: site 0x01D8FD, first frame 30117, 65 hits"
 
 [[func]]
 name = "tas_019B65"
-addr = "9B65"
+addr = "9B66"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3804,7 +3804,7 @@ note = "TAS oracle call gap: site 0x019B3C, first frame 30117, 68 hits"
 
 [[func]]
 name = "tas_019B7E"
-addr = "9B7E"
+addr = "9B7F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3813,7 +3813,7 @@ note = "TAS oracle call gap: site 0x019B42, first frame 30121, 33 hits"
 
 [[func]]
 name = "tas_019B97"
-addr = "9B97"
+addr = "9B98"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3822,7 +3822,7 @@ note = "TAS oracle call gap: site 0x019B2D, first frame 30117, 65 hits"
 
 [[func]]
 name = "tas_019BC5"
-addr = "9BC5"
+addr = "9BC6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3831,7 +3831,7 @@ note = "TAS oracle call gap: site 0x019897, first frame 156778, 35 hits"
 
 [[func]]
 name = "tas_019BF0"
-addr = "9BF0"
+addr = "9BF1"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3840,7 +3840,7 @@ note = "TAS oracle call gap: site 0x01D900, first frame 30130, 30 hits"
 
 [[func]]
 name = "tas_019C62"
-addr = "9C62"
+addr = "9C63"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3849,7 +3849,7 @@ note = "TAS oracle call gap: site 0x019C0E, first frame 30130, 268 hits"
 
 [[func]]
 name = "tas_019C67"
-addr = "9C67"
+addr = "9C68"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3858,7 +3858,7 @@ note = "TAS oracle call gap: site 0x019C0E, first frame 156778, 659 hits"
 
 [[func]]
 name = "tas_019C96"
-addr = "9C96"
+addr = "9C97"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3867,7 +3867,7 @@ note = "TAS oracle call gap: site 0x01998B, first frame 30095, 65 hits"
 
 [[func]]
 name = "tas_019CCC"
-addr = "9CCC"
+addr = "9CCD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3876,7 +3876,7 @@ note = "TAS oracle call gap: site 0x019C05, first frame 30130, 54 hits"
 
 [[func]]
 name = "tas_019CF2"
-addr = "9CF2"
+addr = "9CF3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3885,7 +3885,7 @@ note = "TAS oracle call gap: site 0x0182FA, first frame 5172, 177 hits"
 
 [[func]]
 name = "tas_019E93"
-addr = "9E93"
+addr = "9E94"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3894,7 +3894,7 @@ note = "TAS oracle call gap: site 0x019DFA, first frame 5172, 3360 hits"
 
 [[func]]
 name = "tas_019EDC"
-addr = "9EDC"
+addr = "9EDD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3903,7 +3903,7 @@ note = "TAS oracle call gap: site 0x019ED2, first frame 5203, 1564 hits"
 
 [[func]]
 name = "tas_019F26"
-addr = "9F26"
+addr = "9F27"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -3912,7 +3912,7 @@ note = "TAS oracle call gap: site 0x019F68, first frame 5173, 4540 hits"
 
 [[func]]
 name = "tas_019F62"
-addr = "9F62"
+addr = "9F63"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3921,7 +3921,7 @@ note = "TAS oracle call gap: site 0x019EBC, first frame 5173, 388 hits"
 
 [[func]]
 name = "tas_019FAE"
-addr = "9FAE"
+addr = "9FAF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3930,7 +3930,7 @@ note = "TAS oracle call gap: site 0x0191A0, first frame 593, 570 hits"
 
 [[func]]
 name = "tas_01A080"
-addr = "A080"
+addr = "A081"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3939,7 +3939,7 @@ note = "TAS oracle call gap: site 0x0182E2, first frame 691, 190089 hits"
 
 [[func]]
 name = "tas_01A08A"
-addr = "A08A"
+addr = "A08B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3948,7 +3948,7 @@ note = "TAS oracle call gap: site 0x0191DE, first frame 600, 591 hits"
 
 [[func]]
 name = "tas_01A0D6"
-addr = "A0D6"
+addr = "A0D7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3957,7 +3957,7 @@ note = "TAS oracle call gap: site 0x01A0B4, first frame 769, 3918882 hits"
 
 [[func]]
 name = "tas_01A226"
-addr = "A226"
+addr = "A227"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3966,7 +3966,7 @@ note = "TAS oracle call gap: site 0x0191A4, first frame 593, 571 hits"
 
 [[func]]
 name = "tas_01A2A5"
-addr = "A2A5"
+addr = "A2A6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3975,7 +3975,7 @@ note = "TAS oracle call gap: site 0x018A4A, first frame 692, 122404 hits"
 
 [[func]]
 name = "tas_01A34A"
-addr = "A34A"
+addr = "A34B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3984,7 +3984,7 @@ note = "TAS oracle call gap: site 0x018A4D, first frame 692, 122404 hits"
 
 [[func]]
 name = "tas_01A3EF"
-addr = "A3EF"
+addr = "A3F0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -3993,7 +3993,7 @@ note = "TAS oracle call gap: site 0x0192FB, first frame 3678, 297 hits"
 
 [[func]]
 name = "tas_01A403"
-addr = "A403"
+addr = "A404"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4002,7 +4002,7 @@ note = "TAS oracle call gap: site 0x0191AD, first frame 593, 273 hits"
 
 [[func]]
 name = "tas_01A422"
-addr = "A422"
+addr = "A423"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4011,7 +4011,7 @@ note = "TAS oracle call gap: site 0x01A40E, first frame 593, 567 hits"
 
 [[func]]
 name = "tas_01A5A9"
-addr = "A5A9"
+addr = "A5AA"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4020,7 +4020,7 @@ note = "TAS oracle call gap: site 0x01A56D, first frame 766, 306 hits"
 
 [[func]]
 name = "tas_01A691"
-addr = "A691"
+addr = "A692"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4029,7 +4029,7 @@ note = "TAS oracle call gap: site 0x01A411, first frame 768, 140 hits"
 
 [[func]]
 name = "tas_01A6F1"
-addr = "A6F1"
+addr = "A6F2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4038,7 +4038,7 @@ note = "TAS oracle call gap: site 0x01A6C2, first frame 768, 3065 hits"
 
 [[func]]
 name = "tas_01A6FB"
-addr = "A6FB"
+addr = "A6FC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4047,7 +4047,7 @@ note = "TAS oracle call gap: site 0x01A815, first frame 2480, 79 hits"
 
 [[func]]
 name = "tas_01A807"
-addr = "A807"
+addr = "A808"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4056,7 +4056,7 @@ note = "TAS oracle call gap: site 0x01B1A8, first frame 2480, 79 hits"
 
 [[func]]
 name = "tas_01A864"
-addr = "A864"
+addr = "A865"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4065,7 +4065,7 @@ note = "TAS oracle call gap: site 0x01A528, first frame 763, 3724 hits"
 
 [[func]]
 name = "tas_01A900"
-addr = "A900"
+addr = "A901"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4074,7 +4074,7 @@ note = "TAS oracle call gap: site 0x01A591, first frame 596, 60855 hits"
 
 [[func]]
 name = "tas_01A946"
-addr = "A946"
+addr = "A947"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4083,7 +4083,7 @@ note = "TAS oracle call gap: site 0x01A414, first frame 598, 270 hits"
 
 [[func]]
 name = "tas_01A987"
-addr = "A987"
+addr = "A988"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4092,7 +4092,7 @@ note = "TAS oracle call gap: site 0x01A965, first frame 598, 2695 hits"
 
 [[func]]
 name = "tas_01A9CC"
-addr = "A9CC"
+addr = "A9CD"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4101,7 +4101,7 @@ note = "TAS oracle call gap: site 0x01A9C8, first frame 598, 9927 hits"
 
 [[func]]
 name = "tas_01A9ED"
-addr = "A9ED"
+addr = "A9EE"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4110,7 +4110,7 @@ note = "TAS oracle call gap: site 0x01A417, first frame 598, 500 hits"
 
 [[func]]
 name = "tas_01AA3A"
-addr = "AA3A"
+addr = "AA3B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4119,7 +4119,7 @@ note = "TAS oracle call gap: site 0x01AA0F, first frame 769, 7152 hits"
 
 [[func]]
 name = "tas_01AB5C"
-addr = "AB5C"
+addr = "AB5D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4128,7 +4128,7 @@ note = "TAS oracle call gap: site 0x0191B3, first frame 600, 158950 hits"
 
 [[func]]
 name = "tas_01AE85"
-addr = "AE85"
+addr = "AE86"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4137,7 +4137,7 @@ note = "TAS oracle call gap: site 0x0B8073, first frame 7672, 12 hits"
 
 [[func]]
 name = "tas_01AE89"
-addr = "AE89"
+addr = "AE8A"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4146,7 +4146,7 @@ note = "TAS oracle call gap: site 0x01CBF6, first frame 1131, 105287 hits"
 
 [[func]]
 name = "tas_01AEE6"
-addr = "AEE6"
+addr = "AEE7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4155,7 +4155,7 @@ note = "TAS oracle call gap: site 0x01CCAD, first frame 1131, 1888 hits"
 
 [[func]]
 name = "tas_01AEF6"
-addr = "AEF6"
+addr = "AEF7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4164,7 +4164,7 @@ note = "TAS oracle call gap: site 0x01AEE9, first frame 1131, 1888 hits"
 
 [[func]]
 name = "tas_01AF19"
-addr = "AF19"
+addr = "AF1A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4173,7 +4173,7 @@ note = "TAS oracle call gap: site 0x01A9D5, first frame 598, 9926 hits"
 
 [[func]]
 name = "tas_01AF39"
-addr = "AF39"
+addr = "AF3A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4182,7 +4182,7 @@ note = "TAS oracle call gap: site 0x01AA80, first frame 769, 9119 hits"
 
 [[func]]
 name = "tas_01AF55"
-addr = "AF55"
+addr = "AF56"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4191,7 +4191,7 @@ note = "TAS oracle call gap: site 0x019156, first frame 585, 544 hits"
 
 [[func]]
 name = "tas_01AFB6"
-addr = "AFB6"
+addr = "AFB7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4200,7 +4200,7 @@ note = "TAS oracle call gap: site 0x01AD4F, first frame 5772, 987 hits"
 
 [[func]]
 name = "tas_01AFEF"
-addr = "AFEF"
+addr = "AFF0"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4209,7 +4209,7 @@ note = "TAS oracle call gap: site 0x01AA87, first frame 769, 7965 hits"
 
 [[func]]
 name = "tas_01B016"
-addr = "B016"
+addr = "B017"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4218,7 +4218,7 @@ note = "TAS oracle call gap: site 0x01B007, first frame 769, 8676 hits"
 
 [[func]]
 name = "tas_01B023"
-addr = "B023"
+addr = "B024"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4227,7 +4227,7 @@ note = "TAS oracle call gap: site 0x01B007, first frame 36338, 32 hits"
 
 [[func]]
 name = "tas_01B043"
-addr = "B043"
+addr = "B044"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4236,7 +4236,7 @@ note = "TAS oracle call gap: site 0x01B007, first frame 13769, 157 hits"
 
 [[func]]
 name = "tas_01B077"
-addr = "B077"
+addr = "B078"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4245,7 +4245,7 @@ note = "TAS oracle call gap: site 0x01A6F4, first frame 768, 3128 hits"
 
 [[func]]
 name = "tas_01B0C7"
-addr = "B0C7"
+addr = "B0C8"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4254,7 +4254,7 @@ note = "TAS oracle call gap: site 0x01B60D, first frame 38614, 5 hits"
 
 [[func]]
 name = "tas_01B118"
-addr = "B118"
+addr = "B119"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4263,7 +4263,7 @@ note = "TAS oracle call gap: site 0x01CAE5, first frame 6286, 65 hits"
 
 [[func]]
 name = "tas_01B168"
-addr = "B168"
+addr = "B169"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4272,7 +4272,7 @@ note = "TAS oracle call gap: site 0x01BEB5, first frame 2480, 71 hits"
 
 [[func]]
 name = "tas_01B171"
-addr = "B171"
+addr = "B172"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4281,7 +4281,7 @@ note = "TAS oracle call gap: site 0x01B16D, first frame 2480, 79 hits"
 
 [[func]]
 name = "tas_01B1AD"
-addr = "B1AD"
+addr = "B1AE"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4290,7 +4290,7 @@ note = "TAS oracle call gap: site 0x01BEBD, first frame 2717, 92 hits"
 
 [[func]]
 name = "tas_01B1B2"
-addr = "B1B2"
+addr = "B1B3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4299,7 +4299,7 @@ note = "TAS oracle call gap: site 0x01B6F0, first frame 4059, 10 hits"
 
 [[func]]
 name = "tas_01B1B5"
-addr = "B1B5"
+addr = "B1B6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4308,7 +4308,7 @@ note = "TAS oracle call gap: site 0x01E058, first frame 9964, 181 hits"
 
 [[func]]
 name = "tas_01B1EA"
-addr = "B1EA"
+addr = "B1EB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4317,7 +4317,7 @@ note = "TAS oracle call gap: site 0x01D121, first frame 1131, 659 hits"
 
 [[func]]
 name = "tas_01B21A"
-addr = "B21A"
+addr = "B21B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4326,7 +4326,7 @@ note = "TAS oracle call gap: site 0x01B191, first frame 2480, 79 hits"
 
 [[func]]
 name = "tas_01B24B"
-addr = "B24B"
+addr = "B24C"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4335,7 +4335,7 @@ note = "TAS oracle call gap: site 0x00B36E, first frame 690, 1395 hits"
 
 [[func]]
 name = "tas_01B29C"
-addr = "B29C"
+addr = "B29D"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4344,7 +4344,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 5461, 82 hits"
 
 [[func]]
 name = "tas_01B2E5"
-addr = "B2E5"
+addr = "B2E6"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4353,7 +4353,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 754, 89 hits"
 
 [[func]]
 name = "tas_01B2EA"
-addr = "B2EA"
+addr = "B2EB"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4362,7 +4362,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 15476, 15 hits"
 
 [[func]]
 name = "tas_01B328"
-addr = "B328"
+addr = "B329"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4371,7 +4371,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 6822, 14 hits"
 
 [[func]]
 name = "tas_01B334"
-addr = "B334"
+addr = "B335"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4380,7 +4380,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 193212, 3 hits"
 
 [[func]]
 name = "tas_01B337"
-addr = "B337"
+addr = "B338"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4389,7 +4389,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 5862, 10 hits"
 
 [[func]]
 name = "tas_01B34A"
-addr = "B34A"
+addr = "B34B"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4398,7 +4398,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 4543, 24 hits"
 
 [[func]]
 name = "tas_01B36B"
-addr = "B36B"
+addr = "B36C"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4407,7 +4407,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 4869, 54 hits"
 
 [[func]]
 name = "tas_01B37A"
-addr = "B37A"
+addr = "B37B"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4416,7 +4416,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 19609, 11 hits"
 
 [[func]]
 name = "tas_01B3CE"
-addr = "B3CE"
+addr = "B3CF"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4425,7 +4425,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 235450, 1 hits"
 
 [[func]]
 name = "tas_01B417"
-addr = "B417"
+addr = "B418"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4434,7 +4434,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 77524, 17 hits"
 
 [[func]]
 name = "tas_01B457"
-addr = "B457"
+addr = "B458"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4443,7 +4443,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 101194, 6 hits"
 
 [[func]]
 name = "tas_01B4AE"
-addr = "B4AE"
+addr = "B4AF"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4452,7 +4452,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 170163, 3 hits"
 
 [[func]]
 name = "tas_01B4B8"
-addr = "B4B8"
+addr = "B4B9"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4461,7 +4461,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 307314, 2 hits"
 
 [[func]]
 name = "tas_01B4BD"
-addr = "B4BD"
+addr = "B4BE"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4470,7 +4470,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 101084, 1 hits"
 
 [[func]]
 name = "tas_01B4D1"
-addr = "B4D1"
+addr = "B4D2"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4479,7 +4479,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 691, 108 hits"
 
 [[func]]
 name = "tas_01B4F6"
-addr = "B4F6"
+addr = "B4F7"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4488,7 +4488,7 @@ note = "TAS oracle call gap: site 0x01B4D9, first frame 691, 103 hits"
 
 [[func]]
 name = "tas_01B545"
-addr = "B545"
+addr = "B546"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4497,7 +4497,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 4028, 23 hits"
 
 [[func]]
 name = "tas_01B6F9"
-addr = "B6F9"
+addr = "B6FA"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4506,7 +4506,7 @@ note = "TAS oracle call gap: site 0x01B6B7, first frame 4028, 160 hits"
 
 [[func]]
 name = "tas_01B70A"
-addr = "B70A"
+addr = "B70B"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4515,7 +4515,7 @@ note = "TAS oracle call gap: site 0x01B6FF, first frame 4028, 320 hits"
 
 [[func]]
 name = "tas_01B73B"
-addr = "B73B"
+addr = "B73C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4524,7 +4524,7 @@ note = "TAS oracle call gap: site 0x01BADF, first frame 4716, 162 hits"
 
 [[func]]
 name = "tas_01B742"
-addr = "B742"
+addr = "B743"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4533,7 +4533,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 117093, 68 hits"
 
 [[func]]
 name = "tas_01B797"
-addr = "B797"
+addr = "B798"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4542,7 +4542,7 @@ note = "TAS oracle call gap: site 0x01B775, first frame 117093, 424 hits"
 
 [[func]]
 name = "tas_01B7AC"
-addr = "B7AC"
+addr = "B7AD"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4551,7 +4551,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 1131, 78 hits"
 
 [[func]]
 name = "tas_01B816"
-addr = "B816"
+addr = "B817"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4560,7 +4560,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 40989, 8 hits"
 
 [[func]]
 name = "tas_01B828"
-addr = "B828"
+addr = "B829"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4569,7 +4569,7 @@ note = "TAS oracle call gap: site 0x01B84F, first frame 67301, 5 hits"
 
 [[func]]
 name = "tas_01B849"
-addr = "B849"
+addr = "B84A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4578,7 +4578,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 67301, 1 hits"
 
 [[func]]
 name = "tas_01B8B3"
-addr = "B8B3"
+addr = "B8B4"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4587,7 +4587,7 @@ note = "TAS oracle call gap: site 0x01B852, first frame 67301, 41 hits"
 
 [[func]]
 name = "tas_01B8C5"
-addr = "B8C5"
+addr = "B8C6"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4596,7 +4596,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 2530, 8 hits"
 
 [[func]]
 name = "tas_01B8E4"
-addr = "B8E4"
+addr = "B8E5"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4605,7 +4605,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 28692, 1 hits"
 
 [[func]]
 name = "tas_01B90C"
-addr = "B90C"
+addr = "B90D"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4614,7 +4614,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 109142, 1 hits"
 
 [[func]]
 name = "tas_01B95C"
-addr = "B95C"
+addr = "B95D"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4623,7 +4623,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 241945, 1 hits"
 
 [[func]]
 name = "tas_01B9C0"
-addr = "B9C0"
+addr = "B9C1"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4632,7 +4632,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 1131, 14 hits"
 
 [[func]]
 name = "tas_01B9EA"
-addr = "B9EA"
+addr = "B9EB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4641,7 +4641,7 @@ note = "TAS oracle call gap: site 0x01B9DD, first frame 1259, 20 hits"
 
 [[func]]
 name = "tas_01B9FD"
-addr = "B9FD"
+addr = "B9FE"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4650,7 +4650,7 @@ note = "TAS oracle call gap: site 0x01B9CF, first frame 1131, 40 hits"
 
 [[func]]
 name = "tas_01BA3A"
-addr = "BA3A"
+addr = "BA3B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4659,7 +4659,7 @@ note = "TAS oracle call gap: site 0x01BA36, first frame 1131, 40 hits"
 
 [[func]]
 name = "tas_01BA70"
-addr = "BA70"
+addr = "BA71"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4668,7 +4668,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 2326, 6 hits"
 
 [[func]]
 name = "tas_01BA91"
-addr = "BA91"
+addr = "BA92"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4677,7 +4677,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 608, 302 hits"
 
 [[func]]
 name = "tas_01BAA6"
-addr = "BAA6"
+addr = "BAA7"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4686,7 +4686,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 690, 428 hits"
 
 [[func]]
 name = "tas_01BAAC"
-addr = "BAAC"
+addr = "BAAD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4695,7 +4695,7 @@ note = "TAS oracle call gap: site 0x019CFC, first frame 1571, 779 hits"
 
 [[func]]
 name = "tas_01BAC9"
-addr = "BAC9"
+addr = "BACA"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4704,7 +4704,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 4855, 6 hits"
 
 [[func]]
 name = "tas_01BAD6"
-addr = "BAD6"
+addr = "BAD7"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4713,7 +4713,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 4716, 11 hits"
 
 [[func]]
 name = "tas_01BAE6"
-addr = "BAE6"
+addr = "BAE7"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4722,7 +4722,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 190671, 3 hits"
 
 [[func]]
 name = "tas_01BAF9"
-addr = "BAF9"
+addr = "BAFA"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4731,7 +4731,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 13494, 2 hits"
 
 [[func]]
 name = "tas_01BB53"
-addr = "BB53"
+addr = "BB54"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4740,7 +4740,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 36137, 43 hits"
 
 [[func]]
 name = "tas_01BB68"
-addr = "BB68"
+addr = "BB69"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4749,7 +4749,7 @@ note = "TAS oracle call gap: site 0x01B27F, first frame 2366, 452 hits"
 
 [[func]]
 name = "tas_01BE02"
-addr = "BE02"
+addr = "BE03"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4758,7 +4758,7 @@ note = "TAS oracle call gap: site 0x01BE50, first frame 209046, 2 hits"
 
 [[func]]
 name = "tas_01C002"
-addr = "C002"
+addr = "C003"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4767,7 +4767,7 @@ note = "TAS oracle call gap: site 0x01B27F, first frame 869, 527 hits"
 
 [[func]]
 name = "tas_01C072"
-addr = "C072"
+addr = "C073"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4776,7 +4776,7 @@ note = "TAS oracle call gap: site 0x01C061, first frame 869, 822 hits"
 
 [[func]]
 name = "tas_01C240"
-addr = "C240"
+addr = "C241"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4785,7 +4785,7 @@ note = "TAS oracle call gap: site 0x01C28D, first frame 6595, 39 hits"
 
 [[func]]
 name = "tas_01C388"
-addr = "C388"
+addr = "C389"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4794,7 +4794,7 @@ note = "TAS oracle call gap: site 0x01B27F, first frame 4715, 155 hits"
 
 [[func]]
 name = "tas_01C3A4"
-addr = "C3A4"
+addr = "C3A5"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4803,7 +4803,7 @@ note = "TAS oracle call gap: site 0x01B289, first frame 283855, 1 hits"
 
 [[func]]
 name = "tas_01C409"
-addr = "C409"
+addr = "C40A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4812,7 +4812,7 @@ note = "TAS oracle call gap: site 0x01B2EA, first frame 5862, 25 hits"
 
 [[func]]
 name = "tas_01C42C"
-addr = "C42C"
+addr = "C42D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4821,7 +4821,7 @@ note = "TAS oracle call gap: site 0x01B32C, first frame 6822, 14 hits"
 
 [[func]]
 name = "tas_01C44F"
-addr = "C44F"
+addr = "C450"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4830,7 +4830,7 @@ note = "TAS oracle call gap: site 0x019E7F, first frame 1602, 1058 hits"
 
 [[func]]
 name = "tas_01C456"
-addr = "C456"
+addr = "C457"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4839,7 +4839,7 @@ note = "TAS oracle call gap: site 0x01BDC8, first frame 2776, 21 hits"
 
 [[func]]
 name = "tas_01C487"
-addr = "C487"
+addr = "C488"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4848,7 +4848,7 @@ note = "TAS oracle call gap: site 0x01C21E, first frame 2823, 38 hits"
 
 [[func]]
 name = "tas_01C49E"
-addr = "C49E"
+addr = "C49F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4857,7 +4857,7 @@ note = "TAS oracle call gap: site 0x01BDCD, first frame 2776, 44 hits"
 
 [[func]]
 name = "tas_01C4D1"
-addr = "C4D1"
+addr = "C4D2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4866,7 +4866,7 @@ note = "TAS oracle call gap: site 0x01C228, first frame 13680, 14 hits"
 
 [[func]]
 name = "tas_01C4F5"
-addr = "C4F5"
+addr = "C4F6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4875,7 +4875,7 @@ note = "TAS oracle call gap: site 0x01C342, first frame 77423, 3 hits"
 
 [[func]]
 name = "tas_01C541"
-addr = "C541"
+addr = "C542"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4884,7 +4884,7 @@ note = "TAS oracle call gap: site 0x01C4C0, first frame 2776, 61 hits"
 
 [[func]]
 name = "tas_01C588"
-addr = "C588"
+addr = "C589"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4893,7 +4893,7 @@ note = "TAS oracle call gap: site 0x01B73E, first frame 4716, 162 hits"
 
 [[func]]
 name = "tas_01C618"
-addr = "C618"
+addr = "C619"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4902,7 +4902,7 @@ note = "TAS oracle call gap: site 0x01B37E, first frame 19609, 11 hits"
 
 [[func]]
 name = "tas_01C65C"
-addr = "C65C"
+addr = "C65D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4911,7 +4911,7 @@ note = "TAS oracle call gap: site 0x01B41B, first frame 77524, 17 hits"
 
 [[func]]
 name = "tas_01C6A0"
-addr = "C6A0"
+addr = "C6A1"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4920,7 +4920,7 @@ note = "TAS oracle call gap: site 0x01BAE2, first frame 4716, 48 hits"
 
 [[func]]
 name = "tas_01C71E"
-addr = "C71E"
+addr = "C71F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4929,7 +4929,7 @@ note = "TAS oracle call gap: site 0x01D8A3, first frame 16899, 29 hits"
 
 [[func]]
 name = "tas_01C750"
-addr = "C750"
+addr = "C751"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4938,7 +4938,7 @@ note = "TAS oracle call gap: site 0x019187, first frame 592, 274 hits"
 
 [[func]]
 name = "tas_01C7EC"
-addr = "C7EC"
+addr = "C7ED"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4947,7 +4947,7 @@ note = "TAS oracle call gap: site 0x01C790, first frame 17171, 25 hits"
 
 [[func]]
 name = "tas_01C839"
-addr = "C839"
+addr = "C83A"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4956,7 +4956,7 @@ note = "TAS oracle call gap: site 0x019153, first frame 585, 571 hits"
 
 [[func]]
 name = "tas_01C8A8"
-addr = "C8A8"
+addr = "C8A9"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4965,7 +4965,7 @@ note = "TAS oracle call gap: site 0x0191BC, first frame 600, 591 hits"
 
 [[func]]
 name = "tas_01C95E"
-addr = "C95E"
+addr = "C95F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4974,7 +4974,7 @@ note = "TAS oracle call gap: site 0x01937C, first frame 5841, 12 hits"
 
 [[func]]
 name = "tas_01CA4A"
-addr = "CA4A"
+addr = "CA4B"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -4983,7 +4983,7 @@ note = "TAS oracle call gap: site 0x01C13A, first frame 3803, 11 hits"
 
 [[func]]
 name = "tas_01CAB7"
-addr = "CAB7"
+addr = "CAB8"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -4992,7 +4992,7 @@ note = "TAS oracle call gap: site 0x01B4A2, first frame 101115, 12 hits"
 
 [[func]]
 name = "tas_01CACE"
-addr = "CACE"
+addr = "CACF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5001,7 +5001,7 @@ note = "TAS oracle call gap: site 0x01D7C8, first frame 8897, 47 hits"
 
 [[func]]
 name = "tas_01CAEC"
-addr = "CAEC"
+addr = "CAED"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5010,7 +5010,7 @@ note = "TAS oracle call gap: site 0x01BA40, first frame 1131, 8056 hits"
 
 [[func]]
 name = "tas_01CB52"
-addr = "CB52"
+addr = "CB53"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5019,7 +5019,7 @@ note = "TAS oracle call gap: site 0x01CB10, first frame 1131, 10088 hits"
 
 [[func]]
 name = "tas_01CC81"
-addr = "CC81"
+addr = "CC82"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5028,7 +5028,7 @@ note = "TAS oracle call gap: site 0x01BA1E, first frame 1131, 901 hits"
 
 [[func]]
 name = "tas_01CCC1"
-addr = "CCC1"
+addr = "CCC2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5037,7 +5037,7 @@ note = "TAS oracle call gap: site 0x018351, first frame 28495, 160 hits"
 
 [[func]]
 name = "tas_01CEC9"
-addr = "CEC9"
+addr = "CECA"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5046,7 +5046,7 @@ note = "TAS oracle call gap: site 0x01C1CC, first frame 1571, 18 hits"
 
 [[func]]
 name = "tas_01CF30"
-addr = "CF30"
+addr = "CF31"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5055,7 +5055,7 @@ note = "TAS oracle call gap: site 0x018351, first frame 16853, 142 hits"
 
 [[func]]
 name = "tas_01CF5D"
-addr = "CF5D"
+addr = "CF5E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5064,7 +5064,7 @@ note = "TAS oracle call gap: site 0x01BECD, first frame 2760, 17 hits"
 
 [[func]]
 name = "tas_01CF9D"
-addr = "CF9D"
+addr = "CF9E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5073,7 +5073,7 @@ note = "TAS oracle call gap: site 0x01BC1E, first frame 1259, 380 hits"
 
 [[func]]
 name = "tas_01CFA6"
-addr = "CFA6"
+addr = "CFA7"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5082,7 +5082,7 @@ note = "TAS oracle call gap: site 0x01B602, first frame 28428, 8 hits"
 
 [[func]]
 name = "tas_01D040"
-addr = "D040"
+addr = "D041"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5091,7 +5091,7 @@ note = "TAS oracle call gap: site 0x01CFD6, first frame 28428, 32 hits"
 
 [[func]]
 name = "tas_01D050"
-addr = "D050"
+addr = "D051"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5100,7 +5100,7 @@ note = "TAS oracle call gap: site 0x01CFDC, first frame 28428, 48 hits"
 
 [[func]]
 name = "tas_01D060"
-addr = "D060"
+addr = "D061"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5109,7 +5109,7 @@ note = "TAS oracle call gap: site 0x01D0B1, first frame 28441, 40 hits"
 
 [[func]]
 name = "tas_01D068"
-addr = "D068"
+addr = "D069"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5118,7 +5118,7 @@ note = "TAS oracle call gap: site 0x01D0A9, first frame 28428, 40 hits"
 
 [[func]]
 name = "tas_01D0A4"
-addr = "D0A4"
+addr = "D0A5"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5127,7 +5127,7 @@ note = "TAS oracle call gap: site 0x01CFEB, first frame 28428, 40 hits"
 
 [[func]]
 name = "tas_01D0BA"
-addr = "D0BA"
+addr = "D0BB"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5136,7 +5136,7 @@ note = "TAS oracle call gap: site 0x01B605, first frame 28495, 9 hits"
 
 [[func]]
 name = "tas_01D11F"
-addr = "D11F"
+addr = "D120"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5145,7 +5145,7 @@ note = "TAS oracle call gap: site 0x01B9C4, first frame 1131, 20 hits"
 
 [[func]]
 name = "tas_01D14D"
-addr = "D14D"
+addr = "D14E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5154,7 +5154,7 @@ note = "TAS oracle call gap: site 0x01D132, first frame 1131, 40 hits"
 
 [[func]]
 name = "tas_01D158"
-addr = "D158"
+addr = "D159"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5163,7 +5163,7 @@ note = "TAS oracle call gap: site 0x01D528, first frame 29466, 3072 hits"
 
 [[func]]
 name = "tas_01D1E0"
-addr = "D1E0"
+addr = "D1E1"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5172,7 +5172,7 @@ note = "TAS oracle call gap: site 0x01D166, first frame 29466, 3023 hits"
 
 [[func]]
 name = "tas_01D1F3"
-addr = "D1F3"
+addr = "D1F4"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5181,7 +5181,7 @@ note = "TAS oracle call gap: site 0x01D169, first frame 29466, 3024 hits"
 
 [[func]]
 name = "tas_01D20C"
-addr = "D20C"
+addr = "D20D"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5190,7 +5190,7 @@ note = "TAS oracle call gap: site 0x01D16C, first frame 29466, 3024 hits"
 
 [[func]]
 name = "tas_01D225"
-addr = "D225"
+addr = "D226"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5199,7 +5199,7 @@ note = "TAS oracle call gap: site 0x01D31E, first frame 28692, 1920 hits"
 
 [[func]]
 name = "tas_01D23B"
-addr = "D23B"
+addr = "D23C"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5208,7 +5208,7 @@ note = "TAS oracle call gap: site 0x01D57B, first frame 29733, 2934 hits"
 
 [[func]]
 name = "tas_01D2AB"
-addr = "D2AB"
+addr = "D2AC"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5217,7 +5217,7 @@ note = "TAS oracle call gap: site 0x01D230, first frame 28692, 3298 hits"
 
 [[func]]
 name = "tas_01D2B8"
-addr = "D2B8"
+addr = "D2B9"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5226,7 +5226,7 @@ note = "TAS oracle call gap: site 0x01D233, first frame 28692, 3167 hits"
 
 [[func]]
 name = "tas_01D2CB"
-addr = "D2CB"
+addr = "D2CC"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5235,7 +5235,7 @@ note = "TAS oracle call gap: site 0x01D236, first frame 28692, 3151 hits"
 
 [[func]]
 name = "tas_01D2DE"
-addr = "D2DE"
+addr = "D2DF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5244,7 +5244,7 @@ note = "TAS oracle call gap: site 0x01B8E8, first frame 28692, 3 hits"
 
 [[func]]
 name = "tas_01D345"
-addr = "D345"
+addr = "D346"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5253,7 +5253,7 @@ note = "TAS oracle call gap: site 0x01D340, first frame 28852, 5 hits"
 
 [[func]]
 name = "tas_01D35C"
-addr = "D35C"
+addr = "D35D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5262,7 +5262,7 @@ note = "TAS oracle call gap: site 0x01B8EB, first frame 28852, 3 hits"
 
 [[func]]
 name = "tas_01D385"
-addr = "D385"
+addr = "D386"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5271,7 +5271,7 @@ note = "TAS oracle call gap: site 0x01D381, first frame 28853, 8 hits"
 
 [[func]]
 name = "tas_01D3A5"
-addr = "D3A5"
+addr = "D3A6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5280,7 +5280,7 @@ note = "TAS oracle call gap: site 0x01B8EE, first frame 28854, 2 hits"
 
 [[func]]
 name = "tas_01D3C1"
-addr = "D3C1"
+addr = "D3C2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5289,7 +5289,7 @@ note = "TAS oracle call gap: site 0x01B916, first frame 109304, 1 hits"
 
 [[func]]
 name = "tas_01D3CC"
-addr = "D3CC"
+addr = "D3CD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5298,7 +5298,7 @@ note = "TAS oracle call gap: site 0x01B903, first frame 28856, 3 hits"
 
 [[func]]
 name = "tas_01D461"
-addr = "D461"
+addr = "D462"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5307,7 +5307,7 @@ note = "TAS oracle call gap: site 0x01D3FC, first frame 28916, 128 hits"
 
 [[func]]
 name = "tas_01D49A"
-addr = "D49A"
+addr = "D49B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5316,7 +5316,7 @@ note = "TAS oracle call gap: site 0x01B908, first frame 29173, 3 hits"
 
 [[func]]
 name = "tas_01D5B2"
-addr = "D5B2"
+addr = "D5B3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5325,7 +5325,7 @@ note = "TAS oracle call gap: site 0x018351, first frame 28852, 8 hits"
 
 [[func]]
 name = "tas_01D5E2"
-addr = "D5E2"
+addr = "D5E3"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5334,7 +5334,7 @@ note = "TAS oracle call gap: site 0x01DDC0, first frame 308677, 15 hits"
 
 [[func]]
 name = "tas_01D602"
-addr = "D602"
+addr = "D603"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5343,7 +5343,7 @@ note = "TAS oracle call gap: site 0x01D4C8, first frame 29268, 27 hits"
 
 [[func]]
 name = "tas_01D6A8"
-addr = "D6A8"
+addr = "D6A9"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5352,7 +5352,7 @@ note = "TAS oracle call gap: site 0x01C4C8, first frame 2776, 525 hits"
 
 [[func]]
 name = "tas_01D6BC"
-addr = "D6BC"
+addr = "D6BD"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5361,7 +5361,7 @@ note = "TAS oracle call gap: site 0x01D4B7, first frame 29173, 109 hits"
 
 [[func]]
 name = "tas_01D6C3"
-addr = "D6C3"
+addr = "D6C4"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5370,7 +5370,7 @@ note = "TAS oracle call gap: site 0x01D542, first frame 29467, 93 hits"
 
 [[func]]
 name = "tas_01D6D0"
-addr = "D6D0"
+addr = "D6D1"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5379,7 +5379,7 @@ note = "TAS oracle call gap: site 0x01D6B2, first frame 2776, 8710 hits"
 
 [[func]]
 name = "tas_01D6D5"
-addr = "D6D5"
+addr = "D6D6"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5388,7 +5388,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 8897, 1 hits"
 
 [[func]]
 name = "tas_01D6E0"
-addr = "D6E0"
+addr = "D6E1"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5397,7 +5397,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 11180, 1 hits"
 
 [[func]]
 name = "tas_01D82C"
-addr = "D82C"
+addr = "D82D"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5406,7 +5406,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 16853, 1 hits"
 
 [[func]]
 name = "tas_01D994"
-addr = "D994"
+addr = "D995"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5415,7 +5415,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 247005, 1 hits"
 
 [[func]]
 name = "tas_01DA21"
-addr = "DA21"
+addr = "DA22"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5424,7 +5424,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 247053, 1 hits"
 
 [[func]]
 name = "tas_01DA7C"
-addr = "DA7C"
+addr = "DA7D"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5433,7 +5433,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 312327, 1 hits"
 
 [[func]]
 name = "tas_01DBF6"
-addr = "DBF6"
+addr = "DBF7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5442,7 +5442,7 @@ note = "TAS oracle call gap: site 0x01DBB0, first frame 312488, 144 hits"
 
 [[func]]
 name = "tas_01DC19"
-addr = "DC19"
+addr = "DC1A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5451,7 +5451,7 @@ note = "TAS oracle call gap: site 0x01DB64, first frame 312488, 2 hits"
 
 [[func]]
 name = "tas_01DC24"
-addr = "DC24"
+addr = "DC25"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5460,7 +5460,7 @@ note = "TAS oracle call gap: site 0x01DCAF, first frame 308515, 5 hits"
 
 [[func]]
 name = "tas_01DC3A"
-addr = "DC3A"
+addr = "DC3B"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5469,7 +5469,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 308515, 1 hits"
 
 [[func]]
 name = "tas_01DDD8"
-addr = "DDD8"
+addr = "DDD9"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5478,7 +5478,7 @@ note = "TAS oracle call gap: site 0x01DD9B, first frame 308677, 4 hits"
 
 [[func]]
 name = "tas_01DDF1"
-addr = "DDF1"
+addr = "DDF2"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5487,7 +5487,7 @@ note = "TAS oracle call gap: site 0x01DD6B, first frame 308615, 8 hits"
 
 [[func]]
 name = "tas_01DE15"
-addr = "DE15"
+addr = "DE16"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5496,7 +5496,7 @@ note = "TAS oracle call gap: site 0x01DCFC, first frame 308535, 142 hits"
 
 [[func]]
 name = "tas_01DE27"
-addr = "DE27"
+addr = "DE28"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5505,7 +5505,7 @@ note = "TAS oracle call gap: site 0x01DD5E, first frame 308612, 33 hits"
 
 [[func]]
 name = "tas_01DE64"
-addr = "DE64"
+addr = "DE65"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5514,7 +5514,7 @@ note = "TAS oracle call gap: site 0x01DD58, first frame 308611, 33 hits"
 
 [[func]]
 name = "tas_01DEC1"
-addr = "DEC1"
+addr = "DEC2"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5523,7 +5523,7 @@ note = "TAS oracle call gap: site 0x01DCDE, first frame 308535, 152 hits"
 
 [[func]]
 name = "tas_01DECC"
-addr = "DECC"
+addr = "DECD"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5532,7 +5532,7 @@ note = "TAS oracle call gap: site 0x01DCE7, first frame 308535, 152 hits"
 
 [[func]]
 name = "tas_01DED7"
-addr = "DED7"
+addr = "DED8"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5541,7 +5541,7 @@ note = "TAS oracle call gap: site 0x01DCDB, first frame 308535, 304 hits"
 
 [[func]]
 name = "tas_01DEEC"
-addr = "DEEC"
+addr = "DEED"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5550,7 +5550,7 @@ note = "TAS oracle call gap: site 0x01DCBF, first frame 308524, 148 hits"
 
 [[func]]
 name = "tas_01DEFE"
-addr = "DEFE"
+addr = "DEFF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5559,7 +5559,7 @@ note = "TAS oracle call gap: site 0x01DCC2, first frame 308524, 6 hits"
 
 [[func]]
 name = "tas_01DF0D"
-addr = "DF0D"
+addr = "DF0E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5568,7 +5568,7 @@ note = "TAS oracle call gap: site 0x01DEFA, first frame 308525, 74 hits"
 
 [[func]]
 name = "tas_01DF20"
-addr = "DF20"
+addr = "DF21"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5577,7 +5577,7 @@ note = "TAS oracle call gap: site 0x01DEFA, first frame 308524, 74 hits"
 
 [[func]]
 name = "tas_01DF33"
-addr = "DF33"
+addr = "DF34"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5586,7 +5586,7 @@ note = "TAS oracle call gap: site 0x01DA1A, first frame 247052, 1 hits"
 
 [[func]]
 name = "tas_01DF64"
-addr = "DF64"
+addr = "DF65"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5595,7 +5595,7 @@ note = "TAS oracle call gap: site 0x01DF42, first frame 247052, 4 hits"
 
 [[func]]
 name = "tas_01DF71"
-addr = "DF71"
+addr = "DF72"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5604,7 +5604,7 @@ note = "TAS oracle call gap: site 0x01D833, first frame 16853, 2 hits"
 
 [[func]]
 name = "tas_01DF91"
-addr = "DF91"
+addr = "DF92"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5613,7 +5613,7 @@ note = "TAS oracle call gap: site 0x01B3B9, first frame 19609, 18 hits"
 
 [[func]]
 name = "tas_01DFCB"
-addr = "DFCB"
+addr = "DFCC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5622,7 +5622,7 @@ note = "TAS oracle call gap: site 0x01DF96, first frame 19609, 18 hits"
 
 [[func]]
 name = "tas_01E027"
-addr = "E027"
+addr = "E028"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5631,7 +5631,7 @@ note = "TAS oracle call gap: site 0x01B3C4, first frame 19620, 18 hits"
 
 [[func]]
 name = "tas_01E05C"
-addr = "E05C"
+addr = "E05D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5640,7 +5640,7 @@ note = "TAS oracle call gap: site 0x01E04F, first frame 9964, 164 hits"
 
 [[func]]
 name = "tas_01E082"
-addr = "E082"
+addr = "E083"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5649,7 +5649,7 @@ note = "TAS oracle call gap: site 0x01E09A, first frame 768, 1311 hits"
 
 [[func]]
 name = "tas_01E096"
-addr = "E096"
+addr = "E097"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5658,7 +5658,7 @@ note = "TAS oracle call gap: site 0x01B0B2, first frame 768, 1147 hits"
 
 [[func]]
 name = "tas_01E19A"
-addr = "E19A"
+addr = "E19B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5667,7 +5667,7 @@ note = "TAS oracle call gap: site 0x01E15A, first frame 5205, 142 hits"
 
 [[func]]
 name = "tas_01E1D2"
-addr = "E1D2"
+addr = "E1D3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5676,7 +5676,7 @@ note = "TAS oracle call gap: site 0x01A7EE, first frame 768, 2567 hits"
 
 [[func]]
 name = "tas_01E28A"
-addr = "E28A"
+addr = "E28B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5685,7 +5685,7 @@ note = "TAS oracle call gap: site 0x01D839, first frame 16854, 58 hits"
 
 [[func]]
 name = "tas_01E2CD"
-addr = "E2CD"
+addr = "E2CE"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5694,7 +5694,7 @@ note = "TAS oracle call gap: site 0x01D888, first frame 16854, 40 hits"
 
 [[func]]
 name = "tas_01E2F6"
-addr = "E2F6"
+addr = "E2F7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5703,7 +5703,7 @@ note = "TAS oracle call gap: site 0x01D891, first frame 16854, 34 hits"
 
 [[func]]
 name = "tas_01E32F"
-addr = "E32F"
+addr = "E330"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5712,7 +5712,7 @@ note = "TAS oracle call gap: site 0x01E326, first frame 16875, 34 hits"
 
 [[func]]
 name = "tas_01E338"
-addr = "E338"
+addr = "E339"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5721,7 +5721,7 @@ note = "TAS oracle call gap: site 0x01E303, first frame 16854, 166 hits"
 
 [[func]]
 name = "tas_01E35A"
-addr = "E35A"
+addr = "E35B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5730,7 +5730,7 @@ note = "TAS oracle call gap: site 0x01E21C, first frame 19555, 33 hits"
 
 [[func]]
 name = "tas_01E371"
-addr = "E371"
+addr = "E372"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5739,7 +5739,7 @@ note = "TAS oracle call gap: site 0x01D894, first frame 16882, 58 hits"
 
 [[func]]
 name = "tas_01E391"
-addr = "E391"
+addr = "E392"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5748,7 +5748,7 @@ note = "TAS oracle call gap: site 0x01D897, first frame 16882, 40 hits"
 
 [[func]]
 name = "tas_01E3A9"
-addr = "E3A9"
+addr = "E3AA"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5757,7 +5757,7 @@ note = "TAS oracle call gap: site 0x01D89A, first frame 16882, 40 hits"
 
 [[func]]
 name = "tas_01E3BB"
-addr = "E3BB"
+addr = "E3BC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5766,7 +5766,7 @@ note = "TAS oracle call gap: site 0x01E3B1, first frame 16882, 8 hits"
 
 [[func]]
 name = "tas_01E3CD"
-addr = "E3CD"
+addr = "E3CE"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5775,7 +5775,7 @@ note = "TAS oracle call gap: site 0x01E3B1, first frame 76797, 26 hits"
 
 [[func]]
 name = "tas_01E3E5"
-addr = "E3E5"
+addr = "E3E6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5784,7 +5784,7 @@ note = "TAS oracle call gap: site 0x01E3B1, first frame 233389, 6 hits"
 
 [[func]]
 name = "tas_01E403"
-addr = "E403"
+addr = "E404"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5793,7 +5793,7 @@ note = "TAS oracle call gap: site 0x01E3CD, first frame 76797, 32 hits"
 
 [[func]]
 name = "tas_01E43A"
-addr = "E43A"
+addr = "E43B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5802,7 +5802,7 @@ note = "TAS oracle call gap: site 0x01E3BB, first frame 16882, 14 hits"
 
 [[func]]
 name = "tas_01E471"
-addr = "E471"
+addr = "E472"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5811,7 +5811,7 @@ note = "TAS oracle call gap: site 0x01E3DB, first frame 76805, 32 hits"
 
 [[func]]
 name = "tas_01E48D"
-addr = "E48D"
+addr = "E48E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5820,7 +5820,7 @@ note = "TAS oracle call gap: site 0x01E3C9, first frame 16892, 40 hits"
 
 [[func]]
 name = "tas_01E4BF"
-addr = "E4BF"
+addr = "E4C0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5829,7 +5829,7 @@ note = "TAS oracle call gap: site 0x01E4AF, first frame 16893, 240 hits"
 
 [[func]]
 name = "tas_01E4FE"
-addr = "E4FE"
+addr = "E4FF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5838,7 +5838,7 @@ note = "TAS oracle call gap: site 0x01E512, first frame 16882, 258 hits"
 
 [[func]]
 name = "tas_01E512"
-addr = "E512"
+addr = "E513"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5847,7 +5847,7 @@ note = "TAS oracle call gap: site 0x01E519, first frame 16882, 111 hits"
 
 [[func]]
 name = "tas_01E519"
-addr = "E519"
+addr = "E51A"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5856,7 +5856,7 @@ note = "TAS oracle call gap: site 0x01E3BE, first frame 16882, 8 hits"
 
 [[func]]
 name = "tas_01E58B"
-addr = "E58B"
+addr = "E58C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5865,7 +5865,7 @@ note = "TAS oracle call gap: site 0x01E562, first frame 233385, 1 hits"
 
 [[func]]
 name = "tas_01E5D5"
-addr = "E5D5"
+addr = "E5D6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5874,7 +5874,7 @@ note = "TAS oracle call gap: site 0x01E562, first frame 310580, 3 hits"
 
 [[func]]
 name = "tas_01E5DD"
-addr = "E5DD"
+addr = "E5DE"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5883,7 +5883,7 @@ note = "TAS oracle call gap: site 0x01D9F9, first frame 247006, 2 hits"
 
 [[func]]
 name = "tas_01E5E5"
-addr = "E5E5"
+addr = "E5E6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5892,7 +5892,7 @@ note = "TAS oracle call gap: site 0x01E5A1, first frame 233385, 48 hits"
 
 [[func]]
 name = "tas_01E61C"
-addr = "E61C"
+addr = "E61D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5901,7 +5901,7 @@ note = "TAS oracle call gap: site 0x0191DB, first frame 600, 591 hits"
 
 [[func]]
 name = "tas_01E740"
-addr = "E740"
+addr = "E741"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5910,7 +5910,7 @@ note = "TAS oracle call gap: site 0x01E6A6, first frame 601, 10363 hits"
 
 [[func]]
 name = "tas_01E76A"
-addr = "E76A"
+addr = "E76B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5919,7 +5919,7 @@ note = "TAS oracle call gap: site 0x0191B0, first frame 598, 582 hits"
 
 [[func]]
 name = "tas_01E7F4"
-addr = "E7F4"
+addr = "E7F5"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -5928,7 +5928,7 @@ note = "TAS oracle call gap: site 0x01E7ED, first frame 600, 75 hits"
 
 [[func]]
 name = "tas_01E810"
-addr = "E810"
+addr = "E811"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5937,7 +5937,7 @@ note = "TAS oracle call gap: site 0x01E7EA, first frame 600, 75 hits"
 
 [[func]]
 name = "tas_01E845"
-addr = "E845"
+addr = "E846"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5946,7 +5946,7 @@ note = "TAS oracle call gap: site 0x01E7B0, first frame 598, 268 hits"
 
 [[func]]
 name = "tas_01E898"
-addr = "E898"
+addr = "E899"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5955,7 +5955,7 @@ note = "TAS oracle call gap: site 0x01E7BD, first frame 598, 535 hits"
 
 [[func]]
 name = "tas_01E8CC"
-addr = "E8CC"
+addr = "E8CD"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5964,7 +5964,7 @@ note = "TAS oracle call gap: site 0x01E7B8, first frame 598, 268 hits"
 
 [[func]]
 name = "tas_01E90C"
-addr = "E90C"
+addr = "E90D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5973,7 +5973,7 @@ note = "TAS oracle call gap: site 0x01FDBB, first frame 585, 126255 hits"
 
 [[func]]
 name = "tas_01E92F"
-addr = "E92F"
+addr = "E930"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5982,7 +5982,7 @@ note = "TAS oracle call gap: site 0x01FE52, first frame 589, 27138 hits"
 
 [[func]]
 name = "tas_01E946"
-addr = "E946"
+addr = "E947"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -5991,7 +5991,7 @@ note = "TAS oracle call gap: site 0x01FD96, first frame 587, 14589 hits"
 
 [[func]]
 name = "tas_01E9B2"
-addr = "E9B2"
+addr = "E9B3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6000,7 +6000,7 @@ note = "TAS oracle call gap: site 0x0182AE, first frame 4856, 33909 hits"
 
 [[func]]
 name = "tas_01EC3C"
-addr = "EC3C"
+addr = "EC3D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6009,7 +6009,7 @@ note = "TAS oracle call gap: site 0x01EDEB, first frame 19551, 765 hits"
 
 [[func]]
 name = "tas_01F1F2"
-addr = "F1F2"
+addr = "F1F3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6018,7 +6018,7 @@ note = "TAS oracle call gap: site 0x01E9FC, first frame 4856, 34580 hits"
 
 [[func]]
 name = "tas_01F211"
-addr = "F211"
+addr = "F212"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6027,7 +6027,7 @@ note = "TAS oracle call gap: site 0x01C07A, first frame 869, 16179 hits"
 
 [[func]]
 name = "tas_01F21E"
-addr = "F21E"
+addr = "F21F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6036,7 +6036,7 @@ note = "TAS oracle call gap: site 0x01EF5E, first frame 5172, 243 hits"
 
 [[func]]
 name = "tas_01F22E"
-addr = "F22E"
+addr = "F22F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6045,7 +6045,7 @@ note = "TAS oracle call gap: site 0x01F211, first frame 869, 16179 hits"
 
 [[func]]
 name = "tas_01F231"
-addr = "F231"
+addr = "F232"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6054,7 +6054,7 @@ note = "TAS oracle call gap: site 0x01F221, first frame 5172, 425 hits"
 
 [[func]]
 name = "tas_01F297"
-addr = "F297"
+addr = "F298"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6063,7 +6063,7 @@ note = "TAS oracle call gap: site 0x01EBB5, first frame 5205, 77 hits"
 
 [[func]]
 name = "tas_01F2CA"
-addr = "F2CA"
+addr = "F2CB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6072,7 +6072,7 @@ note = "TAS oracle call gap: site 0x01EAB2, first frame 4979, 15270 hits"
 
 [[func]]
 name = "tas_01F325"
-addr = "F325"
+addr = "F326"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6081,7 +6081,7 @@ note = "TAS oracle call gap: site 0x01F0C3, first frame 5172, 606 hits"
 
 [[func]]
 name = "tas_01F369"
-addr = "F369"
+addr = "F36A"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6090,7 +6090,7 @@ note = "TAS oracle call gap: site 0x01EB1F, first frame 4979, 6487 hits"
 
 [[func]]
 name = "tas_01F454"
-addr = "F454"
+addr = "F455"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6099,7 +6099,7 @@ note = "TAS oracle call gap: site 0x01C394, first frame 117857, 10 hits"
 
 [[func]]
 name = "tas_01F467"
-addr = "F467"
+addr = "F468"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6108,7 +6108,7 @@ note = "TAS oracle call gap: site 0x01C394, first frame 4856, 50 hits"
 
 [[func]]
 name = "tas_01F47A"
-addr = "F47A"
+addr = "F47B"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6117,7 +6117,7 @@ note = "TAS oracle call gap: site 0x01C394, first frame 5563, 91 hits"
 
 [[func]]
 name = "tas_01F52E"
-addr = "F52E"
+addr = "F52F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6126,7 +6126,7 @@ note = "TAS oracle call gap: site 0x01F48D, first frame 5564, 93 hits"
 
 [[func]]
 name = "tas_01F55C"
-addr = "F55C"
+addr = "F55D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6135,7 +6135,7 @@ note = "TAS oracle call gap: site 0x01F54F, first frame 5564, 591 hits"
 
 [[func]]
 name = "tas_01F594"
-addr = "F594"
+addr = "F595"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6144,7 +6144,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 261442, 1 hits"
 
 [[func]]
 name = "tas_01F5D4"
-addr = "F5D4"
+addr = "F5D5"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6153,7 +6153,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 312687, 1 hits"
 
 [[func]]
 name = "tas_01F614"
-addr = "F614"
+addr = "F615"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6162,7 +6162,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 247264, 18 hits"
 
 [[func]]
 name = "tas_01F645"
-addr = "F645"
+addr = "F646"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6171,7 +6171,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 247353, 1 hits"
 
 [[func]]
 name = "tas_01F709"
-addr = "F709"
+addr = "F70A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6180,7 +6180,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 191204, 1 hits"
 
 [[func]]
 name = "tas_01F73D"
-addr = "F73D"
+addr = "F73E"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6189,7 +6189,7 @@ note = "TAS oracle call gap: site 0x01F726, first frame 191307, 1 hits"
 
 [[func]]
 name = "tas_01F7A2"
-addr = "F7A2"
+addr = "F7A3"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6198,7 +6198,7 @@ note = "TAS oracle call gap: site 0x01F961, first frame 190700, 73 hits"
 
 [[func]]
 name = "tas_01F7C3"
-addr = "F7C3"
+addr = "F7C4"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6207,7 +6207,7 @@ note = "TAS oracle call gap: site 0x01F964, first frame 190708, 10 hits"
 
 [[func]]
 name = "tas_01F7C6"
-addr = "F7C6"
+addr = "F7C7"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6216,7 +6216,7 @@ note = "TAS oracle call gap: site 0x019382, first frame 5842, 12 hits"
 
 [[func]]
 name = "tas_01F849"
-addr = "F849"
+addr = "F84A"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6225,7 +6225,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 1635, 8 hits"
 
 [[func]]
 name = "tas_01F8A5"
-addr = "F8A5"
+addr = "F8A6"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6234,7 +6234,7 @@ note = "TAS oracle call gap: site 0x01F862, first frame 1636, 8 hits"
 
 [[func]]
 name = "tas_01F8DA"
-addr = "F8DA"
+addr = "F8DB"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6243,7 +6243,7 @@ note = "TAS oracle call gap: site 0x01F87A, first frame 1636, 70 hits"
 
 [[func]]
 name = "tas_01F935"
-addr = "F935"
+addr = "F936"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6252,7 +6252,7 @@ note = "TAS oracle call gap: site 0x01B7B4, first frame 190699, 1 hits"
 
 [[func]]
 name = "tas_01F977"
-addr = "F977"
+addr = "F978"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6261,7 +6261,7 @@ note = "TAS oracle call gap: site 0x01FFE0, first frame 602, 8343 hits"
 
 [[func]]
 name = "tas_01F985"
-addr = "F985"
+addr = "F986"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6270,7 +6270,7 @@ note = "TAS oracle call gap: site 0x01938F, first frame 869, 8222 hits"
 
 [[func]]
 name = "tas_01F99F"
-addr = "F99F"
+addr = "F9A0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6279,7 +6279,7 @@ note = "TAS oracle call gap: site 0x01F980, first frame 602, 8607 hits"
 
 [[func]]
 name = "tas_01FA0B"
-addr = "FA0B"
+addr = "FA0C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6288,7 +6288,7 @@ note = "TAS oracle call gap: site 0x01F9C1, first frame 602, 13386 hits"
 
 [[func]]
 name = "tas_01FAAE"
-addr = "FAAE"
+addr = "FAAF"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6297,7 +6297,7 @@ note = "TAS oracle call gap: site 0x01F9C1, first frame 885, 3441 hits"
 
 [[func]]
 name = "tas_01FB49"
-addr = "FB49"
+addr = "FB4A"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6306,7 +6306,7 @@ note = "TAS oracle call gap: site 0x01F9F7, first frame 602, 1901 hits"
 
 [[func]]
 name = "tas_01FBEF"
-addr = "FBEF"
+addr = "FBF0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6315,7 +6315,7 @@ note = "TAS oracle call gap: site 0x01F9F7, first frame 885, 519 hits"
 
 [[func]]
 name = "tas_01FC8E"
-addr = "FC8E"
+addr = "FC8F"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6324,7 +6324,7 @@ note = "TAS oracle call gap: site 0x01FA15, first frame 602, 323129 hits"
 
 [[func]]
 name = "tas_01FCBF"
-addr = "FCBF"
+addr = "FCC0"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6333,7 +6333,7 @@ note = "TAS oracle call gap: site 0x01FE9A, first frame 5700, 25880 hits"
 
 [[func]]
 name = "tas_01FD24"
-addr = "FD24"
+addr = "FD25"
 bank = 0x01
 emit = true
 entry_m = 0
@@ -6342,7 +6342,7 @@ note = "TAS oracle call gap: site 0x01FA8E, first frame 602, 19248 hits"
 
 [[func]]
 name = "tas_01FD50"
-addr = "FD50"
+addr = "FD51"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6351,7 +6351,7 @@ note = "TAS oracle call gap: site 0x019179, first frame 591, 19532 hits"
 
 [[func]]
 name = "tas_01FD7B"
-addr = "FD7B"
+addr = "FD7C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6360,7 +6360,7 @@ note = "TAS oracle call gap: site 0x019161, first frame 585, 274 hits"
 
 [[func]]
 name = "tas_01FE0B"
-addr = "FE0B"
+addr = "FE0C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6369,7 +6369,7 @@ note = "TAS oracle call gap: site 0x01916F, first frame 588, 571 hits"
 
 [[func]]
 name = "tas_01FE6B"
-addr = "FE6B"
+addr = "FE6C"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6378,7 +6378,7 @@ note = "TAS oracle call gap: site 0x019207, first frame 602, 591 hits"
 
 [[func]]
 name = "tas_01FE79"
-addr = "FE79"
+addr = "FE7A"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6387,7 +6387,7 @@ note = "TAS oracle call gap: site 0x01FE73, first frame 602, 261 hits"
 
 [[func]]
 name = "tas_01FE88"
-addr = "FE88"
+addr = "FE89"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6396,7 +6396,7 @@ note = "TAS oracle call gap: site 0x01FE73, first frame 5700, 219 hits"
 
 [[func]]
 name = "tas_01FE8C"
-addr = "FE8C"
+addr = "FE8D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6405,7 +6405,7 @@ note = "TAS oracle call gap: site 0x01FE73, first frame 77148, 86 hits"
 
 [[func]]
 name = "tas_01FED4"
-addr = "FED4"
+addr = "FED5"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6414,7 +6414,7 @@ note = "TAS oracle call gap: site 0x01FE73, first frame 131625, 25 hits"
 
 [[func]]
 name = "tas_01FF4C"
-addr = "FF4C"
+addr = "FF4D"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6423,7 +6423,7 @@ note = "TAS oracle call gap: site 0x01FEF3, first frame 131625, 1600 hits"
 
 [[func]]
 name = "tas_01FF81"
-addr = "FF81"
+addr = "FF82"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6432,7 +6432,7 @@ note = "TAS oracle call gap: site 0x01FEC5, first frame 5700, 330 hits"
 
 [[func]]
 name = "tas_01FFAB"
-addr = "FFAB"
+addr = "FFAC"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6441,7 +6441,7 @@ note = "TAS oracle call gap: site 0x01FEC8, first frame 5700, 14112 hits"
 
 [[func]]
 name = "tas_01FFC1"
-addr = "FFC1"
+addr = "FFC2"
 bank = 0x01
 emit = true
 entry_m = 1
@@ -6990,7 +6990,7 @@ note = "TAS oracle call gap: site 0x0293CA, first frame 3164, 447 hits"
 
 [[func]]
 name = "tas_0299B0"
-addr = "99B0"
+addr = "99C4"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -6999,7 +6999,7 @@ note = "TAS oracle call gap: site 0x029369, first frame 27971, 238 hits"
 
 [[func]]
 name = "tas_0299C6"
-addr = "99C6"
+addr = "99DA"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7008,7 +7008,7 @@ note = "TAS oracle call gap: site 0x0293F3, first frame 3164, 677 hits"
 
 [[func]]
 name = "tas_029A36"
-addr = "9A36"
+addr = "9A4A"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7017,7 +7017,7 @@ note = "TAS oracle call gap: site 0x028FE6, first frame 3272, 215 hits"
 
 [[func]]
 name = "tas_029A55"
-addr = "9A55"
+addr = "9A69"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7026,7 +7026,7 @@ note = "TAS oracle call gap: site 0x02905E, first frame 26613, 51 hits"
 
 [[func]]
 name = "tas_029A67"
-addr = "9A67"
+addr = "9A7B"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7035,7 +7035,7 @@ note = "TAS oracle call gap: site 0x0290CD, first frame 17771, 53 hits"
 
 [[func]]
 name = "tas_029A77"
-addr = "9A77"
+addr = "9A8B"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7044,7 +7044,7 @@ note = "TAS oracle call gap: site 0x02936C, first frame 27971, 238 hits"
 
 [[func]]
 name = "tas_029A91"
-addr = "9A91"
+addr = "9AA5"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7053,7 +7053,7 @@ note = "TAS oracle call gap: site 0x029118, first frame 235102, 93 hits"
 
 [[func]]
 name = "tas_029A9A"
-addr = "9A9A"
+addr = "9AAE"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7062,7 +7062,7 @@ note = "TAS oracle call gap: site 0x0293E0, first frame 10675, 9 hits"
 
 [[func]]
 name = "tas_029ABE"
-addr = "9ABE"
+addr = "9AD2"
 bank = 0x02
 emit = true
 entry_m = 0
@@ -7071,7 +7071,7 @@ note = "TAS oracle call gap: site 0x029AD5, first frame 3164, 109 hits"
 
 [[func]]
 name = "tas_029AC6"
-addr = "9AC6"
+addr = "9ADA"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7080,7 +7080,7 @@ note = "TAS oracle call gap: site 0x0293EA, first frame 3164, 100 hits"
 
 [[func]]
 name = "tas_029AEE"
-addr = "9AEE"
+addr = "9B02"
 bank = 0x02
 emit = true
 entry_m = 0
@@ -7089,7 +7089,7 @@ note = "TAS oracle call gap: site 0x029ADB, first frame 3164, 109 hits"
 
 [[func]]
 name = "tas_029B20"
-addr = "9B20"
+addr = "9B34"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7098,7 +7098,7 @@ note = "TAS oracle call gap: site 0x0294DF, first frame 26307, 28 hits"
 
 [[func]]
 name = "tas_029B25"
-addr = "9B25"
+addr = "9B39"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7107,7 +7107,7 @@ note = "TAS oracle call gap: site 0x028FF2, first frame 3276, 556 hits"
 
 [[func]]
 name = "tas_029BB0"
-addr = "9BB0"
+addr = "9BC4"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7116,7 +7116,7 @@ note = "TAS oracle call gap: site 0x029D26, first frame 26436, 102 hits"
 
 [[func]]
 name = "tas_029BCD"
-addr = "9BCD"
+addr = "9BE1"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7125,7 +7125,7 @@ note = "TAS oracle call gap: site 0x029D1D, first frame 26433, 102 hits"
 
 [[func]]
 name = "tas_029BD9"
-addr = "9BD9"
+addr = "9BED"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7134,7 +7134,7 @@ note = "TAS oracle call gap: site 0x0293ED, first frame 3164, 592 hits"
 
 [[func]]
 name = "tas_029DE4"
-addr = "9DE4"
+addr = "9DF8"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7143,7 +7143,7 @@ note = "TAS oracle call gap: site 0x029D18, first frame 17771, 355 hits"
 
 [[func]]
 name = "tas_029DF6"
-addr = "9DF6"
+addr = "9E0A"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7152,7 +7152,7 @@ note = "TAS oracle call gap: site 0x029D0D, first frame 17771, 519 hits"
 
 [[func]]
 name = "tas_029DFE"
-addr = "9DFE"
+addr = "9E12"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7161,7 +7161,7 @@ note = "TAS oracle call gap: site 0x029BD9, first frame 3164, 593 hits"
 
 [[func]]
 name = "tas_029E22"
-addr = "9E22"
+addr = "9E36"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7170,7 +7170,7 @@ note = "TAS oracle call gap: site 0x029E0A, first frame 238435, 6 hits"
 
 [[func]]
 name = "tas_029F2F"
-addr = "9F2F"
+addr = "9F43"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7179,7 +7179,7 @@ note = "TAS oracle call gap: site 0x029A19, first frame 153101, 10 hits"
 
 [[func]]
 name = "tas_02A0CD"
-addr = "A0CD"
+addr = "A0E1"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7188,7 +7188,7 @@ note = "TAS oracle call gap: site 0x02917E, first frame 58642, 8 hits"
 
 [[func]]
 name = "tas_02A17A"
-addr = "A17A"
+addr = "A18E"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7197,7 +7197,7 @@ note = "TAS oracle call gap: site 0x02A0DF, first frame 3134, 196 hits"
 
 [[func]]
 name = "tas_02A190"
-addr = "A190"
+addr = "A1A4"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7206,7 +7206,7 @@ note = "TAS oracle call gap: site 0x02A10F, first frame 3238, 413 hits"
 
 [[func]]
 name = "tas_02A217"
-addr = "A217"
+addr = "A22B"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7215,7 +7215,7 @@ note = "TAS oracle call gap: site 0x0297A3, first frame 3114, 1257 hits"
 
 [[func]]
 name = "tas_02A278"
-addr = "A278"
+addr = "A28C"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7224,7 +7224,7 @@ note = "TAS oracle call gap: site 0x02843C, first frame 3108, 343 hits"
 
 [[func]]
 name = "tas_02A3F8"
-addr = "A3F8"
+addr = "A40C"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7233,7 +7233,7 @@ note = "TAS oracle call gap: site 0x02A29D, first frame 9249, 190 hits"
 
 [[func]]
 name = "tas_02A457"
-addr = "A457"
+addr = "A46B"
 bank = 0x02
 emit = true
 entry_m = 0
@@ -7242,7 +7242,7 @@ note = "TAS oracle call gap: site 0x02A432, first frame 9249, 448 hits"
 
 [[func]]
 name = "tas_02A633"
-addr = "A633"
+addr = "A647"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7251,7 +7251,7 @@ note = "TAS oracle call gap: site 0x02842F, first frame 3108, 351 hits"
 
 [[func]]
 name = "tas_02A76A"
-addr = "A76A"
+addr = "A77E"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7260,7 +7260,7 @@ note = "TAS oracle call gap: site 0x02A801, first frame 42940, 29 hits"
 
 [[func]]
 name = "tas_02A93C"
-addr = "A93C"
+addr = "A950"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7269,7 +7269,7 @@ note = "TAS oracle call gap: site 0x02A8DA, first frame 44797, 9 hits"
 
 [[func]]
 name = "tas_02AAE3"
-addr = "AAE3"
+addr = "AAF7"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7278,7 +7278,7 @@ note = "TAS oracle call gap: site 0x02AADE, first frame 284380, 4 hits"
 
 [[func]]
 name = "tas_02AAF0"
-addr = "AAF0"
+addr = "AB04"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7287,7 +7287,7 @@ note = "TAS oracle call gap: site 0x02AADE, first frame 286540, 1 hits"
 
 [[func]]
 name = "tas_02AB14"
-addr = "AB14"
+addr = "AB28"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7296,7 +7296,7 @@ note = "TAS oracle call gap: site 0x02AADE, first frame 287088, 1 hits"
 
 [[func]]
 name = "tas_02AB21"
-addr = "AB21"
+addr = "AB35"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7305,7 +7305,7 @@ note = "TAS oracle call gap: site 0x02AADE, first frame 287473, 1 hits"
 
 [[func]]
 name = "tas_02AB30"
-addr = "AB30"
+addr = "AB44"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7314,7 +7314,7 @@ note = "TAS oracle call gap: site 0x02AB67, first frame 236843, 19 hits"
 
 [[func]]
 name = "tas_02AB3A"
-addr = "AB3A"
+addr = "AB4E"
 bank = 0x02
 emit = true
 entry_m = 0
@@ -7323,7 +7323,7 @@ note = "TAS oracle call gap: site 0x02AAEB, first frame 286043, 3 hits"
 
 [[func]]
 name = "tas_02AB67"
-addr = "AB67"
+addr = "AB7B"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7332,7 +7332,7 @@ note = "TAS oracle call gap: site 0x02AB62, first frame 236843, 11 hits"
 
 [[func]]
 name = "tas_02AB80"
-addr = "AB80"
+addr = "AB94"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7341,7 +7341,7 @@ note = "TAS oracle call gap: site 0x02AB62, first frame 240481, 2 hits"
 
 [[func]]
 name = "tas_02AB99"
-addr = "AB99"
+addr = "ABAD"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7350,7 +7350,7 @@ note = "TAS oracle call gap: site 0x02AB62, first frame 305632, 1 hits"
 
 [[func]]
 name = "tas_02AC06"
-addr = "AC06"
+addr = "AC1A"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7359,7 +7359,7 @@ note = "TAS oracle call gap: site 0x02ABD5, first frame 238857, 3 hits"
 
 [[func]]
 name = "tas_02AC48"
-addr = "AC48"
+addr = "AC5C"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7368,7 +7368,7 @@ note = "TAS oracle call gap: site 0x02AC36, first frame 238878, 36 hits"
 
 [[func]]
 name = "tas_02AC5D"
-addr = "AC5D"
+addr = "AC71"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7377,7 +7377,7 @@ note = "TAS oracle call gap: site 0x02AC58, first frame 309835, 2 hits"
 
 [[func]]
 name = "tas_02B3B3"
-addr = "B3B3"
+addr = "B3C7"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7386,7 +7386,7 @@ note = "TAS oracle call gap: site 0x0291DD, first frame 132647, 13 hits"
 
 [[func]]
 name = "tas_02B6B0"
-addr = "B6B0"
+addr = "B6C4"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7395,7 +7395,7 @@ note = "TAS oracle call gap: site 0x02B584, first frame 132647, 423 hits"
 
 [[func]]
 name = "tas_02B6C0"
-addr = "B6C0"
+addr = "B6D4"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7404,7 +7404,7 @@ note = "TAS oracle call gap: site 0x02B617, first frame 132649, 423 hits"
 
 [[func]]
 name = "tas_02B6D0"
-addr = "B6D0"
+addr = "B6E4"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7413,7 +7413,7 @@ note = "TAS oracle call gap: site 0x02B6B5, first frame 132647, 846 hits"
 
 [[func]]
 name = "tas_02B77A"
-addr = "B77A"
+addr = "B78E"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7422,7 +7422,7 @@ note = "TAS oracle call gap: site 0x02B6DA, first frame 132647, 1692 hits"
 
 [[func]]
 name = "tas_02B901"
-addr = "B901"
+addr = "B915"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -7431,7 +7431,7 @@ note = "TAS oracle call gap: site 0x02B66D, first frame 132651, 13 hits"
 
 [[func]]
 name = "tas_02B9C4"
-addr = "B9C4"
+addr = "B9D8"
 bank = 0x02
 emit = true
 entry_m = 1
@@ -10070,7 +10070,7 @@ note = "TAS oracle call gap: site 0097D9, first frame 1248, 7321 hits"
 
 [[func]]
 name = "gap_00E664"
-addr = "E664"
+addr = "E65F"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -10079,7 +10079,7 @@ note = "2026-12-07 playtest gap report: entered by an indirect call compiled cod
 
 [[func]]
 name = "gap_00E98A"
-addr = "E98A"
+addr = "E985"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -10088,7 +10088,7 @@ note = "2026-12-07 playtest gap report: entered by an indirect call compiled cod
 
 [[func]]
 name = "gap_00EB83"
-addr = "EB83"
+addr = "EB7E"
 bank = 0x00
 emit = true
 entry_m = 0
@@ -10097,7 +10097,7 @@ note = "2026-12-07 playtest gap report: entered by an indirect call compiled cod
 
 [[func]]
 name = "gap_00F051"
-addr = "F051"
+addr = "F04C"
 bank = 0x00
 emit = true
 entry_m = 0

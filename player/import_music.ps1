@@ -16,7 +16,19 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$Game  = $PSScriptRoot
+$Game = $PSScriptRoot
+# The release zip also carries this script beside its setup program. The game
+# that setup builds is build\ below it, so use that one, and stop if it is not
+# built yet rather than leave files where the game never looks.
+if (Test-Path -LiteralPath (Join-Path $Game 'SOURCE_REVISIONS')) {
+    $Built = Join-Path $Game 'build'
+    if (-not (Test-Path -LiteralPath (Join-Path $Built 'FinalFantasyMysticQuestSNESRecomp.exe'))) {
+        Write-Host 'The game is not built yet. Start FinalFantasyMysticQuestSNESRecomp.exe in this'
+        Write-Host 'folder, pick your ROM and choose Generate & rebuild, then run this again.'
+        exit 1
+    }
+    $Game = $Built
+}
 $Music = Join-Path $Game 'music'
 $State = Join-Path $Game 'mods\preloaded\state.toml'
 
@@ -154,7 +166,7 @@ try {
     $found = @($found | Where-Object { $_.Track -ge 1 -and $_.Track -le 26 })
     if ($found.Count -eq 0) {
         Write-Step 'No MSU-1 tracks found (files named like ffmq_msu1-1.pcm). No changes made.'
-        if (-not $unpackFailed) { Write-Step 'The small ffmq_msu1.zip patch kit has no music in it: the .pcm files are a separate download (see music\README.txt).' }
+        if (-not $unpackFailed) { Write-Step ('The small ffmq_msu1.zip patch kit has no music in it: the .pcm files are a separate download (see ' + (Join-Path $Music 'README.txt') + ').') }
         return
     }
     # A zip with several packs: keep the name prefix that covers the most songs.

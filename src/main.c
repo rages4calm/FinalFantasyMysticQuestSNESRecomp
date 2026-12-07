@@ -44,8 +44,22 @@
 #define SNES_GAME_VERSION "dev"
 #endif
 
+/* Both USA printings, so a player holding the other one is told which one it
+ * is instead of "not a known dump". Only the dump in rom_identity.txt runs. */
+static const SnesRomRevision kRomRevisions[] = {
+    { "Final Fantasy - Mystic Quest (USA) (Rev 1)",
+      SNESRECOMP_ROM_EXPECTED_SHA256, NULL, SNESRECOMP_ROM_EXPECTED_CRC32, NULL },
+    { "Final Fantasy - Mystic Quest (USA), the first 1992 printing (v1.0)",
+      "6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255",
+      "787c535aaca7b57f6b85fc02ceef106f7fe5ea59", "6b19a2c6",
+      "This port is built on the later Rev 1 printing (v1.1), the one "
+      "RetroAchievements supports; see the README for getting it." },
+};
+
 static const SnesDesktopHostGame kGameHost = {
     .display_name        = "Final Fantasy Mystic Quest",
+    .rom_revisions       = kRomRevisions,
+    .num_rom_revisions   = (int)(sizeof(kRomRevisions) / sizeof(kRomRevisions[0])),
     .window_title        = "Final Fantasy Mystic Quest",
     .region              = SNESRECOMP_ROM_REGION,
     .rom_file            = SNESRECOMP_ROM_FILE,

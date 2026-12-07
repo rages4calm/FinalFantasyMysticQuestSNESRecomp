@@ -51,6 +51,7 @@ add_executable(FinalFantasyMysticQuestSNESRecomp
     src/ffmq_run.c
     src/ffmq_widescreen.c
     src/ffmq_qol.c
+    src/ffmq_ra.c
     src/gen_stubs.c
 )
 
@@ -108,6 +109,24 @@ add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
         "${CMAKE_SOURCE_DIR}/player/music/README.txt"
         "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>/music"
     COMMENT "FinalFantasyMysticQuestSNESRecomp: staging the music-pack importer"
+    VERBATIM)
+
+# RetroAchievements sign-in for players without a launcher (docs/RETROACHIEVEMENTS.md):
+# the .cmd and its PowerShell script, copied beside the executable file by file
+# like the music importer, so retroachievements.token beside them is never
+# touched by a build. The script's User-Agent carries the build's version.
+set(FFMQ_RA_VERSION "${SNESRECOMP_BUILD_VERSION}")
+if(FFMQ_RA_VERSION MATCHES "[$<>]")
+    set(FFMQ_RA_VERSION "${GAME_RELEASE_VERSION}")
+endif()
+configure_file("${CMAKE_SOURCE_DIR}/player/retroachievements_signin.ps1"
+    "${CMAKE_BINARY_DIR}/player/retroachievements_signin.ps1" @ONLY NEWLINE_STYLE CRLF)
+add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/player/RetroAchievements Sign-In.cmd"
+        "${CMAKE_BINARY_DIR}/player/retroachievements_signin.ps1"
+        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>"
+    COMMENT "FinalFantasyMysticQuestSNESRecomp: staging the RetroAchievements sign-in"
     VERBATIM)
 
 target_include_directories(FinalFantasyMysticQuestSNESRecomp PRIVATE

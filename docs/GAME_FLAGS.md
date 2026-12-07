@@ -1,9 +1,13 @@
-# FFMQ (USA 1.0) game flags and flag bits
+# FFMQ (USA Rev 1) game flags and flag bits
 
 A running reference for every flag and flag-like bit found while working on
 the port. Add to it whenever a new one turns up: give the address, what sets
 or reads it, and how it was verified (disassembly only, or seen at runtime).
 CPU addresses are LoROM; file offset = `bank * 0x8000 + (addr - 0x8000)`.
+ROM addresses are for USA Rev 1, which the port uses since 2026-12-07.
+Where the first printing (1.0) differs, its address follows in brackets;
+WRAM and SRAM addresses are the same in both. To translate any other 1.0
+address, see docs/REV1.md.
 
 ## 1. Story / event flags (the flag array)
 
@@ -33,17 +37,17 @@ already past the operand). Verified at runtime (fixes agent, 2026-12-07).
 
 | Flag | Meaning | Source / verified |
 |---|---|---|
-| `$40`-`$46` | Pazuzu's Tower: Pazuzu is shown on 1F-7F (rooms `$53`-`$59`), one flag per floor. All seven start set (a fresh save has `$0EB0` = `$FE`); his warp clears them all and sets one. | Event script `$03:FC94`/`$FCBC`, runtime |
+| `$40`-`$46` | Pazuzu's Tower: Pazuzu is shown on 1F-7F (rooms `$53`-`$59`), one flag per floor. All seven start set (a fresh save has `$0EB0` = `$FE`); his warp clears them all and sets one. | Event script `$03:FC43`/`$FC6B` (1.0: `$03:FC94`/`$FCBC`), runtime |
 | `$47` | Pazuzu's Tower 2F switch: when flipped, his next warp from 2F goes to 3F. | `$03` floor scripts, runtime |
 | `$48` | 4F switch: next warp from 4F goes to 5F. | same |
 | `$49` | 6F switch: meeting him on 6F starts the battle. | same |
 
 How the Pazuzu warp chooses a floor:
-1. Each floor's script (`$03:C5E5-C65A`, pointer table `$03:BBF2`) sets `$1500` to the candidate floors (excluding the current one).
+1. Each floor's script (`$03:C594-C609` (1.0: `$03:C5E5-C65A`), pointer table `$03:BBA1` (1.0: `$03:BBF2`)) sets `$1500` to the candidate floors (excluding the current one).
 2. It sets `$1501-$1503` to the masks used when the switches are flipped.
 3. The warp script then rolls `rand(5)+1` (`05 D2 05` → `$00:B4D0`, which uses `$00:9783`).
 4. It walks the bits of `$1504`, top bit first (top bit = 1F).
-5. It sets the chosen floor's flag at one of `$03:FCE3/FCF4/FD05/FD16/FD27/FD38`.
+5. It sets the chosen floor's flag at one of `$03:FC92/FCA3/FCB4/FCC5/FCD6/FCE7` (1.0: `$03:FCE3/FCF4/FD05/FD16/FD27/FD38`).
 
 The "Pazuzu on 6F" fix (`ffmq.fixes/pazuzu_floor6`) rewrites that flag to `$45`.
 
@@ -63,12 +67,12 @@ The "Pazuzu on 6F" fix (`ffmq.fixes/pazuzu_floor6`) rewrites that flag to `$45`.
 
 | Address | Meaning | Source |
 |---|---|---|
-| `$0E9B` | Customize > MESSAGE SPEED. A battle message lasts `($0E9B & 7) * 60 + 15` frames; any new button press ends it early. Read only by `$03:AF37` and the menu (`$00:C280`, `$00:C2ED`, `$03:9DBF`). | text agent, runtime (value 0 gave 15 frames) |
-| `$015F` | Battle message countdown; the script parks at `$03:AF48` each frame while it runs. | runtime |
+| `$0E9B` | Customize > MESSAGE SPEED. A battle message lasts `($0E9B & 7) * 60 + 15` frames; any new button press ends it early. Read only by `$03:AEE6` (1.0: `$03:AF37`) and the menu (`$00:C260` (1.0: `$00:C280`), `$00:C2CD` (1.0: `$00:C2ED`), `$03:9DBF`). | text agent, runtime (value 0 gave 15 frames) |
+| `$015F` | Battle message countdown; the script parks at `$03:AEF7` (1.0: `$03:AF48`) each frame while it runs. | runtime |
 | `$0E91` | Current room id (0 = world map). | sweeps |
 | `$0E84` | Gold. | runtime |
 | `$70:1FFE` (SRAM) | RNG seed, advanced by `$00:9783`, written back to save.srm every run. | `$00:9783` |
-| `$DA` bit `$10`, `$DD` bit `$20` | Skip the dialogue A-press wait (`$00:E0FD-E11C`). | disassembly |
+| `$DA` bit `$10`, `$DD` bit `$20` | Skip the dialogue A-press wait (`$00:E0F8-E117` (1.0: `$00:E0FD-E11C`)). | disassembly |
 | `$D0` bit `$20` | The A-press wait accepts held A (`$0007`) instead of a new press. | disassembly |
 | `$DD` bit `$40` | Set by script `05 EB` (window VRAM upload queued). | disassembly |
 
@@ -117,11 +121,11 @@ An earlier version of this table called `$02` "Boss", `$03` "Dark King" and
 Bit 0 → 7: Silence `$01`, Blind `$02`, Poison `$04`, Confusion `$08`,
 Sleep `$10`, Paralysis `$20`, Stone `$40`, Doom `$80`.
 
-- `$02:9CB6` applies an attack's status mask (`$DC`, attack byte 1) and checks the target's resistance with `$9DF6`.
-- The status is then set with `$9DE4` (`TSB $21`).
-- After a battle, `$00:D11A` (`TRB #$F8`) keeps Silence, Blind and Poison.
-- In battle, `$02:8486` refuses a spell from a silenced caster; in the field, the magic menu at `$00:C0D3` does.
-- In USA 1.0, Silence never lands: its `JSR $9DE4` at `$02:9CD4` runs with A = 0. The `ffmq.fixes/silence` option corrects that.
+- `$02:9CCA` (1.0: `$02:9CB6`) applies an attack's status mask (`$DC`, attack byte 1) and checks the target's resistance with `$9E0A` (1.0: `$9DF6`).
+- The status is then set with `$9DF8` (1.0: `$9DE4`) (`TSB $21`).
+- After a battle, `$00:D0FA` (1.0: `$00:D11A`) (`TRB #$F8`) keeps Silence, Blind and Poison.
+- In battle, `$02:8486` refuses a spell from a silenced caster; in the field, the magic menu at `$00:C0B3` (1.0: `$00:C0D3`) does.
+- In both USA printings Silence never lands: its `JSR $9DF8` (1.0: `JSR $9DE4`) at `$02:9CE8` (1.0: `$02:9CD4`) runs with A = 0. The `ffmq.fixes/silence` option corrects that.
 
 ## 4. Battler and monster flag bits
 
@@ -135,7 +139,7 @@ The monster stat record (`$02:C275`, 83 x 14) is copied into the battler by
 | Record byte | Battler | Meaning |
 |---|---|---|
 | 0-1 | +`$14`, +`$16` | HP (current, max) |
-| 12 | +`$56` | **Weaknesses** (element high byte). `$02:9B25` ANDs it with the attack's element (`$DB`) and doubles the damage on a match. |
+| 12 | +`$56` | **Weaknesses** (element high byte). `$02:9B39` (1.0: `$02:9B25`) ANDs it with the attack's element (`$DB`) and doubles the damage on a match. |
 | 13 | +`$2E` | Flag bits, meaning not fully known (below). |
 | (none) | +`$2F` | `$80` if the monster id is ≥ `$42` (bosses), else 0. |
 
@@ -156,7 +160,7 @@ The monster stat record (`$02:C275`, 83 x 14) is copied into the battler by
 | `$40` | Mad Toad, Chimera, Gidrah |
 | `$80` | Stoney Roost, Cerberus, Stheno |
 
-- Bit `$04` makes Heal ($02:92D3), Cure with no healing ($02:9380) and Life ($02:923D) "ineffective" on the target. It is also tested at `$91C4`, `$948B`, `$9FF8`, `$A007`, `$A02A`, `$A153` and `$A80F`.
+- Bit `$04` makes Heal ($02:92D3), Cure with no healing ($02:9380) and Life ($02:923D) "ineffective" on the target. It is also tested at `$91C4`, `$948B`, `$A00C`, `$A01B`, `$A03E`, `$A167` and `$A823` (1.0: `$9FF8`, `$A007`, `$A02A`, `$A153`, `$A80F`).
 - So bit `$04` acts like an immunity bit, not an undead bit, despite what MysticForge's Life fix assumes.
 
 **Life (`$02:9209`) on a monster** goes "ineffective" when:
@@ -173,7 +177,7 @@ Otherwise it kills. TCRF reports that the JP/EU releases kill the undead instead
 | 0 | Element |
 | 1 | Status mask |
 | 2 | Power |
-| 3 | Low 6 bits = effect handler, dispatched at `$02:85ED` through `$02:A1D7` |
+| 3 | Low 6 bits = effect handler, dispatched at `$02:85ED` through `$02:A1EB` (1.0: `$02:A1D7`) |
 | 5 | Targeting |
 
 Effect handlers (byte 3): `$0B` Exit, `$0C` Life (`$9209`), `$0D` Heal (`$9291`), `$0E` Cure (`$933C`).
@@ -184,4 +188,4 @@ Targeting bits (byte 5):
 - `$10`/`$20` used by the field menu;
 - `$80` cursor opens on the enemy side.
 
-The battle cursor reads the copy at `$04E0` (`$00:D727`).
+The battle cursor reads the copy at `$04E0` (`$00:D722` (1.0: `$00:D727`)).

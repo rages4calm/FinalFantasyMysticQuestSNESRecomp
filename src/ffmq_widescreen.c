@@ -561,7 +561,7 @@ void FfmqWideDrawPpuFrame(void)
  * at X $80 / Y $E0 with its high-table X bit set.
  *
  * The game rebuilds that buffer before its NMI copies it, so the margin tiles
- * are written by a mod_hook at $01:A0D4, the PLD right after the object loop
+ * are written by a mod_hook at $01:A0D5 (1.0: $A0D4), the PLD right after the object loop
  * (recomp/bank01.cfg, pinned with expect_bytes): the tiles that culled
  * parked but lie in the current margins are written the way the routine
  * writes visible ones. Only tiles still holding the parked pattern are
@@ -573,7 +573,7 @@ static void SyncFieldObjectHook(void)
     static int armed = -1;
     const int want = g_config.widescreen != 0;
     if (want == armed) return;
-    static const uint32_t kHooks[3] = {0x01A0D4, 0x01E6A9, 0x01E648};
+    static const uint32_t kHooks[3] = {0x01A0D5, 0x01E6AA, 0x01E649};   /* Rev 1 (1.0: A0D4, E6A9, E648) */
     for (int i = 0; i < 3; i++)
         if (!snes_mod_hook_arm(kHooks[i], want != 0))
             fprintf(stderr, "[ffmq_ws] no mod_hook at $%06X; its sprites stay 4:3\n",

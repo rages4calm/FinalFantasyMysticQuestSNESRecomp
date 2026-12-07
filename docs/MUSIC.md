@@ -30,7 +30,9 @@ stays unpatched.
 
 ## 2. Import it
 
-In the game folder:
+In the game folder (in an unpacked release zip, the copy at the top level,
+beside the setup program, works too: it imports into the game the setup built
+in `build\`, so build it first):
 
 1. Drop the pack's `.rar`, `.zip` or `.7z` (or its extracted folder, or the
    `.pcm` files) onto **`Import Music Pack.cmd`**. There's no need to

@@ -110,7 +110,7 @@ static void FfmqDebugPc(CpuState *cpu, uint32_t pc24)
             g_ppu ? (int)g_ppu->vramIncrementOnHigh : -1, g_ppu ? g_ppu->vramPointer : 0u);
 }
 
-/* FFMQ_DEBUG_VREAD=1: at the VRAM->WRAM read DMA set-up ($01:D5BD), print
+/* FFMQ_DEBUG_VREAD=1: at the VRAM->WRAM read DMA set-up ($01:D5BE; 1.0 $D5BD), print
  * its parameters ($192B VRAM address, $192D bank, $192E WRAM address, $1930
  * size) and the VRAM words at the source. */
 static void FfmqDebugVread(CpuState *cpu, uint32_t pc24)
@@ -149,7 +149,7 @@ static void GameInitialize(void)
      * interpreter, no model mismatches. SNESRECOMP_IDLE_FF=0 turns it off. */
     interp_bridge_set_idle_ff(true);
     if (getenv("FFMQ_DEBUG_VREAD"))
-        interp_bridge_add_pre_opcode_hook(0x01D5BD, FfmqDebugVread);
+        interp_bridge_add_pre_opcode_hook(0x01D5BE, FfmqDebugVread);   /* Rev 1 (1.0: $01:D5BD) */
     /* (a comma list hooks each) */
     for (const char *e = getenv("FFMQ_DEBUG_PC"); e && *e; ) {
         interp_bridge_add_pre_opcode_hook((uint32_t)strtoul(e, NULL, 16), FfmqDebugPc);

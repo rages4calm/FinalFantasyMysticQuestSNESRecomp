@@ -10,7 +10,7 @@ save_compatibility = "shared"
 
 [[target]]
 game_id = "finalfantasymysticquest-usa"
-rom_sha256 = "6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255"
+rom_sha256 = "f71817f55febd32fd1dce617a326a77b6b062dd0d4058ecd289f64af1b7a1d05"
 
 [[feature]]
 id = "tracks"
