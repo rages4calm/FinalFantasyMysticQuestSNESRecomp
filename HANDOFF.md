@@ -1377,3 +1377,29 @@ ref 36/101, talk 2/244 (r60/r61), the two known r06 BRKs, 5 gap entries.
 Widescreen-on sweeps (native vs lle): rooms 16:9 RA0 and 32:9 RA1 widen 100
 of 101, bosses 21:9 RA1 all arrive; every WRAM difference is in the OAM
 buffer; no BRKs. Power-on RA0/RA1 and Continue from play/ pass.
+
+## 2026-12-07 night: widescreen frame checksums in the gate
+
+The gate now lives at `../.local/tools/gate.sh` (it was only in a session
+scratchpad before; `GATE_EXE`, `GATE_GAPS` override the exe and the gap
+report folder). Its new step runs `../.local/tools/ws/wsframes.py check` and
+prints one line: how many of 52 widescreen runs differ from the baseline
+`../.local/tools/ws/wsframes-baseline.json`.
+
+The runs: nine field rooms ($0E $21 $14 $1E $62 $26 $34 $49 $50) walked
+both ways, the world map, and Behemoth, Pazuzu and Dark King fights, each at
+16:9 and 32:9 with run-ahead 0 and 1; 57,012 frames. Each frame's CRC32 comes
+from the host's `SNESRECOMP_PRESENT_LOG` (one present per simulated frame
+headless; two runs give identical logs), so no pictures are written and the
+whole step takes about 40 s. Differing runs keep their job folder under
+`../.local/sweep/wsframes`, with details in `wsframes.log`;
+`wsframes.py shots <exe> <run> <frame>` writes the picture of one frame (run
+it with the old exe too to compare). After a change that is meant to alter
+the picture, look first, then `wsframes.py record <exe>`.
+
+Baseline: play/ build 4f9d5ff3 (19a0dfc). Checked against the previous build
+(1060d715): 32 of 52 runs differ, all explained (battles now widened: the
+three bosses, plus the random battles the walks in $1E/$26/$49 run into; the
+status-band margins in $50 and $62). The world-map run is identical: its one
+margin marker sits under the cloud cover, as natively.
+
