@@ -980,3 +980,9 @@ sweep 377.48M interpreted / 59.4% native at run-ahead 0, 1 and 2 (it was
 0.9% at 1). Full gate on build-lto, run-ahead off and on: rooms 0/101,
 bosses 0/17, talk 2/244 (known), and every real frame's low WRAM matches
 run-ahead 0 on two rooms and two boss fights.
+
+Pin moved to 682ae9d1: fork main 58ebe395 (scripted headless runs under the
+dummy/offscreen video driver skip the SDL clear, scale and present; frame
+dumps and capture still get every frame; `SNESRECOMP_HEADLESS_PRESENT=1`
+restores it). The native-only boss pass went from about 26.5 s to 20.3 s with
+identical end WRAM; bosses 0/17 at run-ahead 0 and 1 (377.48M / 59.4%).
