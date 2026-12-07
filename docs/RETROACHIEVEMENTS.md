@@ -68,6 +68,9 @@ off, close the game and start it again to earn achievements.
 | Bug fixes | Life kills undead | **off** | Changes what the Life spell does |
 | Bug fixes | Silence works | **off** | Enemies can now silence you |
 | Bug fixes | Pazuzu stays on floor 6 | **off** | Changes Pazuzu's Tower |
+| Cheats | Refill HP | **off** | A cheat |
+| Cheats | Refill spell charges | **off** | A cheat |
+| Cheats | Gold | **off** | A cheat |
 | Music replacement | Replacement music (MSU-1 tracks) | on | Only the music changes |
 | (display) | Widescreen | on | Only the picture changes |
 

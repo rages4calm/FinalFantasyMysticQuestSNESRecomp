@@ -1,0 +1,56 @@
+format_version = 1
+id = "ffmq.cheats"
+version = "1.0.0"
+name = "Cheats"
+author = "FFMQ recomp"
+description = "Classic cheats. They change the game's memory while you play; turn them off to play normally. Any cheat turns RetroAchievements off."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "finalfantasymysticquest-usa"
+rom_sha256 = "f71817f55febd32fd1dce617a326a77b6b062dd0d4058ecd289f64af1b7a1d05"
+
+[[feature]]
+id = "hp"
+name = "Refill HP"
+description = "Keeps Benjamin's and his companion's HP full. A single hit that knocks a character out still does; this does not revive."
+group = "Cheats"
+default_enabled = false
+
+[[plugin]]
+feature = "hp"
+id = "ffmq.cheat.hp"
+
+[[feature]]
+id = "charges"
+name = "Refill spell charges"
+description = "Keeps every white, black and wizard spell charge full for Benjamin and his companion."
+group = "Cheats"
+default_enabled = false
+
+[[plugin]]
+feature = "charges"
+id = "ffmq.cheat.charges"
+
+[[feature]]
+id = "gold"
+name = "Gold"
+description = "Never have less than this much gold."
+group = "Cheats"
+default_enabled = false
+
+[[option]]
+feature = "gold"
+id = "amount"
+label = "Minimum gold"
+type = "integer"
+default = 50000
+min = 1
+max = 99999
+step = 1
+
+[[plugin]]
+feature = "gold"
+id = "ffmq.cheat.gold"

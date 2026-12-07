@@ -30,6 +30,9 @@ const FfmqRaRule kFfmqRaRules[] = {
     {"ffmq.fixes",    "life_undead",          1, "Life kills undead is on"},
     {"ffmq.fixes",    "silence",              1, "Silence works is on"},
     {"ffmq.fixes",    "pazuzu_floor6",        1, "Pazuzu stays on floor 6 is on"},
+    {"ffmq.cheats",   "hp",                   1, "A cheat is on"},
+    {"ffmq.cheats",   "charges",              1, "A cheat is on"},
+    {"ffmq.cheats",   "gold",                 1, "A cheat is on"},
     {"ffmq.music",    "tracks",               0, NULL},   /* MSU-1 music only */
     {"ffmq",          "widescreen",           0, NULL},   /* the picture only */
     /* The engine's own developer package (hidden from players unless the

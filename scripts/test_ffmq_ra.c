@@ -132,7 +132,7 @@ int main(int argc, char **argv)
                 allowed++;
             }
         }
-        CHECK(blocking == 6 && allowed == 4);
+        CHECK(blocking == 9 && allowed == 4);
         /* The default table, row by row. */
         FfmqRaFeature f;
 #define BLOCKS(p, ft) (f = (FfmqRaFeature){p, ft}, FfmqRaBlockReason(&f, 1, buf, sizeof buf) != NULL)
@@ -143,6 +143,9 @@ int main(int argc, char **argv)
         CHECK(BLOCKS("ffmq.fixes", "life_undead"));
         CHECK(BLOCKS("ffmq.fixes", "silence"));
         CHECK(BLOCKS("ffmq.fixes", "pazuzu_floor6"));
+        CHECK(BLOCKS("ffmq.cheats", "hp"));
+        CHECK(BLOCKS("ffmq.cheats", "charges"));
+        CHECK(BLOCKS("ffmq.cheats", "gold"));
         CHECK(!BLOCKS("ffmq.music", "tracks"));
         CHECK(!BLOCKS("ffmq", "widescreen"));
         CHECK(!BLOCKS("snesrecomp.diagnostics.coverage", "capture"));
