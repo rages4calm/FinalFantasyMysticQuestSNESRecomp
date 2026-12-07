@@ -3020,6 +3020,15 @@ entry_x = 0
 note = "TAS oracle call gap: site 0x018215, first frame 476, 15847 hits"
 
 [[func]]
+name = "FieldMainLoop"
+addr = "8271"
+bank = 0x01
+emit = true
+entry_m = 0
+entry_x = 0
+note = "Field main loop; never returns. Entered by JMP from the Start IRQ handler and by JML $018271 at $00:8113 (the game-over path from $00:D0A0). Declared so the analyzer sees that tail as no-return instead of an unknown exit (it blocked the $00:9D75 cycle)."
+
+[[func]]
 name = "tas_0182CF"
 addr = "82CF"
 bank = 0x01

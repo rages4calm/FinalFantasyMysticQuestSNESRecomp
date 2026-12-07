@@ -791,3 +791,91 @@ The larger interpreted costs in battle are elsewhere:
 - $02:A633, 58M;
 - $01:82F1, 74M;
 - the $0C:8000 frame wait (tier-down, 179M).
+
+## 2026-12-06 night: low-RAM `ram_routine`, and the $00:9D75 recursive cycle compiles
+
+Nothing here is committed yet. The toolkit work is uncommitted on snesrecomp
+branch `ffmq/low-ram-routines` (worktree `Projects/snesrecomp-ffmq`, based on
+65135abd). The port's cfg changes are uncommitted here too.
+
+**Low-RAM `ram_routine`.** `ram_routine` now accepts a WRAM routine keyed at
+the low-RAM mirror ($00-$3F/$80-$BF:0000-$1FFF), not only $7E/$7F. The guard
+reads the bytes through the mirror. bank00.cfg declares the three stub chains
+at $00:011F (M1X0), $00:012F (M0X0) and $00:014F (M0X0). A probe fix came with
+it: the analyzer no longer enqueues a callee that `target_is_code` rejects (a
+RAM target is a root only through its own declaration). That is why the count
+went from 1524 to 1522 AOT: two RAM entries at undeclared widths dropped out,
+as the ram_routine design says they should.
+
+**The recursive cycle.** The field/menu engine around $00:9D75 / $9BC4 /
+$9998 / $BDB9 stayed interpreted because the analyzer could not prove any of
+its exits. Three toolkit changes and some hand-owned cfg made it provable:
+- **RTS through a pushed continuation is a goto.** `PEA <cont-1>` (or a PHA of
+  a cfg `rtsstack` value set) followed by an RTS in the same function is a
+  local jump to the popped value + 1, not a return. The decoder runs a
+  value-set analysis over abstract stack slots (Balakrishnan & Reps, CC 2004).
+  It routes each stack state only to the target its own top word names,
+  re-decodes, and repeats until settled (at most 16 rounds; if it never
+  settles it gives up and leaves the RTS a return). The C pops the word, adds
+  1 and switches on the proven targets; any other value goes to the
+  interpreter. Rust and Python decoders mirror each other. 14 such gotos
+  compile: bank00 x10, bank02 x1, bank0b x3.
+- **Saved-stack restores.** `TSC; STA slot ... LDA slot; TCS` now restores
+  the saved height when the TSC has one height. If PLB/MVN/MVP sit in between,
+  a DB dataflow must prove DB still equals its value at the save; otherwise
+  the restore is refused.
+- **`longjmp_slot <abs16>`** (new cfg directive). A TCS whose only feed is
+  `LDA slot` jumps back to an enclosing frame's saved stack, so its returns
+  belong to that frame. FFMQ declares `longjmp_slot 0105`.
+- **Region pacing.** An RTS goto costs a plain RTS's 2-byte stack pull, so it
+  stays compiled under `region_paced` (it used to go to LLE as an unmodeled
+  dispatch).
+- **Hand-owned cfg** (all commented in the files): the `rtsstack` sets at
+  $BE6C/$BE68/$BE45/$BE41, ptrtail tables at $DC83/$DEC9/$AC13/$BE6D, ptrcall
+  tables at $E016/$E72C and $8B82/$8B85/$8B9D, bank01 jump-table bounds that
+  stop the analyzer reading data as code ($01:FCA2, $01:AA0A),
+  `FieldMainLoop` ($01:8271, no return) in symbols.toml, and exit widths for
+  $00:985D, $00:CA83, $00:0030 and $0B:0918/$091E (MVN copies in WRAM).
+
+**Result:** 1122 roots, 1571 variants, 1522 AOT / 49 LLE.
+
+**Tests:**
+- Rust: 7 new decoder tests (PEA goto, unknown word stays a return,
+  rtsstack, per-target routing, saved-stack restore with and without a DB
+  change, longjmp slot).
+- Python: `tests/v2/test_rts_continuation_goto.py` (10 tests, including
+  region pacing and a two-PEA synthetic call), plus updated exit-mode tests.
+- Full Python suite: 1217 passed. The 4 failures also fail on untouched HEAD
+  (snapshot_guard layout/transaction, rom_identity emitters_agree,
+  mod_operand); they are toolchain/linker issues.
+
+**Gate (g4, build-next vs build-lle):**
+- Rooms: 0 of 101 points with issues.
+- Bosses: 0 of 17.
+- Talk: 2 of 244, the same two exit-tile staging points as before.
+- bsnes check: the same rooms as the previous gate, room for room: 74
+  pixel-identical, 19 under 2k px (idle-animation phase), 8 battles with a
+  different RNG formation.
+- Power-on boot test passes (maps 00 15 00 15 15).
+
+**Why bosses barely moved.** Interpreted instructions per boss fight fell
+1.3% against the low-RAM build (Hydra 35.57M to 35.14M, Pazuzu 37.54M to
+37.21M; native share of S-CPU cycles rose about a point, e.g. Hydra 34.7% to
+35.6%). The cycle code is compiled now, but the gap report files most of it
+as tier-down: compiled code that still ran interpreted. About 70% of all
+interpreted executions in the boss sweep are four NMI wait loops:
+- $00:96A0: `TRB $D8 / LDA #$20 / AND $D8 / BEQ`, 245M;
+- $0C:8000: the same on bit $40, 179M;
+- $01:8271 / $01:82D8: the field/battle loop's `LDA $19F7 / BNE` handshake,
+  264M together.
+
+These are not a compiler problem. The snesrecomp session found the same
+pattern in its scratch copy of this port: while NMI is off and RDNMI is still
+set, the exact beam driver runs one instruction per slice, so compiled code
+yields after every instruction. Its fix is the late-NMI event stop (fork
+3a150622, opt-in). With it plus `aot_resume` (already on here), it measured
+native S-CPU share going from 33.8% to 68.3%, with WRAM identical every
+frame. To try it: rebase `ffmq/low-ram-routines` onto fork main (71f2a4b9 or
+later), then set `SNESRECOMP_LATE_NMI_EVENT=1` or call
+`snes_beam_frame_driver_set_late_nmi_event(true)` in setup, and re-run the
+full gate.
