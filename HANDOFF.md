@@ -971,3 +971,12 @@ changes). No generator change. Existing build folders keep their cached
 `SNESRECOMP_LTO`: build-next and build-lle stay OFF, build-lto stays ON.
 Quick gate on build-lto: boot passes, bosses 0/17 at run-ahead 0 (377.48M)
 and 1 (973.86M).
+
+Pin moved to 9518a182: fork main 8bb413ec (run-ahead keeps the bridge's
+compiled-resume records with its snapshot and restores them after the load,
+and restores the execution-share counters) and 74359fd0 (the raster journal is
+streamed into snapshots). Run-ahead no longer costs the compiled share: boss
+sweep 377.48M interpreted / 59.4% native at run-ahead 0, 1 and 2 (it was
+0.9% at 1). Full gate on build-lto, run-ahead off and on: rooms 0/101,
+bosses 0/17, talk 2/244 (known), and every real frame's low WRAM matches
+run-ahead 0 on two rooms and two boss fights.
