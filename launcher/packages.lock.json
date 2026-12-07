@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0-windows7.0": {
+      "Companion.Launcher.Core": {
+        "type": "Direct",
+        "requested": "[0.4.0, 0.4.0]",
+        "resolved": "0.4.0",
+        "contentHash": "3/j/MVlRf2a/mFdQmwGVnoycWWP80yNBgvFXSlA5FAFibrpXB451NRVi+Xf2gX0+4eDt33+i6GtCgxEETr3ozw=="
+      },
+      "Companion.Launcher.Input": {
+        "type": "Direct",
+        "requested": "[0.4.0, 0.4.0]",
+        "resolved": "0.4.0",
+        "contentHash": "XkWLApLQUjoMhVy0J3keY6X3m9Y0sBk4MZ3xvbwcBdG4HY/HBosKLI1BZPh89DVSOlWYoaKA7zTYfxsBG354qg==",
+        "dependencies": {
+          "Companion.Launcher.Core": "0.4.0"
+        }
+      },
+      "Companion.Launcher.RetroAchievements": {
+        "type": "Direct",
+        "requested": "[0.4.0, 0.4.0]",
+        "resolved": "0.4.0",
+        "contentHash": "MEic32z63PLbZPKk9CMJA/1pIzlQqndr4GWoLslp88BxgBvOrJbZAN6+bBGtaSpmnGEXLN/xGH8CugR3UvbrDw==",
+        "dependencies": {
+          "Companion.Launcher.Core": "0.4.0"
+        }
+      },
+      "Companion.Launcher.Windows": {
+        "type": "Direct",
+        "requested": "[0.4.0, 0.4.0]",
+        "resolved": "0.4.0",
+        "contentHash": "tsg+nIj6EHe/mv6dSXOz1Ru833aKcpS7Sdmufqw2jddhHYuQ00TR8Bq76LRPkuAq1t9cJUzA7XGG7eYcjEztEw==",
+        "dependencies": {
+          "Companion.Launcher.Core": "0.4.0",
+          "Companion.Launcher.Input": "0.4.0",
+          "Companion.Launcher.RetroAchievements": "0.4.0",
+          "Companion.Launcher.Updates": "0.4.0"
+        }
+      },
+      "Companion.Launcher.Updates": {
+        "type": "Transitive",
+        "resolved": "0.4.0",
+        "contentHash": "NTUSXotgznWrkL/A0OEULeOnUmxou7sMjpyX5+4vI95tbhPzi/HSpA2CIqzYSrjy0uJ6OEaBEpvIo2KGgaPtKg=="
+      }
+    }
+  }
+}

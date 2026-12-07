@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>final-fantasy-mystic-quest.Companion</AssemblyName>
+    <RootNamespace>FinalFantasyMysticQuest.Companion</RootNamespace>
+    <ApplicationIcon>../assets/icons/ffmq-launcher.ico</ApplicationIcon>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <Compile Remove=".packages/**" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.4.0]" />
+  </ItemGroup>
+</Project>

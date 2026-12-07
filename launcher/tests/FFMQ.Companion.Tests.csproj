@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.4.0]" />
+    <Compile Include="../AchievementRules.cs" Link="AchievementRules.cs" />
+    <Compile Include="../GameAdapter.cs" Link="GameAdapter.cs" />
+    <Compile Include="../GameProcess.cs" Link="GameProcess.cs" />
+    <Compile Include="../ModCatalog.cs" Link="ModCatalog.cs" />
+    <Compile Include="../MusicPack.cs" Link="MusicPack.cs" />
+    <Compile Include="../NativeConfig.cs" Link="NativeConfig.cs" />
+    <Compile Include="../RomCheck.cs" Link="RomCheck.cs" />
+  </ItemGroup>
+</Project>

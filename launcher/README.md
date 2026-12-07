@@ -1,0 +1,60 @@
+# Final Fantasy Mystic Quest launcher
+
+A Windows launcher for this port, built on the Companion Launcher SDK 0.4.0. The window, the Controller page and the
+RetroAchievements page come from the SDK packages; this folder only says what this game has and where its files are.
+
+## Build
+
+You need the .NET 8 SDK, and the Companion Launcher checkout beside the FFMQ folder
+(`Desktop\Projects\CompanionLauncher`) with its 0.4.0 packages built into `packages\`.
+
+```powershell
+.\launcher\build.ps1          # build
+.\launcher\build.ps1 -Test    # build and run the tests
+# another Companion Launcher checkout: -CompanionRoot C:\path\to\CompanionLauncher
+```
+
+`packages.lock.json` pins each package and its hash, and restore refuses anything else. Restored packages go into
+`launcher\.packages\`, not the machine-wide NuGet cache. If the SDK's 0.4.0 packages are rebuilt, delete both
+`packages.lock.json` files and `.packages\`, then build again.
+
+The tests open no window, play no sound, touch no controller and contact nothing online. Two optional extras:
+`FFMQ_TEST_ROMS=<folder with your ROMs>` checks your real Rev 1 and v1.0 ROMs (read only), and
+`FFMQ_TEST_GAME_COPY=<a copy of a game folder>` reads that copy and changes it (never point it at the real install).
+
+## Run
+
+```powershell
+.\launcher\bin\Release\net8.0-windows\final-fantasy-mystic-quest.Companion.exe
+.\launcher\bin\Release\net8.0-windows\final-fantasy-mystic-quest.Companion.exe --game C:\path\to\game
+.\launcher\bin\Release\net8.0-windows\final-fantasy-mystic-quest.Companion.exe --game C:\path\to\game --check
+```
+
+The game folder is the one holding `FinalFantasyMysticQuestSNESRecomp.exe`. Without `--game` the launcher uses the folder
+you last chose, or the folder it sits in (or one above it). `--check` opens no window: it prints what the launcher
+found and exits 0 if Play would work.
+
+## Pages
+
+- **Play** starts the game with `--no-launcher --rom <your ROM>`, or the game's own setup screen with `--launcher`.
+- **Game**: the game folder, your ROM and what Play does. The ROM must be Final Fantasy - Mystic Quest (USA) (Rev 1).
+  The first 1992 printing (v1.0) is named and refused. The ROM is only read, never copied.
+- **Display** and **Audio**: the game's own `config.ini` keys, plus `widescreen.txt` for the widescreen shape. Only
+  changed keys are written; comments, unknown keys, `[KeyMap]` and `[GamepadMap]` stay as they were. If the game has
+  never run there is no `config.ini` yet: start it once first.
+- **Mods** and **Cheats**: every package in `mods\preloaded\packages`, read from its `manifest.toml` when the launcher
+  opens. Each feature is an on/off switch and each of its options sits under it. Packages whose id ends in `.cheats`
+  go on Cheats. Choices are saved in `mods\preloaded\state.toml`, the way the game saves them. A new package needs no
+  launcher change; reopen the launcher to see it.
+- **RetroAchievements**: sign in (only the token is kept, in `retroachievements.token` beside the game) and the
+  on/off switch (`[General] RetroAchievements`). Mods and cheats that turn RetroAchievements off say so on their
+  switch. The list of which ones do is `AchievementRules.cs`, a copy of `kFfmqRaRules` in `src\ffmq_ra.c`; change
+  both together (a test compares them).
+- **Controller**: the SDK's controller page. It starts from the game's `[GamepadMap] Controls` and writes back only
+  that line, `GamepadDeadzone` and `[Controller] DeadzoneP1`.
+- **Saves**: backs up the game's `saves` folder before each session.
+- **Tools**: import a music pack or put the original music back (runs the game's own `import_music.ps1`), and open
+  `music\README.txt`.
+
+The launcher does not change the game's files while the game is running. Its own settings and the controller and
+save backups live in the shared Companion folder (`COMPANION_DATA_ROOT` moves it).
