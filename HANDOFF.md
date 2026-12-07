@@ -932,3 +932,10 @@ cache the interpreter results in `.local/sweep/lle-cache`. The cache is keyed
 on the lle exe's hash plus the save, script, config and frame count, and
 `SWEEP_LLE_CACHE=0` turns it off. The whole gate took 15 minutes; the paced
 gates took 1-2 hours.
+
+Later the same night the pin moved to 52db331f, which adds fork main's
+run-ahead fix (72a04619: beam-driver snapshots keep the last instruction and
+the DMA clocks, so a rollback no longer moves the next NMI). Run-ahead is
+still off by default. Rebuilt LTO gate: boot passes, bosses 0/17 (377.48M),
+rooms 0/101, talk 2/244 (known). The lle cache now keeps one folder per
+interpreter build and deletes the others.
