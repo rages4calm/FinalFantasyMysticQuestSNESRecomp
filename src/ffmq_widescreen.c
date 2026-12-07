@@ -156,25 +156,45 @@ void FfmqWidePrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *fra
 
 static inline uint8_t Ram(uint32_t a) { return g_ram[a]; }
 
+/* What the resolver reads: live WRAM, or (s_frozen) the copy taken on the
+ * last proven frame. Leaving a room the game loads the next room's data while
+ * the old picture is still being wiped out; the copy still matches it. */
+static int s_frozen, s_snap_valid;
+static uint8_t s_snap_lo[0x200];    /* $1900-$1AFF: size, layer bases, flags */
+static uint8_t s_snap_hi[0x8000];   /* $7F:8000-$7F:FFFF: map, tiles, palettes */
+
+static inline uint8_t Src(uint32_t a)
+{
+    if (!s_frozen) return g_ram[a];
+    return a >= 0x18000 ? s_snap_hi[a - 0x18000] : s_snap_lo[(a - 0x1900) & 0x1FF];
+}
+
+static void Snapshot(void)
+{
+    memcpy(s_snap_lo, g_ram + 0x1900, sizeof s_snap_lo);
+    memcpy(s_snap_hi, g_ram + 0x18000, sizeof s_snap_hi);
+    s_snap_valid = 1;
+}
+
 /* One 8x8 BG entry of layer 0 (BG1) or 1 (BG2) at room pixel (px, py), any
  * non-negative value: the room wraps as the builder wraps it. */
 static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
 {
-    const unsigned w = Ram(0x1924), h = Ram(0x1925);
+    const unsigned w = Src(0x1924), h = Src(0x1925);
     unsigned mx = px >> 4, my = py >> 4;
-    if (layer) { mx += Ram(0x1A56); my += Ram(0x1A57); }
+    if (layer) { mx += Src(0x1A56); my += Src(0x1A57); }
     mx %= w; my %= h;
-    const unsigned base = layer ? (Ram(0x1A4A) | Ram(0x1A4B) << 8) : 0;
-    const unsigned flag = layer ? 0 : (Ram(0x19B4) << 4) & 0x80;
-    unsigned b = Ram(0x18000 + ((my * w + mx + base) & 0x7FFF));
+    const unsigned base = layer ? (Src(0x1A4A) | Src(0x1A4B) << 8) : 0;
+    const unsigned flag = layer ? 0 : (Src(0x19B4) << 4) & 0x80;
+    unsigned b = Src(0x18000 + ((my * w + mx + base) & 0x7FFF));
     if ((b ^ flag) & 0x80) b = 0x80;
     const unsigned id = b & 0x7F;
     const unsigned corner = ((py >> 3) & 1) * 2 + ((px >> 3) & 1);
-    const unsigned tile = Ram(0x1CEF4 + 4 * id + corner);
-    const unsigned prop = Ram(0x1D0F4 + id);
-    const unsigned pal = prop & 0x80 ? (prop & 0x70) >> 2 : (Ram(0x1F274 + tile) << 2) & 0xFF;
+    const unsigned tile = Src(0x1CEF4 + 4 * id + corner);
+    const unsigned prop = Src(0x1D0F4 + id);
+    const unsigned pal = prop & 0x80 ? (prop & 0x70) >> 2 : (Src(0x1F274 + tile) << 2) & 0xFF;
     const unsigned high = ((prop >> corner) & 1 ? 0x40 : 0) |
-                          (layer ? Ram(0x1A53) : Ram(0x1A52)) | pal;
+                          (layer ? Src(0x1A53) : Src(0x1A52)) | pal;
     return (uint16_t)(tile | high << 8);
 }
 
@@ -237,6 +257,17 @@ static Proof Prove(int layer, int cam_x, int cam_y)
 /* ---- the frame ----------------------------------------------------------- */
 
 static int s_streak;          /* consecutive proven frames */
+/* The cameras the last proven frame used (BG1, and BG2 if it was proven). */
+static int s_last_cam_x, s_last_cam_y, s_last_cam1_x, s_last_cam1_y, s_last_second;
+static int s_last_scroll[2][2];   /* and the scroll registers it was drawn with */
+
+/* How far a layer's scroll moved since the last proven frame (10-bit regs). */
+static int ScrollDelta(int layer, int axis)
+{
+    const int now = axis ? g_ppu->vScroll[layer] : g_ppu->hScroll[layer];
+    const int d = (now - s_last_scroll[layer][axis]) & 0x3FF;
+    return d >= 0x200 ? d - 0x400 : d;
+}
 /* Margins of the last widened picture, for the field objects (below). */
 static int s_obj_left, s_obj_right;
 static void SyncFieldObjectHook(void);
@@ -246,13 +277,15 @@ static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; 
 
 static void FieldPolicy(void)
 {
-    const int w = Ram(0x1924), h = Ram(0x1925);
+    int w = Ram(0x1924), h = Ram(0x1925);
     const unsigned shown = g_ppu->screenEnabled[0] | g_ppu->screenEnabled[1];
-    int field = (g_ppu->bgmode & 7) == 1 && !(g_ppu->inidisp & 0x80) &&
+    const int picture = (g_ppu->bgmode & 7) == 1 && !(g_ppu->inidisp & 0x80) &&
         g_ppu->bgXsc[0] == 0x41 && (g_ppu->bgXsc[1] == 0x49 || g_ppu->bgXsc[1] == 0x4B) &&
-        w >= 32 && w <= 64 && h >= 32 && h <= 64 && (shown & 1);
-    int cam_x = 0, cam_y = 0, second = 0, ox = 0, oy = 0;
+        (shown & 1);
+    int field = picture && w >= 32 && w <= 64 && h >= 32 && h <= 64;
+    int cam_x = 0, cam_y = 0, second = 0, ox = 0, oy = 0, cam1_x = 0, cam1_y = 0;
     Proof p0 = {16, 0}, p1 = {0, 1};
+    s_frozen = 0;
     if (field) {
         s_bias.bias_x = 2 * 16 * w;
         s_bias.bias_y = 2 * 16 * h;
@@ -270,28 +303,67 @@ static void FieldPolicy(void)
         cam_x += ox; cam_y += oy;
         second = Ram(0x1A4C) == 1 && (shown & 2);
         if (second) {
-            int x1, y1;
-            Camera(1, &x1, &y1);
-            p1 = Prove(1, x1 + ox, y1 + oy);
+            Camera(1, &cam1_x, &cam1_y);
+            cam1_x += ox; cam1_y += oy;
+            p1 = Prove(1, cam1_x, cam1_y);
             /* A second layer that cannot be proven stays inside 256. */
             if (p1.misses > 1) second = 0;
         }
         /* A uniform screen proves nothing; it may only continue a run. */
         field = p0.misses <= 1 && (p0.distinct || s_streak);
     }
+    /* Leaving a room (stairs, doors, out to the world map) the game moves
+     * the hero and loads the next room's data on the same frame, then wipes
+     * the old picture out over a dozen frames. A run proven up to the last
+     * frame goes on from the copy of that frame's room data and its cameras,
+     * as long as the picture still proves them. */
+    if (!field && picture && s_streak >= 2 && s_snap_valid) {
+        s_frozen = 1;
+        w = Src(0x1924); h = Src(0x1925);
+        s_bias.bias_x = 2 * 16 * w;
+        s_bias.bias_y = 2 * 16 * h;
+        /* The picture can still scroll that frame (the step finishing). */
+        const int fx = s_last_cam_x + ScrollDelta(0, 0), fy = s_last_cam_y + ScrollDelta(0, 1);
+        p0 = Prove(0, fx, fy);
+        field = p0.misses <= 1;
+        if (s_log > 1)
+            fprintf(stderr, "[ffmq_ws] f=%d frozen last=%d,%d misses=%d w=%d h=%d scroll=%d,%d live w=%d h=%d\n",
+                    snes_frame_counter, s_last_cam_x, s_last_cam_y, p0.misses, w, h,
+                    g_ppu->hScroll[0], g_ppu->vScroll[0], Ram(0x1924), Ram(0x1925));
+        if (field) {
+            cam_x = fx; cam_y = fy;
+            second = s_last_second;
+            if (second) {
+                cam1_x = s_last_cam1_x + ScrollDelta(1, 0);
+                cam1_y = s_last_cam1_y + ScrollDelta(1, 1);
+                p1 = Prove(1, cam1_x, cam1_y);
+                if (p1.misses > 1) second = 0;
+            }
+        } else {
+            s_frozen = 0;
+            w = Ram(0x1924); h = Ram(0x1925);
+        }
+    }
     /* BG2 at $4B (64x64, on the subscreen too) is a resident backdrop. */
     const int backdrop = !second && g_ppu->bgXsc[1] == 0x4B;
     s_streak = field ? s_streak + 1 : 0;
     const int active = s_streak >= 2;
+    if (field) {
+        s_last_cam_x = cam_x; s_last_cam_y = cam_y;
+        s_last_cam1_x = cam1_x; s_last_cam1_y = cam1_y; s_last_second = second;
+        for (int l = 0; l < 2; l++) {
+            s_last_scroll[l][0] = g_ppu->hScroll[l];
+            s_last_scroll[l][1] = g_ppu->vScroll[l];
+        }
+        if (!s_frozen) Snapshot();
+    }
     const int budget = g_ppu->extraLeftRight;
     int left = 0, right = 0;
     if (active) {
         left = Clamp(cam_x, 0, budget);
         right = Clamp(16 * w - (cam_x + 256), 0, budget);
         for (int layer = 0; layer < 1 + second; layer++) {
-            int x, y;
-            Camera(layer, &x, &y);
-            x += ox; y += oy;
+            const int x = layer ? cam1_x : cam_x, y = layer ? cam1_y : cam_y;
             WsShadowSetWorld(layer, (uint32_t)(x + s_bias.bias_x), (uint32_t)(y + s_bias.bias_y));
             WsShadowSetScroll(layer, g_ppu->hScroll[layer], g_ppu->vScroll[layer]);
             WsShadowSetWorldProvider(layer, Provide, (void *)(intptr_t)layer, false);
@@ -299,6 +371,15 @@ static void FieldPolicy(void)
         }
         WsShadowFrame(g_ppu);
         PpuSetExtraSideSpace(g_ppu, left, right, 0);
+        /* The wipe into a battle is a box closing on the hero (then a mosaic
+         * zoom), and the way back opens one: window 1 on every layer, clip
+         * to black outside it ($2130 bits 6-7 = 01; $40 going in, $50 coming
+         * out), edges from HDMA. Scaled across the widened frame about the
+         * box's centre, it covers the whole picture on the same point
+         * instead of cutting the margins off. Only that set-up: other
+         * window uses keep their native edges. */
+        if (g_ppu->windowsel == 0x00222222 && (g_ppu->cgwsel & 0xC0) == 0x40)
+            PpuSetWidescreenWindowScale(g_ppu, 0x3F, 0x01);
         /* BG3 (status and dialog windows) stays inside 256, and so does BG2
          * when it is not this room's second map layer. */
         PpuSetWidescreenLayerClamp(g_ppu, second || backdrop ? 0x0C : 0x0E);
@@ -314,7 +395,10 @@ static void FieldPolicy(void)
          * from the OAM being drawn, so it matches the picture exactly. */
         uint8_t hints[16] = {0};
         memset(g_ppu->wsOamFullXValid, 0, sizeof g_ppu->wsOamFullXValid);
-        if (Ram(0x0E91) == 0) {
+        if (s_frozen) {
+            /* The objects in WRAM may already be the next room's: no
+             * sprite goes in the margins while the old picture is wiped. */
+        } else if (Ram(0x0E91) == 0) {
             /* The world map: its markers ($01:E633, sprites $40-$7F) are
              * the only sprites that belong in the margins. Their X comes
              * from the list FfmqWideMapMarkersEnd built. */
@@ -362,17 +446,21 @@ static void FieldPolicy(void)
         g_ppu->wsOamMotionGraceOn = 1;
     }
     /* With full X the objects reach the whole margin on both sides. */
-    s_obj_left = active ? left : 0;
-    s_obj_right = active ? right : 0;
+    s_obj_left = active && !s_frozen ? left : 0;
+    s_obj_right = active && !s_frozen ? right : 0;
     if (s_log) {
         static int last_active = -1;
         static unsigned n;
         if (s_log > 1 || active != last_active || !(n++ % 120))
             fprintf(stderr, "[ffmq_ws] f=%d room=%dx%d cam=%d,%d miss=%d/%d second=%d "
-                    "off=%d,%d streak=%d active=%d L=%d R=%d bgsc=%02X/%02X mode=%d ini=%02X tm=%02X/%02X\n",
+                    "off=%d,%d streak=%d active=%d L=%d R=%d bgsc=%02X/%02X mode=%d ini=%02X tm=%02X/%02X "
+                    "win=%08X tmw=%02X/%02X w1=%d,%d w2=%d,%d cgw=%02X mos=%02X\n",
                     snes_frame_counter, w, h, cam_x, cam_y, p0.misses, p1.misses, second,
                     ox, oy, s_streak, active, left, right, g_ppu->bgXsc[0], g_ppu->bgXsc[1],
-                    g_ppu->bgmode & 7, g_ppu->inidisp, g_ppu->screenEnabled[0], g_ppu->screenEnabled[1]);
+                    g_ppu->bgmode & 7, g_ppu->inidisp, g_ppu->screenEnabled[0], g_ppu->screenEnabled[1],
+                    (unsigned)g_ppu->windowsel, g_ppu->screenWindowed[0], g_ppu->screenWindowed[1],
+                    g_ppu->window1left, g_ppu->window1right, g_ppu->window2left, g_ppu->window2right,
+                    g_ppu->cgwsel, g_ppu->mosaic);
         last_active = active;
     }
 }

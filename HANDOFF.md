@@ -1403,3 +1403,60 @@ three bosses, plus the random battles the walks in $1E/$26/$49 run into; the
 status-band margins in $50 and $62). The world-map run is identical: its one
 margin marker sits under the cloud cover, as natively.
 
+
+## 2026-12-07 night: widescreen wipes (battle entry, room exits)
+
+**What was wrong.** The box wipe into a battle (and back out, and out of a
+room by stairs or to the world map) is the colour window: window 1 on every
+layer (`$2123-$2125` = `$22`), `$2130` clip-to-black outside it (`$40` going
+in, `$50`/`$52` coming out), edges per line from HDMA, then a mosaic zoom.
+Its edges are native coordinates, so on its first frame the margins were cut
+off and the box closed over the 4:3 picture only. Room exits had a second
+problem: on the frame the wipe starts, the game has already moved the hero
+and loaded the next room's map into `$7F:8000`, so the proof failed and the
+whole wipe ran pillarboxed.
+
+**Engine (snesrecomp e2f43174 on fork main, pinned here; it is 5f40329a +
+38ef26e0's header comment + the CMake cache migration + this change).**
+`PpuSetWidescreenWindowScale(ppu, layer_mask, window_mask)`: presentation-only
+scaling of game-authored window edges across the widened frame about the
+window's own centre `c` (native `[0, c]` onto `[-extraLeftCur, c]`, `[c, 256]`
+onto `[c, 256 + extraRightCur]`). A full-screen window becomes the full frame
+and a box closing on the hero still closes on him. Reset every frame with
+the other policies; no effect at 4:3 or with zero margins. Test:
+`tests/ppu/ppu_window_scale_test.c` (in `tests/run_c_tests.sh`): default
+edges unchanged, full and near-full windows, centred and off-centre boxes,
+a box at its centre point, asymmetric margins, budget/margins 0, reset and
+mask. With the scaling disabled it fails 6 checks; the view-anchor,
+world-mirror and elastic-band tests still pass.
+
+**Port (`src/ffmq_widescreen.c`).**
+- `FieldPolicy` scales window 1 on all six window layers only for that
+  set-up (`windowsel` = `$00222222`, `$2130` bits 6-7 = `01`); other window
+  uses keep native edges.
+- The resolver reads through `Src()`: live WRAM, or (`s_frozen`) a copy of
+  `$1900-$1AFF` and `$7F:8000-$7F:FFFF` taken on every live-proven frame
+  (32.5 KB memcpy). When the live proof fails during a run (streak >= 2),
+  the policy tries the copy with the last proven cameras moved by the
+  scroll registers' change since then (the step can still finish on the
+  wipe's first frame). The picture still has to prove it, so a run can't go
+  on showing anything VRAM disagrees with. While frozen, no sprite is put
+  in the margins (the objects in WRAM may already be the next room's).
+- `FFMQ_WS_LOG=2` also prints the window registers, `$2130` and mosaic per
+  frame, and a `frozen` line whenever the copy is tried.
+
+**Checked.** Random battle entry in `$13` frame by frame at 16:9, `$1E`
+at 32:9 (box closes on the hero over the whole widened picture, the mosaic
+zoom included); `$14`'s walk out to the world map at 32:9 (widened until the
+screen goes black at frame 1791; 0 misses every frozen frame) and the box
+opening on Bone Dungeon when it comes back in.
+
+Gate19 (4:3) identical to gate18: boot RA0/RA1 pass, bosses 0/17 at RA0/1/2
+(125.85M, 80.3% native), rooms 0/101 at RA0/RA1, ref 36/101, talk 2/244
+(r60/r61), the two known r06 BRKs, 5 gap entries. Widescreen sweeps as
+before (rooms 16:9 RA0 and 32:9 RA1 widen 100/101, OAM-only diffs; bosses
+21:9 RA1 arrive; no BRKs). Frame checksums: 16 of 52 runs changed, all of
+them wipe frames (battle entries in the $1E/$26/$62 walks; $14's exit and
+re-entry); looked at, then re-recorded (baseline a788ade7, 0/52 on recheck). Gate19 ran on the
+same change built from a working copy; the repinned build (d7337b82) gives
+the same 52 runs frame for frame and passes power-on.
