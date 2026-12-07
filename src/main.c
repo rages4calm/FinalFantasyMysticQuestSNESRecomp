@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include "host_main.h"
 #include "game_rtl.h"
+#include "ffmq_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
 
 #ifndef __ANDROID__
@@ -57,6 +58,11 @@ static const SnesDesktopHostGame kGameHost = {
     /* Battery-backed SRAM shows the launcher's SAVES panel. Leave NULL for a
      * title without one. The path is exe-relative. */
     .sram_path           = "saves/save.srm",
+    /* Widescreen field and world map (src/ffmq_widescreen.c). */
+    .native_widescreen   = 1,
+    .widescreen_mod      = FfmqWideMod,
+    .prepare_frame       = FfmqWidePrepareFrame,
+    .after_config        = FfmqWideAfterConfig,
 };
 
 #ifndef __ANDROID__

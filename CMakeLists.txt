@@ -49,6 +49,7 @@ add_executable(FinalFantasyMysticQuestSNESRecomp
     src/ffmq_battle.c
     src/ffmq_dispatch.c
     src/ffmq_run.c
+    src/ffmq_widescreen.c
     src/gen_stubs.c
 )
 

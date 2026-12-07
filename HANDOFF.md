@@ -1147,3 +1147,135 @@ trampolines and IRQ stub; what is left that could compile is `$00:EBD1-ECA4`
 1,249M and the interpreted total is unchanged at 1.498G: most callers of the
 new roots run interpreted themselves (the MMIO tier-down rule), so the seeds
 matter only once that rule changes.
+
+## 2026-12-07 evening: widescreen step 0, the field measured
+
+Measurements for the widescreen plan (the snesrecomp session's
+`FFMQ-WIDESCREEN-RECOMMENDATION.md`, step 0). Nothing in the port changed.
+Headless walks with per-frame WRAM, VRAM and PPU dumps
+(`--framedump`, `SNESRECOMP_FRAMEDUMP_PIXELS=1 SNESRECOMP_FRAMEDUMP_VIDEO=1`);
+scripts in `.local/tools/ws/` (`scroll.py` stages and dumps, `resolve.py` is
+the resolver, `acc2.py` checks it against VRAM).
+
+**The ring does not hold the margins.** BG1/BG2 are 64x32 maps (`BGSC $41/$49`),
+a 512 px ring, but the streamer (`$01:FA0E` columns, `$01:FAB1` rows) writes
+only what the native view needs:
+- a new column one metatile past the leading edge as each step starts, so
+  8-24 px ahead of the view are valid; behind the camera about 240 px stay
+  valid until the ring wraps over them;
+- a new row is exactly 17 metatiles (the visible width), so after any
+  vertical step the columns outside the native view are stale.
+Rendering the ring wider would show stale or wrong-room columns at the
+leading edge at once. The margins need a resolver.
+
+**The decoded room is all in WRAM, and the game's own builder is simple**
+(`$01:FC8E`):
+- map: `$7F:8000`, one byte per metatile, row stride = room width `$1924`,
+  height `$1925` (sizes seen 32..64 each way); coordinates wrap at the room
+  size (`$01:FD50`). Layer 2 (`$1A4C` = 1) reads the same map at
+  `$7F:8000 + $1A4A`, at map offset (`$1A56`, `$1A57`) metatiles.
+- byte b: if `(b ^ flag) & $80` the metatile is 0, else `b & $7F`; flag is
+  `($19B4 << 4) & $80` for BG1, 0 for BG2.
+- tiles: `$7F:CEF4 + 4*id` = tile numbers TL, TR, BL, BR (8 bit).
+- property: `$7F:D0F4 + id`; bits 0-3 = H-flip per corner; if bit 7 is set
+  the palette is `(prop & $70) >> 2` for all four, else per tile from
+  `$7F:F274 + tile` (`<< 2`).
+- high byte = flip `$40` | palette | `$1A52` (BG1) or `$1A53` (BG2), the
+  priority bit.
+- ring placement: column = `($1900 & $1F0) >> 4`, row = `(($1902 & $F0) >> 4) + 1`.
+
+**Camera.** `$1900`/`$1902` are the BG1 H/V scroll mirrors (BG2 the same in
+these rooms; `$1904`/`$1906` are not BG2). There is no world-pixel camera
+word; the camera follows Benjamin. Exact world pixel of screen (0,0), from
+WRAM of the same frame:
+`X = ($0E89 - 8)*16 + 8 - dx*c`, `Y = ($0E8A - 6)*16 + 8 - dy*c`
+(c = `$1926` if 0..15 else 0; dx, dy = the step direction from `$0E8B`),
+then snap to the scroll's phase: `X += (($1900 - X + 8) & 15) - 8`, same for Y
+with `$1902`. A 1 px jitter at step boundaries vanishes in the snap.
+
+**Result.** Resolver vs VRAM on every visible cell above the status window,
+every frame: rooms $0E (64x64), $21 (32x32), $14 (BG1 flag set), $1E and $62
+(two layers, BG2 at a map offset): 100% in steady state, walking both ways and
+vertically, mid-step frames and ring wraps included. The only misses are room
+fades (room id, `$1924`/`$1925` and `$1A4C` change mid-fade), battles (BG1
+becomes `BGSC $42`, 32x64), and room `$00` (the world map, a different path:
+not covered yet).
+
+**Screen bands.** The IRQ chain forces blank on lines 0-7 (`$00:B86C`) and
+from line 216 (`VTIME $D8`), so the field shows lines 8-215. The status
+window is BG3 (HDMA ch4 indirect from `$7E:3000`, BG3VOFS per line), and
+under it the window system (`$00:AA84`/`$AAA9`) fills BG1 with black tile
+`$2CFE`, rewritten as the camera moves. BG1 matches the resolver on lines
+8-183, partly on 184-199, never on 200-215. So: validate on lines 8-183, and
+treat 184-215 as the HUD band (clamp BG1/BG2 there, or extend the black).
+
+**Still open for step 0:** the world map (room `$00`), and the field
+object-to-OAM cull site.
+
+## 2026-12-07 night: widescreen in the field (not committed yet)
+
+`src/ffmq_widescreen.c`, hooked from `src/main.c` (`native_widescreen`,
+`widescreen_mod`, `prepare_frame`, `after_config`) and `GameDrawPpuFrame`.
+Off by default (`config.ini` `Widescreen`); aspect in `widescreen.txt` beside
+the exe (fit / 16:9 / 21:9 / 32:9). Test overrides `FFMQ_WS=1`,
+`FFMQ_WS_ASPECT=16:9`, `FFMQ_WS_LOG=1|2`. Headless walks:
+`.local/tools/ws/wstest.py <out> <exe> 0x0e,0x21,0x14,0x1e,0x62 16:9`.
+
+**Model.** The engine's `WsShadow` world provider fills the margins from the
+step-0 resolver (above), and `PpuSetExtraSideSpace(left, right)` sizes them to
+the room: margins stop at the room edge (black bars beyond), the zelda3/Gaia
+room-bounds model. The policy is decided at line 8 of the frame being drawn
+(`snes_beam_frame_driver_draw_ppu_frame_observed`): the beam driver renders
+from the last completed field's snapshot, so the policy must read that, not
+the live PPU.
+
+**Proof gate.** Widened only when 16 resolver samples match VRAM (at most one
+miss, and not a uniform screen) two frames running, on mode 1, BGSC `$41`/`$49`,
+room 32..64 each way. WRAM can run a metatile ahead of the drawn frame, so the
+camera candidates (0,0), (+-16,0), (0,+-16) are tried. BG2 is widened only when
+`$1A4C` = 1 and its own proof passes. Battles (BGSC `$42`), mosaics, fades and
+forced blank fail the gate and stay 4:3 (pillarboxed). Lines 184-223 (the
+status window band) clamp BG1/BG2 to the native view. The world map (64x48,
+two layers) passes the same gate and widens; its window reveal widens with it.
+
+**Field objects.** `$01:A08A` draws the 22 field objects through `$01:A0D6`
+(object n at DP `$1A62 + $1A*n`; OAM slot from the `$01:A639` table: `$80`,
+`$90`, `$A0`, `$B0`, then `$E0`..`$1F0`, high-table byte `$0E00 + offset/16`).
+Tiles outside [-8, 256) are parked at X `$80` / Y `$E0`. A `mod_hook` at
+`$01:A0D4` (the PLD after the loop; hand-owned in `recomp/bank01.cfg`, pinned
+with `expect_bytes`) writes the parked tiles that fall inside the current
+margins. It must run there: patching after the frame is too late, the game
+rebuilds the buffer before its NMI copies it. Armed only while widescreen is
+on. Note: `bank01.cfg` lines inside the `symbols.toml` block are rewritten by
+regen; hand-owned directives go below it.
+
+Margin tiles that would reach line 184 stay parked: natively the status
+window hides them, and the margins have no window.
+
+**OAM decode.** OAM X is nine bits, so once the margins are wide a parked
+sprite (X `$180`, or anything pushed off one side) reads as a margin position:
+21:9 and 32:9 showed such ghosts. While widened, the policy publishes strict
+left/right OAM hints (`PpuWsSetOamLeftHints`/`RightHints`) built at line 8 from
+the OAM being drawn: a field-object slot holding anything but the parked
+`$80`/`$E0` is hinted, every other slot decodes like hardware. The motion
+grace heuristic is off while widened (the hints are exact).
+
+**Backdrops.** Maps `$1F`, `$26`, `$28`, `$2F` (towers, mountains) use BG2 at
+BGSC `$4B` (64x64, also on the subscreen) as a resident backdrop (the sky
+behind Mount Gale's cliffs). The gate accepts `$49` or `$4B`; a `$4B` BG2 that
+is not the room's second map layer renders unclamped from VRAM.
+
+**Checks.** 16:9, 21:9 and 32:9 walks on rooms $0E, $21, $14, $1E, $62, $26,
+$34, $49, $50: seamless margins, chests, monsters and NPCs in the margins (the
+room-$62 alcove guards), sky backdrops through the margins, no ghosts.
+Widescreen-on room sweep (101 points, native vs lle): 100 widen (r05 is
+force-blanked throughout), no BRKs, every run arrives, and the only WRAM
+differences are in the OAM buffer `$0C00-$0E1F` (18 points). 4:3 gate with the
+hook in the build (gate16): identical to gate14 (boot RA0/RA1 pass, bosses
+0/17 at RA0/1/2, rooms 0/101 at RA0/RA1, ref 36/101, talk 2/244 the known
+two, the two known BRKs, 5 gap entries).
+
+Limits: sprites reach at most 120 px into a margin (nine-bit OAM X; 32:9
+margins are wider, so far-margin objects stay hidden; `PpuWsSetOamFullX` would
+lift it). Battles and the world-map sprite path (`$01:E633`) are 4:3 / not
+extended.

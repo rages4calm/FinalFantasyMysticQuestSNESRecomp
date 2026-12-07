@@ -39,6 +39,7 @@
 #include "ffmq_bridge.h"
 #include "ffmq_playtest.h"
 #include "ffmq_run.h"
+#include "ffmq_widescreen.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -193,7 +194,7 @@ void GameRunOneFrame(void)
 
 void GameDrawPpuFrame(void)
 {
-    snes_beam_frame_driver_draw_ppu_frame();
+    FfmqWideDrawPpuFrame();
     FfmqPlaytestAfterDraw();
 }
 
