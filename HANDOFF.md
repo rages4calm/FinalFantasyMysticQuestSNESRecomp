@@ -939,3 +939,26 @@ the DMA clocks, so a rollback no longer moves the next NMI). Run-ahead is
 still off by default. Rebuilt LTO gate: boot passes, bosses 0/17 (377.48M),
 rooms 0/101, talk 2/244 (known). The lle cache now keeps one folder per
 interpreter build and deletes the others.
+
+## 2026-12-06 night: run-ahead
+
+Run-ahead is on in `play\config.ini` (`RunAhead = 1`); the port default stays
+0. Its speculative frames call `GameRunOneFrame` and are rewound afterwards,
+but C state is not rewound, so:
+- the bridge and the playtest recorder skip speculative frames
+  (`RtlSpeculativeFrame()`); their poll hooks don't log or consume there;
+- hold-to-run (`ffmq_run.c`) runs in them, so the picture shows the run, on a
+  copy of `s_ours` taken at the first speculative frame;
+- a B-mark screenshot comes from the picture actually shown.
+
+Without this, one 30 s run wrote 1,914 `resume-*.sav` files, and a room ended
+one WRAM byte off. With it, every real frame's low 8 KiB of WRAM matches
+run-ahead 0 at run-ahead 1 and 2 (two rooms while running, two boss fights).
+Gate at run-ahead 1 (`SWEEP_NATIVE_ENV=SNESRECOMP_RUNAHEAD=1`): rooms 0/101,
+bosses 0/17 (also at 2), talk 2/244 (known). A session recorded with run-ahead
+1 replays with it off, 31/31 hashes. Run-ahead off is unchanged (377.48M).
+
+Cost: each rollback drops the bridge's suspended compiled frames, so with
+run-ahead the native S-CPU share falls from 59% to about 1% (boss sweep:
+974M interpreted instructions at 1, 1,397M at 2). It is still real time here
+(about 6 ms a frame at 1, 2.6 ms off). Reported to the snesrecomp session.

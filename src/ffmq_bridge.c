@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "beam_frame_driver.h"
+#include "common_rtl.h"
 #include "cpu_state.h"
 #include "snes/apu.h"
 #include "snes/cart.h"
@@ -67,7 +68,9 @@ static void poll_hook(CpuState *cpu, uint32_t pc24)
 {
     (void)cpu; (void)pc24;
     if (!s_poll_live) return;
-    g_snes->input1_currentState = s_poll_next < s_poll_n ? s_poll_pad[s_poll_next++] : 0;
+    /* A run-ahead speculative read sees the next value without using it up. */
+    const bool spec = RtlSpeculativeFrame();
+    g_snes->input1_currentState = s_poll_next < s_poll_n ? s_poll_pad[spec ? s_poll_next : s_poll_next++] : 0;
 }
 
 /* The pad the game's next read will get, while FFMQ_POLLS drives the input.

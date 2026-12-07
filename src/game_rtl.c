@@ -35,6 +35,7 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "common_rtl.h"
 #include "ffmq_bridge.h"
 #include "ffmq_playtest.h"
 #include "ffmq_run.h"
@@ -154,8 +155,14 @@ static void GameInitialize(void)
 
 void GameRunOneFrame(void)
 {
-    FfmqBridgeBeforeFrame();
-    FfmqPlaytestBeforeFrame();
+    /* Run-ahead's speculative frames are rewound afterwards, but C state is
+     * not: the bridge and the playtest recorder count and log real frames
+     * only. Hold-to-run runs in both (the picture must show the run) and
+     * keeps its own speculative copy of its state (ffmq_run.c). */
+    if (!RtlSpeculativeFrame()) {
+        FfmqBridgeBeforeFrame();
+        FfmqPlaytestBeforeFrame();
+    }
     FfmqRunBeforeFrame();
     snes_beam_frame_driver_run_frame();
 }

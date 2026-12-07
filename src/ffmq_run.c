@@ -67,24 +67,36 @@ const char *FfmqRunButtonName(void) { return s_name; }
 
 void FfmqRunBeforeFrame(void) {
     if (!g_snes) return;
+    /* Run-ahead rewinds WRAM after its speculative frames but not this file,
+     * so they work on a copy of s_ours taken at the first one; a real frame
+     * drops the copy. Otherwise a step that ends in speculation leaves
+     * s_ours 0 while the real $1928 still holds the run speed. */
+    static int s_spec_ours, s_spec_live;
+    int *ours = &s_ours;
+    if (RtlSpeculativeFrame()) {
+        if (!s_spec_live) { s_spec_ours = s_ours; s_spec_live = 1; }
+        ours = &s_spec_ours;
+    } else {
+        s_spec_live = 0;
+    }
     /* The buttons the host latched for this frame. Under a poll replay
      * (FFMQ_POLLS) the host's are empty; the next recorded read stands in. */
     uint16_t pad = g_snes->input1_currentState;
     FfmqBridgePollNext(&pad);
     int want = s_mask && (pad & s_mask) && (pad & 0x0F0); /* run + a direction */
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
-    if (s_ours && speed != kRunSpeed && speed != 1) s_ours = 0; /* a script took over */
+    if (*ours && speed != kRunSpeed && speed != 1) *ours = 0; /* a script took over */
     if (want && counter >= 2 && counter <= 0x0E && !(counter & 1)) {
         /* Even and mid-step: exact (see above). Never when idle; the game
          * writes speed 1 at the next step's start anyway. */
         if (speed == 1 && g_ram[0x1929] == 0) {
             g_ram[0x1928] = kRunSpeed;
-            s_ours = 1;
+            *ours = 1;
         }
-    } else if (s_ours) {
+    } else if (*ours) {
         /* Released, or the counter is 0: the step's last tick runs at speed
          * 1, so the counter ends on $FF exactly as walking leaves it. */
         if (speed == kRunSpeed) g_ram[0x1928] = 1;
-        s_ours = 0;
+        *ours = 0;
     }
 }

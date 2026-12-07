@@ -63,6 +63,7 @@
 #include "desktop/sdl_compat.h"
 
 #include "common_rtl.h"
+#include "snes_runahead.h"
 #include "cpu_state.h"
 #include "ffmq_run.h"
 #include "host_paths.h"
@@ -184,7 +185,7 @@ static void InputsClose(void) {
 
 static void PollHook(CpuState *cpu, uint32_t pc24) {
     (void)cpu; (void)pc24;
-    if (!s_polls || !g_snes || s_jumping) return;
+    if (!s_polls || !g_snes || s_jumping || RtlSpeculativeFrame()) return;
     fprintf(s_polls, "%u %x\n", (uint32_t)snes_frame_counter, (unsigned)(g_snes->input1_currentState & 0xFFF));
 }
 
@@ -741,7 +742,9 @@ static void DrawBanner(void) {
 
 void FfmqPlaytestAfterDraw(void) {
     if (!s_on) return;
-    if (s_mark_pending) {
+    /* With run-ahead on, the real frame's draw is discarded and the picture
+     * is the speculative one drawn next: take the screenshot from that. */
+    if (s_mark_pending && !(snes_runahead_active() && !RtlSpeculativeFrame())) {
         s_mark_pending = 0;
         char path[1200], leaf[64];
         snprintf(leaf, sizeof leaf, "mark-%u.bmp", s_mark_id);
@@ -751,7 +754,7 @@ void FfmqPlaytestAfterDraw(void) {
         s_banner_n = s_mark_n;
     }
     if (s_banner > 0) {
-        s_banner--;
+        if (!RtlSpeculativeFrame()) s_banner--;   /* counts real frames */
         DrawBanner();
         /* FFMQ_DIAG_BANNER_SHOT: headless proof the banner reaches the frame */
         if (s_banner == 60 && getenv("FFMQ_DIAG_BANNER_SHOT")) {
