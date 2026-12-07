@@ -94,6 +94,22 @@ snesrecomp_target_mod_catalog(FinalFantasyMysticQuestSNESRecomp ${CMAKE_SOURCE_D
 # Any other directory the game reads exe-relative (a translations/ table, ...)
 # is staged with snesrecomp_target_stage_dir, never with a separate ALL target.
 
+# The music-pack importer and the music/ guide (docs/MUSIC.md). Copied file by
+# file, not with snesrecomp_target_stage_dir: that replaces the whole folder,
+# and music/ holds the tracks the player imported.
+add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>/music"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/player/Import Music Pack.cmd"
+        "${CMAKE_SOURCE_DIR}/player/import_music.ps1"
+        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/player/music/README.txt"
+        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>/music"
+    COMMENT "FinalFantasyMysticQuestSNESRecomp: staging the music-pack importer"
+    VERBATIM)
+
 target_include_directories(FinalFantasyMysticQuestSNESRecomp PRIVATE
     ${SNESRECOMP_RUNNER_INCLUDE_DIRS}
     # common_rtl.c includes "config.h": the desktop key-map / Config contract

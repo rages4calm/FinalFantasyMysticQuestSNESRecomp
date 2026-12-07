@@ -89,19 +89,28 @@ How a song change runs:
 - At `$0D:8201` (`STA $4202`) it multiplies the song id by 3 to index the song table `$0D:BDAE` (27 ids; `$00` = silence).
 - Commands `$F0`/`$F1` (stop/fade) set `$0605` = `$FF` at `$0D:85D5`.
 
-Song ids seen so far:
+Song ids (`$00` = silence). These follow Conn's MSU-1 track map, where
+track N is song id N; `$02`, `$03`, `$05`, `$06`, `$15`, `$18` and `$19` were
+also seen at runtime.
 
-| Id | Song |
-|---|---|
-| `$02` | Boss |
-| `$03` | Dark King |
-| `$04` | Victory |
-| `$06` | Bone Dungeon / battle-point default |
-| `$15` | Party-join jingle (does not loop) |
-| `$18` | Title |
-| `$19` | Foresta |
+| Id | Song | Id | Song |
+|---|---|---|---|
+| `$01` | Battle 1 | `$0E` | Phoebe's cutscene |
+| `$02` | Battle 2 | `$0F` | Foresta |
+| `$03` | Battle 3 | `$10` | Foresta (2) |
+| `$04` | Victory | `$11` | Faeria town |
+| `$05` | World map | `$12` | Windaria town |
+| `$06` | Fossil Labyrinth | `$13` | Rock 'n' Roll |
+| `$07` | Ice dungeon | `$14` | Rock theme |
+| `$08` | Lava Dome | `$15` | Party member joins (does not loop) |
+| `$09` | Pazuzu's Tower | `$16` | Party defeated |
+| `$0A` | Waterfall and dungeons | `$17` | Hurry up |
+| `$0B` | Middle tower | `$18` | Title screen |
+| `$0C` | Doom Castle | `$19` | Ending |
+| `$0D` | Forest | `$1A` | Crystal restored |
 
-MSU-1 packs number their tracks by song id (Conn's patch).
+An earlier version of this table called `$02` "Boss", `$03` "Dark King" and
+`$19` "Foresta"; those were wrong. MSU-1 use: `docs/MUSIC.md`.
 
 ## 3. Status bits (battler +`$21`, hero `$1021`)
 

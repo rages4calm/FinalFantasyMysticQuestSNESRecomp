@@ -70,6 +70,15 @@ Either way the ROM is checked against the digests above before anything boots
 — a dump that could not have produced this build is refused at the door rather
 than mis-executing ten frames in.
 
+## Music packs (MSU-1)
+
+The game can play an FFMQ MSU-1 music pack in place of its original music.
+Get the pack's audio download from the zeldix.net thread
+"Final Fantasy Mystic Quest" (<https://www.zeldix.net/t2045>), then drop the
+download (a `.rar`, about 185 MB) onto **`Import Music Pack.cmd`** in the game folder. The small
+`ffmq_msu1.zip` ROM patch kit is not needed and has no music in it. Details,
+manual steps and the track list: [docs/MUSIC.md](docs/MUSIC.md).
+
 ## Layout
 
 | Path | What lives there |

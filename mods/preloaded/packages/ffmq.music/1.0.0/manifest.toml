@@ -15,7 +15,7 @@ rom_sha256 = "6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255"
 [[feature]]
 id = "tracks"
 name = "Replacement music (MSU-1 tracks)"
-description = "Put an FFMQ MSU-1 music pack (44.1 kHz .pcm files named <name>-<number>.pcm, numbered by song as in existing FFMQ packs) in the music folder next to the game. Each song that has a file plays from it; the others play as in the original, and sound effects are unchanged. In netplay, every player needs the same files."
+description = "Plays an FFMQ MSU-1 music pack in place of the original music. Get the pack's audio download (.pcm files) from the zeldix.net thread 'Final Fantasy Mystic Quest', then drop the downloaded .rar or .zip onto Import Music Pack.cmd in the game folder: it copies the tracks into the music folder and turns this on. Songs without a file play as in the original, and sound effects are unchanged. In netplay, every player needs the same files. More in music/README.txt."
 group = "Audio"
 default_enabled = false
 
