@@ -13,6 +13,12 @@ achievements, replacement music and a set of optional fixes on top. Built on the
 > **You need your own copy of the game.** No ROM data is in this repository or in any
 > release. The setup program builds the game on your PC from the ROM you own.
 
+> [!IMPORTANT]
+> **It must be the USA Rev 1 ROM, not the original USA 1.0.** The two look the same in
+> play, but this port is built on Rev 1's code and the setup program refuses 1.0.
+> Rev 1 is the file named `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc`
+> (CRC32 `2c52c792`). See [Which ROM?](#which-rom) to check yours.
+
 **Status: public test builds.** The whole game is meant to be playable start to
 finish, and every build is checked against 101 rooms, all 17 boss fights and 244
 conversations before it ships, but this is still a test release. If something looks
@@ -95,7 +101,8 @@ sign-in ([launcher/README.md](launcher/README.md)).
    and unzip it anywhere you can write to.
 2. Start `FinalFantasyMysticQuestSNESRecomp.exe`. The first time, let it download its
    portable build tools (one time per PC).
-3. Pick your ROM: **Final Fantasy - Mystic Quest (USA) (Rev 1)**.
+3. Pick your ROM: **Final Fantasy - Mystic Quest (USA) (Rev 1)**, not the 1.0 release
+   ([which one do I have?](#which-rom)).
 4. Choose **Generate & rebuild**. The game is built into `build\` and starts. From then
    on, play from `build\FinalFantasyMysticQuestSNESRecomp.exe`.
 
@@ -103,15 +110,23 @@ Needs Windows 10 or 11 (64-bit) and about 2 GB of free space while it builds.
 
 ### Which ROM?
 
-| | |
-|---|---|
-| File | `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc` |
-| CRC32 | `2c52c792` |
-| SHA-256 | `f71817f55febd32fd1dce617a326a77b6b062dd0d4058ecd289f64af1b7a1d05` |
+| | **USA Rev 1: use this one** | USA 1.0: will not work |
+|---|---|---|
+| Usual file name | `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc` | `Final Fantasy - Mystic Quest (USA).sfc` |
+| CRC32 | `2c52c792` | `6b19a2c6` |
+| MD5 | `f7faeae5a847c098d677070920769ca2` | `da08f0559fade06f37d5fdf1b6a6d92e` |
+| SHA-256 | `f71817f55febd32fd1dce617a326a77b6b062dd0d4058ecd289f64af1b7a1d05` | |
 
-The setup program checks the ROM before it builds anything. If you have the original
-USA 1.0 release instead, it is refused: the port follows Rev 1's code exactly, and
-RetroAchievements only accepts Rev 1. See [docs/REV1.md](docs/REV1.md).
+Not sure which you have? In PowerShell:
+
+```powershell
+Get-FileHash -Algorithm MD5 "C:\Games\Mystic Quest.sfc"
+```
+
+and compare the hash with the table. The setup program checks too, before it builds
+anything, and tells you if it was given 1.0. Rev 1 is required because the port
+follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
+[docs/REV1.md](docs/REV1.md).
 
 ### Default keys
 
