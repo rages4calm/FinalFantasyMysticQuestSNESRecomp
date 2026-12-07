@@ -879,3 +879,29 @@ frame. To try it: rebase `ffmq/low-ram-routines` onto fork main (71f2a4b9 or
 later), then set `SNESRECOMP_LATE_NMI_EVENT=1` or call
 `snes_beam_frame_driver_set_late_nmi_event(true)` in setup, and re-run the
 full gate.
+
+## 2026-12-06 late: the late-NMI event stop is on
+
+The toolkit pin moves to `ffmq/low-ram-routines` b676a9ff, which merges fork
+main (8f14bcf6, then 910ea374) over dcbc37a9. It's a merge rather than a rebase
+because dcbc37a9 is already pushed and pinned. `GameInitialize` now calls
+`snes_beam_frame_driver_set_late_nmi_event(true)`;
+`SNESRECOMP_LATE_NMI_EVENT=0` turns it off.
+
+Gate g5 (native with the event stop vs the plain interpreter): rooms 0/101,
+bosses 0/17, talk 2/244 (the same `r60`/`r61` NPC tiles as before), and the
+bsnes stills match g4 room for room. At the 17 boss points:
+
+| run | interpreted instructions | native S-CPU share |
+|---|---|---|
+| g4 (dcbc37a9) | 586.64M | 37.4% |
+| b676a9ff, event stop off | 586.64M | 37.4% |
+| b676a9ff, event stop on | 377.48M | 59.4% |
+
+So the merge itself changes nothing and the event stop is the whole gain.
+After the default went in, the boss pass gave the same 377.48M with no
+variable set. The sweep tool now gives its lle tier
+`SNESRECOMP_LATE_NMI_EVENT=0` (override with `SWEEP_LLE_ENV`), so the reference
+stays the plain interpreter. It also runs unpaced (`DisableFrameDelay = 1` in
+each job's config): the boss pass dropped from 8 minutes to under 2, with
+identical counts.

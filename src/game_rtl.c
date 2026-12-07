@@ -123,6 +123,11 @@ static void FfmqDebugVread(CpuState *cpu, uint32_t pc24)
 
 static void GameInitialize(void)
 {
+    /* The NMI-enabling $4200 write ends the slice instead of single-stepping
+     * the battle wait loops (36% fewer interpreted instructions at the boss
+     * points, gate g5 identical to the interpreter). SNESRECOMP_LATE_NMI_EVENT=0
+     * turns it off. */
+    snes_beam_frame_driver_set_late_nmi_event(true);
     if (getenv("FFMQ_DEBUG_VREAD"))
         interp_bridge_add_pre_opcode_hook(0x01D5BD, FfmqDebugVread);
     /* (a comma list hooks each) */
