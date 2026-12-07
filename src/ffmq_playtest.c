@@ -72,6 +72,7 @@
 
 extern Ppu *g_ppu;
 extern void (*g_interp_bridge_pc_hook)(uint32_t pc24, int m_flag, int x_flag);
+extern int g_interp_bridge_pc_hook_aot;
 
 static int s_on;
 static char s_dir[1100];
@@ -377,6 +378,10 @@ static void GapsWrite(void) {
 
 static void GapHook(uint32_t pc24, int m, int x) {
     if (s_prev_pc_hook) s_prev_pc_hook(pc24, m, x);
+    /* A region-paced compiled instruction reports here too: not interpreter
+     * work. The next interpreted opcode then counts as entered from compiled
+     * code. */
+    if (g_interp_bridge_pc_hook_aot) { s_last_pc = 0xFFFFFFFF; return; }
     uint8_t entry = kEntryCont;
     uint32_t site = 0;
     const uint64_t mc = g_cpu.master_cycles;

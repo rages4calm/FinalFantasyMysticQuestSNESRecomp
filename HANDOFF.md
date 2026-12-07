@@ -1037,3 +1037,42 @@ What the gap report left after the first step:
 - **Tier-down** is led by wait loops ($0C:8000 871M, $00:96A0 462M, $01:8271
   276M, $01:82D8 209M) and $0D:8004 (222M, the APU handshake, which polls a
   port and is never skipped).
+
+### Correction: the gap report counted compiled code
+
+The tier-down numbers above are wrong. Region-paced compiled code calls the
+bridge's pc hook at every instruction (`cpu_aot_insn_begin`), so the playtest
+gap log counted compiled instructions as interpreted. Example: `$0C:8009`
+(the compiled frame wait) logged 1.77M executions per rooms run, but a trace
+with `FFMQ_DEBUG_PC` saw the interpreter run it only during boot.
+
+The toolkit now sets `g_interp_bridge_pc_hook_aot` while it makes that call,
+and `GapHook` in src/ffmq_playtest.c skips those calls. The gap total now
+equals the exit lines' `interpreted_instructions`: 1.498G across the 362 gate
+runs, the sum of 126M (bosses), 418M (rooms) and 955M (talk).
+
+Corrected ranking (362 gate runs, idle skip and HDMA walk on):
+
+| Class | Executions |
+|---|---|
+| tier-down (compiled code run interpreted) | 1,244M |
+| expected (lle_only nodes, mainly `$00:8BA0`, the IRQ chain) | 242M |
+| uncovered | 12M |
+
+`$0D:8004` alone accounts for 617M, 41% of everything. It is the sound
+driver's upload: `STA $2140 / CMP $2140 / BNE` handshakes with the SPC700
+(`$0D:83C4`, `$0D:80CA`, `$0D:8289`). It runs interpreted because of a
+toolkit policy, not a gap. In region-paced code any instruction that touches
+MMIO (`$2000-$5FFF`) tiers down to the interpreter for the rest of that call
+(`mmio_guard` in recompiler/v2/region_pacing.py, emitted as "MMIO remains
+authoritative LLE"), so after the first `CPX $2140` at `$0D:8044` the whole
+upload is interpreted. The idle skip can't help either: a port the SPC can
+change at any time is not a stable read.
+
+It costs nothing a player sees. The handshake waits on the SPC700, so it
+takes the same game time compiled or not, and a native talk run does 1,753
+frames in 3.6 s of host time (483 fps unpaced, about 8x real time). Making it
+native would mean letting compiled code read the APU ports with the
+interpreter's per-byte timing, then re-entering compiled code after a single
+interpreted instruction. That is a toolkit timing change worth its own
+session, not a gap to seed.
