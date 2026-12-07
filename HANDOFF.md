@@ -962,3 +962,12 @@ Cost: each rollback drops the bridge's suspended compiled frames, so with
 run-ahead the native S-CPU share falls from 59% to about 1% (boss sweep:
 974M interpreted instructions at 1, 1,397M at 2). It is still real time here
 (about 6 ms a frame at 1, 2.6 ms off). Reported to the snesrecomp session.
+
+Pin moved to 321e8638: fork main 615b0ee1 (`SNESRECOMP_LTO` defaults to AUTO,
+on for optimized Clang + ld.lld builds, ThinLTO cache in
+`<build>/thinlto-cache` capped at 1 GB), 5e156c1d (this branch's recompiler
+work, now on fork main) and 41622157 (`--data-dir`; without it nothing
+changes). No generator change. Existing build folders keep their cached
+`SNESRECOMP_LTO`: build-next and build-lle stay OFF, build-lto stays ON.
+Quick gate on build-lto: boot passes, bosses 0/17 at run-ahead 0 (377.48M)
+and 1 (973.86M).
