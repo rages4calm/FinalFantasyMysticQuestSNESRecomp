@@ -59,6 +59,12 @@ game's rules makes it a different game, so while any of these is on (the launche
 which one when it starts (`RetroAchievements off: Difficulty is on`). Turn the mod
 off, close the game and start it again to earn achievements.
 
+The in-game settings menu (Escape, or Select+L on a controller) lists the same mods.
+A cheat turned on there acts at once, so achievements go off at once, for the rest
+of that session; turning it off again does not bring them back until the next
+launch. The other mods only change what the next launch does, so changing them in
+game leaves this session's achievements alone.
+
 | Mod | Feature | Achievements | Why |
 |---|---|---|---|
 | Gameplay | Battle rewards | **off** | Changes the experience and GP battles give |
