@@ -1,0 +1,46 @@
+format_version = 1
+id = "ffmq.fixes"
+version = "1.0.0"
+name = "Bug fixes"
+author = "FFMQ recomp"
+description = "Fixes for bugs in the original game. Each one is off by default, so the stock game is unchanged until you turn it on."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "finalfantasymysticquest-usa"
+rom_sha256 = "6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255"
+
+[[feature]]
+id = "life_undead"
+name = "Life kills undead"
+description = "In the US release, Life cast on a monster kills any living monster of lower level than the caster and does nothing to the undead, the reverse of the Japanese and European releases. With this on, Life destroys undead monsters (Skeletons, Zombies, Mummies, Ghosts and the like) of lower level than the caster and has no effect on the living."
+group = "Bug fixes"
+default_enabled = false
+
+[[plugin]]
+feature = "life_undead"
+id = "ffmq.fix.life_undead"
+
+[[feature]]
+id = "silence"
+name = "Silence works"
+description = "In the original, attacks such as Muffle and Silence Song never actually silence anyone. With this on they can: a silenced character cannot cast spells in or out of battle until cured with a Heal Potion, Heal or an inn. Fights with Mages, Sorcerers, Garudas, Nagas, Avizzards, Gargoyles and Thanatos get harder."
+group = "Bug fixes"
+default_enabled = false
+
+[[plugin]]
+feature = "silence"
+id = "ffmq.fix.silence"
+
+[[feature]]
+id = "pazuzu_floor6"
+name = "Pazuzu stays on floor 6"
+description = "After the first meeting in Pazuzu's Tower, Pazuzu always reappears on the 6th floor instead of a random one, so the chase is over in one trip."
+group = "Bug fixes"
+default_enabled = false
+
+[[plugin]]
+feature = "pazuzu_floor6"
+id = "ffmq.fix.pazuzu_floor6"

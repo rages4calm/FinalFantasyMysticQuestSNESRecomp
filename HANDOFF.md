@@ -1493,3 +1493,39 @@ OAM-only diffs, bosses 21:9 RA1 arrive, no BRKs). `wsframes.py` gained a
 `battleexit` scene (talk point `r66_m34_1905_o00_v77`, frames 1380-1500;
 the wipe ends at 1443): baseline re-recorded, 56 runs, the 52 old ones
 identical.
+
+## 2026-12-07 late night: optional fixes, gameplay settings and music
+
+Three default-off packages on the Mods page, all in `src/ffmq_qol.c`. Code changes are `mod_hook`s, hand-owned below the generated blocks of `recomp/bank00.cfg`, `bank02.cfg` and `bank0d.cfg`; each is pinned with `expect_bytes` and armed only while its feature is on. Data changes go to `cart->rom` at activation. The reset callback undoes both before the plugins run on every launch. Flags and bits found along the way are in `docs/GAME_FLAGS.md`; keep adding to it.
+
+**ffmq.fixes**
+- `life_undead`, hook at `$02:923D`:
+  - USA Life kills any lower-level monster that is not undead. The undead check reads +`$2E` bit `$04`, which only Ooze and Beholder have.
+  - The undead are the Zombie-weak monsters: +`$56` bit `$08`, monster byte 12 (Skeleton, Red Bone, Skuldier, Zombie, Mummy, Ghost, Spector, Minotaur Zombie, Skullrus Rex, Flamerus Rex).
+  - MysticForge's one-byte BNE→BEQ fix would make Life kill only Ooze and Beholder. The hook decides on +`$56` instead, finding the target through `$048D` and the DP table `$02:8F4A`.
+  - Verified on Behemoth (lv1): with +`$56` poked to `$08` the fix kills it; living, it is "ineffective" with HP unchanged; with the fix off it dies as in stock.
+- `silence`, hook at `$02:9CD4`:
+  - Silence's `JSR $9DE4` (TSB on the status) runs with A = 0. The hook loads `$01`.
+  - Verified on Mages (battle `$45`): the hero's `$1021` is `$01` from the 4th Muffle on, and stays `$00` with the fix off. The blocking and the cures already exist (fixes agent).
+- `pazuzu_floor6`, hook at `$00:AEA9`:
+  - This is the `JSL $9760` in event opcode 23. When the script pointer is one of the six floor-flag sites of the warp script `$03:FCBC`, flag `$40-$45` becomes `$45`.
+  - The script bytes are checked at activation, because bank 03 has no cfg.
+  - Verified with four start timings: stock went to 2F/3F/4F/5F, and the fix went to 6F every time.
+
+**ffmq.gameplay**
+- `rewards` (`$02:89A8`): XP/GP ×0-8.
+- `difficulty`: monster HP, attack and magic table scaling.
+- `no_white_on_enemies`: targeting bytes of actions 158-160.
+- `battle_speed`:
+  - `$00:AFE6` clears the MESSAGE SPEED bits when script `$03:AF37` loads `$0E9B`, so messages last 15 frames; the saved setting is untouched.
+  - `$02:ED79` caps the damage-number hold at 30 frames.
+  - On the Behemoth point the battle took about 170 frames instead of about 730, with the same XP and end room.
+- **Dropped:** dialogue speed. Field text already appears a page at once. A hook on the window open/close waits (`$00:A2A2`) saved only about 3 frames per box, so it was removed.
+
+**ffmq.music** (`tracks`), hooks at `$0D:81FC`, `$8201` and `$85D5`. MSU-1 track N = song id N, the numbering of Conn's patch, so existing FFMQ packs work.
+- **Activation:** it points `SNESRECOMP_MSU1` at the `music` folder beside the exe, unless the user set it. The chip picks the pack prefix with the most tracks. Activation records which tracks exist.
+- **`$81FC`:** starts the track and sends song 0 (silence) to the SPC, so sound effects stay.
+- **`$8201`:** puts the real id back in `$0605`.
+- **`$85D5`:** `$F0`/`$F1` stop the track.
+- **Determinism:** host chip calls skip speculative frames. Guest behaviour depends only on which files exist. Netplay needs the same files.
+- **Verified with a synthetic 26-track pack:** title `$18`, dungeon `$06` and victory `$04` came from files. The `$0600-$060B` mailbox equals stock at every sample. Game state differs only in the frame counter, because the silent song uploads faster. With no files, the original music plays.

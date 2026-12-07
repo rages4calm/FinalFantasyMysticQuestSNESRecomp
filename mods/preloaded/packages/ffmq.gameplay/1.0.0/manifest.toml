@@ -1,0 +1,96 @@
+format_version = 1
+id = "ffmq.gameplay"
+version = "1.0.0"
+name = "Gameplay"
+author = "FFMQ recomp"
+description = "Battle rewards, difficulty and speed settings. Off by default; save files are shared with the stock game."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "finalfantasymysticquest-usa"
+rom_sha256 = "6151389f33ce2e53db3cd99592440c0020f5f4668f581ce3bd615bc92077f255"
+
+[[feature]]
+id = "rewards"
+name = "Battle rewards"
+description = "Multiplies the experience and GP a won battle gives (the totals shown after the fight). 0 gives none, for low-level runs. A battle's total caps at 65535."
+group = "Gameplay"
+default_enabled = false
+
+[[option]]
+feature = "rewards"
+id = "xp"
+label = "Experience multiplier (1 is original)"
+type = "integer"
+default = 2
+min = 0
+max = 8
+step = 1
+
+[[option]]
+feature = "rewards"
+id = "gp"
+label = "GP multiplier (1 is original)"
+type = "integer"
+default = 2
+min = 0
+max = 8
+step = 1
+
+[[plugin]]
+feature = "rewards"
+id = "ffmq.rewards"
+
+[[feature]]
+id = "difficulty"
+name = "Difficulty"
+description = "Scales every monster's HP, attack and magic. Defense and speed stay as designed."
+group = "Gameplay"
+default_enabled = false
+
+[[option]]
+feature = "difficulty"
+id = "preset"
+label = "Preset"
+type = "choice"
+default = "hard"
+
+[[option.choice]]
+value = "easy"
+label = "Easy (HP 60%, attack 75%)"
+
+[[option.choice]]
+value = "hard"
+label = "Hard (HP 150%, attack 125%)"
+
+[[option.choice]]
+value = "expert"
+label = "Expert (HP 200%, attack 150%)"
+
+[[plugin]]
+feature = "difficulty"
+id = "ffmq.difficulty"
+
+[[feature]]
+id = "no_white_on_enemies"
+name = "No white magic on enemies"
+description = "Cure, Heal and Life can only be cast on your party, which removes the trick of healing undead monsters and the Dark King to death. Exit still works on enemies, and monsters' own healing is unchanged."
+group = "Gameplay"
+default_enabled = false
+
+[[plugin]]
+feature = "no_white_on_enemies"
+id = "ffmq.no_white_on_enemies"
+
+[[feature]]
+id = "battle_speed"
+name = "Faster battle messages"
+description = "Every battle message clears after a quarter of a second (the fastest Message Speed) and damage numbers stay up for half a second instead of a full one. Your Message Speed setting is kept for when this is off."
+group = "Speed"
+default_enabled = false
+
+[[plugin]]
+feature = "battle_speed"
+id = "ffmq.battle_speed"
