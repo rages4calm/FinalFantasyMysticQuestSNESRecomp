@@ -303,23 +303,43 @@ static void FieldPolicy(void)
          * visible tiles and FfmqWideFieldObjects' margin tiles do. Taken
          * from the OAM being drawn, so it matches the picture exactly. */
         uint8_t hints[16] = {0};
+        /* Nine bits cannot tell a left-margin tile (raw X = 512 + x) from a
+         * right-margin one (raw X = x) once the margins total more than 248
+         * (21:9 and wider), so every margin tile gets its full X
+         * (PpuWsSetOamFullX). The side comes from its object's position in
+         * WRAM: that can run a frame ahead of the picture, a few pixels,
+         * while the two candidates are 512 apart. Set here, for the OAM
+         * being drawn, so the coordinate and the picture always agree; the
+         * PPU still checks the low nine bits against OAM. */
+        memset(g_ppu->wsOamFullXValid, 0, sizeof g_ppu->wsOamFullXValid);
         for (unsigned s = 0x20; s < 0x80; s++) {
             if (s >= 0x30 && s < 0x38) continue;
-            if (g_ppu->oam[2 * s] != 0xE080) hints[s >> 3] |= (uint8_t)(1u << (s & 7));
+            const uint16_t xy = g_ppu->oam[2 * s];
+            if (xy == 0xE080) continue;                       /* parked */
+            hints[s >> 3] |= (uint8_t)(1u << (s & 7));
+            const int raw = (xy & 0xFF) | ((g_ppu->highOam[s >> 2] >> ((s & 3) * 2)) & 1) << 8;
+            if (raw < 256) continue;                          /* plainly on screen */
+            const unsigned n = s < 0x30 ? (s - 0x20) >> 2 : 4 + ((s - 0x38) >> 2);
+            const uint32_t o = 0x1A62 + n * 0x1A;
+            int ox = ((Ram(o + 0x23) | Ram(o + 0x24) << 8) + (int8_t)Ram(o + 0x19)) & 0x3FF;
+            if (ox >= 0x200) ox -= 0x400;
+            const int near = ox + (int)(s & 1) * 8;
+            const int rx = raw, lx = raw - 512;
+            PpuWsSetOamFullX(g_ppu, s, (int16_t)(abs(rx - near) <= abs(lx - near) ? rx : lx));
         }
+        PpuWsEnableOamFullX(g_ppu, true);
         PpuWsSetOamLeftHints(g_ppu, hints);
         PpuWsSetOamRightHints(g_ppu, hints);
         g_ppu->wsOamMotionGraceOn = 0;
     } else {
+        PpuWsEnableOamFullX(g_ppu, false);
         PpuWsSetOamLeftHints(g_ppu, NULL);
         PpuWsSetOamRightHints(g_ppu, NULL);
         g_ppu->wsOamMotionGraceOn = 1;
     }
-    /* Sprites reach -256..255 through OAM's nine bits, and the PPU reads a
-     * raw X of 256 + right margin and up as negative: keep both reaches
-     * inside that, 120 a side. */
-    s_obj_left = active ? (left < 120 ? left : 120) : 0;
-    s_obj_right = active ? (right < 120 ? right : 120) : 0;
+    /* With full X the objects reach the whole margin on both sides. */
+    s_obj_left = active ? left : 0;
+    s_obj_right = active ? right : 0;
     if (s_log) {
         static int last_active = -1;
         static unsigned n;

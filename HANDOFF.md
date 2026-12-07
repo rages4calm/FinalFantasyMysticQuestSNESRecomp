@@ -1281,7 +1281,38 @@ play/ install showed it; the sweeps run at run-ahead 0). Checked at
 run-ahead 1: Continue from play/ widens Foresta, room $62 keeps its margin
 guards.
 
-Limits: sprites reach at most 120 px into a margin (nine-bit OAM X; 32:9
-margins are wider, so far-margin objects stay hidden; `PpuWsSetOamFullX` would
-lift it). Battles and the world-map sprite path (`$01:E633`) are 4:3 / not
+**Full X (2026-12-07 night, later).** Nine-bit OAM X cannot tell a
+left-margin tile (raw 512 + x) from a right-margin one (raw x) once the
+margins total more than 248 px (21:9 is 192, 32:9 is 426). The first build
+capped object reach at 120 px a side and still drew far-left tiles on the
+right edge at 32:9 (room $1E). Now the policy gives every margin tile its full
+X with `PpuWsSetOamFullX` at line 8, for the OAM being drawn: the side comes
+from the object's WRAM position (at most a frame ahead, a few px, while the
+two candidates are 512 apart). Set at draw time rather than from the OAM
+upload hook (`dma_set_oam_xy_notify_hook`) because the raster snapshot
+restores OAM per field but not the full-X table: an upload-time value would
+belong to the next field. Nothing extra needs saving for rollback; the PPU
+still checks the low nine bits. Objects now reach the whole margin.
+Checked at 32:9 (RA0 and RA1): r0e/r50 gain the far-margin monster and sign,
+r1e's right-edge ghosts move to their left-margin places; 16:9 frames are
+byte-identical to the previous build.
+
+Limits: battles and the world-map sprite path (`$01:E633`) stay 4:3 / not
 extended.
+
+## 2026-12-07 night: snesrecomp 5f40329a (timing horizon on)
+
+Repinned from aa7fd521 to 5f40329a (35889507 cheaper interpreted opcodes and
+instruction hooks; 5f40329a compiles the timing horizon in by default).
+Existing build dirs keep a cached `SNESRECOMP_TIMING_HORIZON=OFF` from the
+opt-in era, which beats the new default: build-lto and build-lle were
+reconfigured with `-DSNESRECOMP_TIMING_HORIZON=ON` (a fresh configure gets
+ON). Regen: program manifest identical.
+
+Gate17 (build-lto vs build-lle, both with the horizon) is identical to
+gate16: boot RA0/RA1 pass, bosses 0/17 at RA0/1/2 (125.85M interpreted,
+80.3% native), rooms 0/101 at RA0/RA1, ref 36/101, talk 2/244 (r60/r61),
+the two known r06 BRKs, 5 gap entries. Wall time 981 s (gate16: 1107 s).
+Widescreen-on room sweeps on the same exe: 16:9 RA0 and 32:9 RA1 both widen
+100 of 101 rooms, no BRKs, WRAM differs from lle only in the OAM buffer.
+
