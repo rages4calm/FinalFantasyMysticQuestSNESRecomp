@@ -41,7 +41,10 @@ and say where you were.
 - **Widescreen** in the field, on the world map and in battle: 16:9, 21:9, 32:9, or
   fit to your screen. The extra width is drawn from the game's own map data, so the
   edges show the real room, not a stretched picture. Off by default.
-- TV-shaped 4:3 or square 8:7 pixels, window sizes, fullscreen, vsync, optional smoothing.
+- **Pixel shape**: TV-shaped 4:3, or square 8:7 pixels.
+- **Shaders** (optional, off by default): Sharp pixels, CRT, LCD grid, warm composite,
+  and the xBRZ / HQ2x-4x smooth upscalers. Switch them live from the settings menu.
+- Window sizes, fullscreen, vsync, optional smoothing.
 - High-resolution Mode 7 and no sprite-per-line limit.
 
 **Playing**
@@ -76,8 +79,8 @@ achievements off for that session and tells you why
 ([docs/RETROACHIEVEMENTS.md](docs/RETROACHIEVEMENTS.md)).
 
 **In-game settings menu** — press **Esc** on the keyboard or **Select+L** on a
-controller, at any point in the game. The game pauses behind it. Change fullscreen, widescreen and
-volume, turn cheats on and off as you play, set up the fixes and gameplay options
+controller, at any point in the game. The game pauses behind it. Change fullscreen, widescreen,
+pixel shape, shader and volume, turn cheats on and off as you play, set up the fixes and gameplay options
 for your next launch, check RetroAchievements, open save states, reset or quit.
 
 <p align="center"><img src="docs/images/settings-menu.png" alt="The in-game settings menu, with display, audio, cheat and bug-fix rows" width="512"></p>
@@ -191,3 +194,5 @@ against the bytes it expects so a wrong ROM can never be patched blind.
 This project's own source is under the PolyForm Noncommercial 1.0.0 license in [`LICENSE`](LICENSE). The toolkit
 carries its own terms (`snesrecomp/LICENSE`, `snesrecomp/THIRD_PARTY_ATTRIBUTION.md`).
 Neither covers the game itself, which is not distributed here.
+The shader presets in `assets/shaders` keep their own licenses, listed in `assets/shaders/_licenses`
+(Sharp, CRT, LCD and warm composite are CC0; xBRZ is GPL-3; HQx is LGPL-2.1).

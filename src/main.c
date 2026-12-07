@@ -81,6 +81,12 @@ static const SnesDesktopHostGame kGameHost = {
     /* In-game settings over the frozen game: Escape, or Select+L on a pad
      * (src/ffmq_settings.c lists the mods and cheats there). */
     .settings_menu       = 1,
+    /* Optional picture settings, off by default: pixel shape (TV 4:3,
+     * square 8:7) and the shared GLSL presets in assets/shaders (CRT, LCD,
+     * sharp pixels, xBRZ, HQx). Both are in the settings menu and the
+     * setup screen. */
+    .display_aspect_supported = 1,
+    .shader_supported    = 1,
     .on_machine_ready    = FfmqSettingsInstall,
 };
 
