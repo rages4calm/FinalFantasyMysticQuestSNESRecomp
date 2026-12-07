@@ -1460,3 +1460,36 @@ them wipe frames (battle entries in the $1E/$26/$62 walks; $14's exit and
 re-entry); looked at, then re-recorded (baseline a788ade7, 0/52 on recheck). Gate19 ran on the
 same change built from a working copy; the repinned build (d7337b82) gives
 the same 52 runs frame for frame and passes power-on.
+
+## 2026-12-07 night: battle-exit wipe; widescreen inventory done
+
+**Battle exit.** Leaving a battle (win, flee or give up) runs the field's box
+wipe: `windowsel` `$00222222`, `$2130` `$40`, then a mosaic zoom inside the
+box. `BattlePolicy` refused any mosaic (it was meant for the battle intro)
+and never scaled the window, so the first wipe frame snapped the widened
+battle to 4:3 and the rest closed pillarboxed. Now that wipe signature lets
+mosaic through (the intro's mosaic still keeps battles 4:3) and calls
+`PpuSetWidescreenWindowScale(0x3F, 0x01)` as the field does. The engine's
+mosaic grid already extends periodically into the margins (`PpuMosaicAt`).
+Checked frame by frame at 16:9 and 32:9 (give-up exit in room `$66`): the
+box closes over the whole widened picture, mosaic blocks run into the
+margins, enemies stay inside 256 (BG1 clamp).
+
+**What stays 4:3, and why that is final.** A survey build printed the PPU
+set-up of every pillarboxed frame across the room, boss and talk sweeps
+(16:9). Everything left is on black, so widening would change nothing:
+the logo/title (mode 7 `$42/$4B` and `$62/$69`, mode 1 `$62/$69`), name
+entry and file select (`$3B/$4B`), the battle intro before any layer is on
+(`$42/$4A`, TM `$00`), forced blank, and one sweep point (room `$05`,
+`r05_m16_0805`) whose staging leaves the display blanked the whole run (its
+4:3 picture is black too). Menus over the field keep their own pillarbox
+(BG maps are the menu's).
+
+Gate20 (4:3) identical to gate19 (boot RA0/RA1 pass, bosses 0/17 at
+RA0/1/2, 125.85M, 80.3%; rooms 0/101 RA0/RA1, ref 36/101; talk 2/244;
+the two known r06 BRKs; 5 gap entries; widescreen frames 0/52). Widescreen
+sweeps unchanged (rooms 16:9 RA0 and 32:9 RA1 widen 100/101 with
+OAM-only diffs, bosses 21:9 RA1 arrive, no BRKs). `wsframes.py` gained a
+`battleexit` scene (talk point `r66_m34_1905_o00_v77`, frames 1380-1500;
+the wipe ends at 1443): baseline re-recorded, 56 runs, the 52 old ones
+identical.

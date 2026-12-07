@@ -472,7 +472,12 @@ static void FieldPolicy(void)
 static int BattlePolicy(void)
 {
     const unsigned shown = g_ppu->screenEnabled[0] | g_ppu->screenEnabled[1];
-    if ((g_ppu->bgmode & 7) != 1 || (g_ppu->inidisp & 0x80) || g_ppu->mosaic & 0x0F ||
+    /* The way out of a battle is the field's box wipe (window 1 on every
+     * layer, clip to black outside, $2130 = $40) closing on the party, then
+     * a mosaic zoom inside it. Mosaic is otherwise the battle intro's, which
+     * stays 4:3. */
+    const int wipe = g_ppu->windowsel == 0x00222222 && (g_ppu->cgwsel & 0xC0) == 0x40;
+    if ((g_ppu->bgmode & 7) != 1 || (g_ppu->inidisp & 0x80) || (g_ppu->mosaic & 0x0F && !wipe) ||
         g_ppu->bgXsc[0] != 0x42 || g_ppu->bgXsc[1] != 0x4A || !(shown & 1))
         return 0;
     static int mode = -1;
@@ -488,6 +493,9 @@ static int BattlePolicy(void)
      * Those lines keep only the native backdrop: empty space in the margins.
      * (Repeating an edge strip instead smears the nebula streaks.) */
     PpuSetWidescreenLayerClampBand(g_ppu, 1, Ram(0x0A9C) == 0x00 ? 112 : kHudLine, kLastLine);
+    /* Scaled about the box's centre, the wipe covers the whole widened
+     * picture instead of cutting the margins off on its first frame. */
+    if (wipe) PpuSetWidescreenWindowScale(g_ppu, 0x3F, 0x01);
     static const uint8_t none[16];
     PpuWsEnableOamFullX(g_ppu, false);
     PpuWsSetOamLeftHints(g_ppu, none);
