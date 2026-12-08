@@ -14,7 +14,9 @@ How to play: start final-fantasy-mystic-quest.Companion.exe
   more and the launcher says so until you do.
 
   The setup\ folder holds the build program the launcher uses. You do not
-  need to open it.
+  need to open it. A FinalFantasyMysticQuestSNESRecomp.exe at the top of a
+  fresh download only opens the launcher (older launchers' Update needs it);
+  the launcher removes it the first time it starts.
 
 Extras (use them after the game is built; they work on the game in build\):
   Import Music Pack.cmd          CD-quality replacement music (MSU-1). Drop a

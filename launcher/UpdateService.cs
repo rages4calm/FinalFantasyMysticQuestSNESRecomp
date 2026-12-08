@@ -363,8 +363,10 @@ public static class UpdateService
             if (!target.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) throw new UpdateException($"The package contains an unsafe path ({entry.FullName}). It was refused.");
             files.Add(relative);
         }
-        foreach (var required in new[] { EngineName, LauncherName, "final-fantasy-mystic-quest.Companion.dll", SetupMarker })
+        foreach (var required in new[] { LauncherName, "final-fantasy-mystic-quest.Companion.dll", SetupMarker })
             if (!seen.Contains(required)) throw new UpdateException($"The package is missing {required}. It was refused.");
+        // The setup program: setup/ since 0.3.8, the top of the pack before.
+        if (!seen.Contains(SetupEngineName) && !seen.Contains(EngineName)) throw new UpdateException($"The package is missing {SetupEngineName}. It was refused.");
         foreach (var entry in zip.Entries) {
             var name = entry.FullName.Replace('\\', '/');
             if (name.EndsWith('/')) continue;
@@ -381,13 +383,21 @@ public static class UpdateService
     /// <summary>A release setup pack: SOURCE_REVISIONS ships only in release zips, so a developer's own game folder
     /// (an exe and this launcher, no source) is never replaced by a download.</summary>
     public const string SetupMarker = "SOURCE_REVISIONS";
-    public static bool IsInstalledRelease(string directory) => File.Exists(Path.Combine(directory, EngineName)) && File.Exists(Path.Combine(directory, LauncherName))
-        && File.Exists(Path.Combine(directory, SetupMarker));
+    public static bool IsInstalledRelease(string directory) =>
+        (File.Exists(Path.Combine(directory, "setup", EngineName)) || File.Exists(Path.Combine(directory, EngineName)))
+        && File.Exists(Path.Combine(directory, LauncherName)) && File.Exists(Path.Combine(directory, SetupMarker));
+    /// <summary>
+    /// Where the setup program sits in a package since 0.3.8. Packages also keep a small forwarder named
+    /// <see cref="EngineName"/> at the top: launchers up to 0.3.7 refuse a package without it, and it only opens this
+    /// launcher, which deletes it on start (SetupPack.RemoveOldSetupExe).
+    /// </summary>
+    public const string SetupEngineName = "setup/" + EngineName;
 
     public static bool IsGameRunning(string installDirectory)
     {
         // The setup program sits at the top; the game the player built runs from build\.
         return RunningImage.IsRunning(Path.Combine(installDirectory, EngineName))
+            || RunningImage.IsRunning(Path.Combine(installDirectory, "setup", EngineName))
             || RunningImage.IsRunning(Path.Combine(installDirectory, "build", EngineName));
     }
 

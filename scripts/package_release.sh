@@ -85,6 +85,15 @@ case "$PLATFORM" in
       echo "package_release.sh: the launcher in $LBIN is not built at $WANT_VER; run powershell -File launcher/build.ps1" >&2
       exit 1
     fi
+    # Companions up to 0.3.7 refuse an update package without
+    # FinalFantasyMysticQuestSNESRecomp.exe at its top, and the setup program
+    # now lives in setup\. The top keeps that name for a 90 KB forwarder that
+    # only opens the Companion; the Companion deletes it when it starts.
+    FWD_DIR="$BUILD_DIR/forwarder"
+    mkdir -p "$FWD_DIR"
+    "${CC:-clang}" -O2 -municode -mwindows player/forwarder/forward_to_companion.c \
+      -o "$FWD_DIR/FinalFantasyMysticQuestSNESRecomp.exe" -luser32
+    LAUNCHER_ARGS+=(--extra-file "$FWD_DIR/FinalFantasyMysticQuestSNESRecomp.exe=FinalFantasyMysticQuestSNESRecomp.exe")
     for f in "$LBIN"/*; do
       [ -f "$f" ] || continue
       b="$(basename "$f")"

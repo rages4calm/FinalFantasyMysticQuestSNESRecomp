@@ -16,14 +16,20 @@ using Companion.Launcher.Core;
 public static class SetupPack
 {
     public const string Marker = "SOURCE_REVISIONS", BuildFolder = "build", SetupFolder = "setup";
+    /// <summary>The top-level forwarder (player/forwarder) is about 90 KB; a real setup program is tens of MB.</summary>
+    public const long ForwarderMaxBytes = 1024 * 1024;
 
     /// <summary>The setup program: setup\ in current packs, the top of the pack in releases up to 0.3.7.</summary>
     public static string? SetupExe(string? pack)
     {
         if (pack is not { Length: > 0 }) return null;
-        foreach (var candidate in new[] { Path.Combine(pack, SetupFolder, GameProcess.ExeName), Path.Combine(pack, GameProcess.ExeName) })
-            if (File.Exists(candidate)) return candidate;
-        return null;
+        var current = Path.Combine(pack, SetupFolder, GameProcess.ExeName);
+        if (File.Exists(current)) return current;
+        // A 0.3.7-or-older pack. Since 0.3.8 the top holds only a small forwarder under this name (it opens the
+        // launcher), which must never be taken for the setup program.
+        var old = Path.Combine(pack, GameProcess.ExeName);
+        try { return File.Exists(old) && new FileInfo(old).Length > ForwarderMaxBytes ? old : null; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
 
     private static bool IsAscii(string text) => text.All(c => c < 128);

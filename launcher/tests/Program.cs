@@ -808,10 +808,17 @@ internal static class Program
         File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 2");
         Check(SetupPack.NeedsRebuild(pack), "an update changed SOURCE_REVISIONS: rebuild first");
         Check(SetupPack.Find(build) == pack && SetupPack.Find(pack) == pack, "either folder finds the pack");
-        // A pack updated from 0.3.7 still has the old setup program at the top: it goes, the setup\ one stays.
-        File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "old setup");
+        // The top-level forwarder (and a 0.3.7 setup program left by an update) goes; the setup\ one stays.
+        File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "forwarder");
+        Equal(Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), SetupPack.SetupExe(pack), "setup\\ wins over the top");
         Check(SetupPack.RemoveOldSetupExe(pack) && !File.Exists(Path.Combine(pack, GameProcess.ExeName))
               && SetupPack.SetupExe(pack) == Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), "the stale top-level setup program is removed");
+        // A pack with only a forwarder at the top and no setup\ is not a pack: Game setup must not run the forwarder.
+        var broken = Path.Combine(Scratch, "forwarder-only");
+        Directory.CreateDirectory(broken);
+        File.WriteAllText(Path.Combine(broken, SetupPack.Marker), "rev 1");
+        File.WriteAllBytes(Path.Combine(broken, GameProcess.ExeName), new byte[90 * 1024]);
+        Check(SetupPack.SetupExe(broken) is null && !SetupPack.IsPack(broken), "a forwarder is never taken for the setup program");
         var dev = Path.Combine(Scratch, "devcopy");
         Directory.CreateDirectory(dev);
         File.WriteAllText(Path.Combine(dev, GameProcess.ExeName), "game");
@@ -839,8 +846,10 @@ internal static class Program
         var stage = Path.Combine(root, "stage");
         var files = UpdateService.ExtractVerified(zip, stage, top);
         Check(files.Contains(UpdateService.LauncherName) && files.Contains(SetupPack.Marker) && files.Contains(SetupPack.SetupFolder + "/" + GameProcess.ExeName), "the zip carries the launcher, the setup program and SOURCE_REVISIONS");
-        Check(!files.Contains(GameProcess.ExeName) && files.Count(f => !f.Contains('/') && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) == 1,
-            "the only program at the top of the zip is the launcher: " + string.Join(", ", files.Where(f => !f.Contains('/') && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))));
+        var topExes = files.Where(f => !f.Contains('/') && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).OrderBy(f => f, StringComparer.Ordinal).ToList();
+        Equal(GameProcess.ExeName + "|" + UpdateService.LauncherName, string.Join("|", topExes), "the top holds the launcher and the forwarder older launchers' updaters require");
+        Check(new FileInfo(Path.Combine(stage, top, GameProcess.ExeName)).Length < SetupPack.ForwarderMaxBytes, "the top-level exe is the small forwarder, not a second launcher");
+        Check(SetupPack.SetupExe(Path.Combine(stage, top)) == Path.Combine(stage, top, SetupPack.SetupFolder, GameProcess.ExeName), "the build uses setup\\, never the forwarder");
         Check(!files.Any(f => f.StartsWith("build/", StringComparison.OrdinalIgnoreCase) || f.StartsWith("src/gen/", StringComparison.OrdinalIgnoreCase)
                               || f.Equals("config.ini", StringComparison.OrdinalIgnoreCase) || f.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)),
             "the zip ships nothing the updater keeps for the player (build/, src/gen/, saves/, config.ini)");
