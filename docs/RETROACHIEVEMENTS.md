@@ -71,6 +71,7 @@ game leaves this session's achievements alone.
 | Gameplay | Difficulty | **off** | Changes monster HP, attack and magic |
 | Gameplay | No white magic on enemies | **off** | Changes what Cure, Heal and Life can target |
 | Gameplay | Faster battle messages | on | Only message timing changes |
+| Gameplay | Switch weapons while walking | on | Only when L/R work changes |
 | Bug fixes | Life kills undead | **off** | Changes what the Life spell does |
 | Bug fixes | Silence works | **off** | Enemies can now silence you |
 | Bug fixes | Pazuzu stays on floor 6 | **off** | Changes Pazuzu's Tower |

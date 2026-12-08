@@ -94,3 +94,14 @@ default_enabled = false
 [[plugin]]
 feature = "battle_speed"
 id = "ffmq.battle_speed"
+
+[[feature]]
+id = "weapon_switch_walking"
+name = "Switch weapons while walking"
+description = "L and R change your weapon while you hold a direction too. The original game only lets you switch while standing still."
+group = "Controls"
+default_enabled = true
+
+[[plugin]]
+feature = "weapon_switch_walking"
+id = "ffmq.weapon_switch_walking"

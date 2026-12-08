@@ -232,6 +232,48 @@ static void ActivateBattleSpeed(void)
             kDamageHoldFrames);
 }
 
+/* ---- weapon switch while walking --------------------------------------- *
+ * L and R cycle the weapon through $00:8ACF / $8AF8, reached from the input
+ * dispatcher at $00:8966. Both first call the gate at $00:8B57, which in the
+ * field refuses while any held button other than L, R or Y is down:
+ * LDA $92 ; AND #$BFCF, then the caller's BNE. Walking holds a direction,
+ * so the switch only ever worked standing still. The hook, on the SEP #$30
+ * after the AND (A still 16-bit, SEP keeps Z), drops the D-pad bits from that
+ * test when the press being handled is L or R ($07 bits 4-5). A, B, X,
+ * Start and Select still block, and the Y routine that shares the gate is
+ * unchanged. The switch itself touches only $1031, the stats and the status
+ * bar icon, never the walking sprite. */
+enum { kWeaponGateHook = 0x008B65 };
+
+uint32 FfmqWeaponSwapWhileWalking(CpuState *cpu, uint32 pc24)
+{
+    (void)pc24;
+    if (cpu->ram[0x07] & 0x30) {
+        cpu->A &= ~0x0F00u;
+        cpu->_flag_Z = (cpu->A & 0xFFFF) == 0;
+    }
+    return 0;
+}
+
+/* The walking step ($01:935D) masks L, R and Y in $8E ($01:8B76) until it
+ * ends, and with a direction held the next step masks again in the same
+ * frame, so the dispatcher never saw an L or R press while walking. Right
+ * after the mask, L and R come back on; Y stays masked as in the game. */
+enum { kStepMaskHook = 0x019360 };
+
+uint32 FfmqWeaponSwapDuringStep(CpuState *cpu, uint32 pc24)
+{
+    (void)pc24;
+    cpu->ram[0x8E] |= 0x30;
+    return 0;
+}
+
+static void ActivateWeaponSwap(void)
+{
+    Arm(kWeaponGateHook, 1, "weapon switch while walking");
+    Arm(kStepMaskHook, 1, "weapon switch while walking");
+}
+
 /* ---- XP / GP multipliers ----------------------------------------------- */
 
 static int s_xp_mult = 1, s_gp_mult = 1;
@@ -451,6 +493,8 @@ static void ResetAll(void)
     snes_mod_hook_arm(kPazuzuHook, false);
     snes_mod_hook_arm(kMsgSpeedHook, false);
     snes_mod_hook_arm(kDamageHoldHook, false);
+    snes_mod_hook_arm(kWeaponGateHook, false);
+    snes_mod_hook_arm(kStepMaskHook, false);
     snes_mod_hook_arm(kMusicStartHook, false);
     snes_mod_hook_arm(kMusicKeepHook, false);
     snes_mod_hook_arm(kMusicCmdHook, false);
@@ -474,6 +518,7 @@ SNES_MOD_CONSTRUCTOR(ffmq_qol_register)
     snes_mod_register_activation_plugin("ffmq.fix.pazuzu_floor6", ActivatePazuzu);
     snes_mod_register_activation_plugin("ffmq.rewards", ActivateRewards);
     snes_mod_register_activation_plugin("ffmq.battle_speed", ActivateBattleSpeed);
+    snes_mod_register_activation_plugin("ffmq.weapon_switch_walking", ActivateWeaponSwap);
     snes_mod_register_activation_plugin("ffmq.music", ActivateMusic);
     snes_mod_register_activation_plugin("ffmq.difficulty", ActivateDifficulty);
     snes_mod_register_activation_plugin("ffmq.no_white_on_enemies", ActivateNoWhiteOnEnemies);

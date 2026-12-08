@@ -27,6 +27,7 @@ const FfmqRaRule kFfmqRaRules[] = {
     {"ffmq.gameplay", "difficulty",           1, "Difficulty is on"},
     {"ffmq.gameplay", "no_white_on_enemies",  1, "No white magic on enemies is on"},
     {"ffmq.gameplay", "battle_speed",         0, NULL},   /* message timing only */
+    {"ffmq.gameplay", "weapon_switch_walking", 0, NULL},  /* controls only: the same switch, also while walking */
     {"ffmq.fixes",    "life_undead",          1, "Life kills undead is on"},
     {"ffmq.fixes",    "silence",              1, "Silence works is on"},
     {"ffmq.fixes",    "pazuzu_floor6",        1, "Pazuzu stays on floor 6 is on"},
