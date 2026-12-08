@@ -52,7 +52,7 @@ and say where you were.
 
 **Playing**
 - **Run-ahead** (0–4 frames) to take out the SNES's built-in input delay.
-- **Hold to run** (Y by default): Benjamin walks at double speed while you hold it.
+- **Hold to run** (R2 on a controller, Right Shift on the keyboard): Benjamin walks at double speed while you hold it. SNES games never use the L2/R2 triggers, so running clashes with nothing; pick another button (or Off) under Hold to run on the launcher's Buttons page.
 - Save states (10 slots plus a menu), rewind, turbo and screenshots.
 - Keyboard and up to two controllers, rebindable.
 
@@ -149,6 +149,7 @@ follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
 | Key | Action |
 |---|---|
 | Esc | Settings menu (Select+L on a controller) |
+| Hold Right Shift | Run (hold R2 on a controller) |
 | Alt+Enter | Fullscreen |
 | F1–F10 / Shift+F1–F10 | Load / save state |
 | F11 | Save state menu |

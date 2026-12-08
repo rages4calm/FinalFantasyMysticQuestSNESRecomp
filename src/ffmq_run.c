@@ -42,7 +42,7 @@
  * player step always is. (A push the same way you hold would still run; it
  * waits for the step, ends on the grid, and only finishes sooner.) Once a
  * step is armed, any held direction keeps it running: a step always ends
- * the way it started, so turning or letting go of Y for a frame mid-step
+ * the way it started, so turning or letting go of the run button for a frame mid-step
  * picks the run back up at the next even counter, as before.
  *
  * Nothing else in the game is sped up: the step loop runs once per frame
@@ -52,8 +52,16 @@
  * Benjamin, the camera that follows him and the map columns streamed in as
  * he covers more ground change faster.
  *
- * Button: Y by default. A file "run_button.txt" beside the exe may name
- * another (B, Y, X, A, L, R, SELECT) or OFF. */
+ * Button: the controller's R2 trigger by default, or Select (Right Shift on
+ * the keyboard). Neither is a button the game uses in the field (tested
+ * 2026-12-07 in room $13: Y toggles the ally's AUTO/MANUAL flag $10A0, L and
+ * R write $1031, A/B/X/START all act; SELECT changes nothing), and the SNES
+ * pad has no L2/R2 at all, so the trigger comes from the host
+ * (snesrecomp_host_pad_trigger_held). Y was the default until then and
+ * flipped the ally to manual on every run. A file "run_button.txt" beside the
+ * exe may name another: R2 or L2 (each also takes Select, so the keyboard
+ * still runs), or one SNES button (B, Y, X, A, L, R, SELECT), or OFF. The
+ * launcher writes it. */
 #include "ffmq_run.h"
 #include "ffmq_bridge.h"
 
@@ -62,16 +70,18 @@
 
 #include "common_rtl.h"
 #include "host_paths.h"
+#include "desktop/host_api.h"
 #include "snes/snes.h"
 
 extern Snes *g_snes;
 
 enum { kRunSpeed = 2 };
-static uint16_t s_mask = 0x002; /* runner pad order: B=1 Y=2 SELECT=4 ... */
+static uint16_t s_mask = 0x004; /* runner pad order: B=1 Y=2 SELECT=4 ... */
+static int s_trigger = 1;      /* -1 none, 0 L2, 1 R2 (player 1's controller) */
 /* $1928 holds our speed; the counter seen at the previous frame. */
 typedef struct { int ours; int prev; int armed; uint16_t prev_pad; } RunState;
 static RunState s_run = {0, -1, 0, 0};
-static const char *s_name = "Y";
+static const char *s_name = "R2";
 
 void FfmqRunInitialize(void) {
     char path[1100], word[32] = "";
@@ -80,12 +90,13 @@ void FfmqRunInitialize(void) {
     if (!f) return;
     if (fscanf(f, "%31s", word) != 1) word[0] = 0;
     fclose(f);
-    static const struct { const char *name; uint16_t mask; } k[] = {
-        {"B", 0x001}, {"Y", 0x002}, {"SELECT", 0x004}, {"A", 0x100},
-        {"X", 0x200}, {"L", 0x400}, {"R", 0x800}, {"OFF", 0},
+    static const struct { const char *name; uint16_t mask; int trigger; } k[] = {
+        {"R2", 0x004, 1}, {"L2", 0x004, 0},
+        {"B", 0x001, -1}, {"Y", 0x002, -1}, {"SELECT", 0x004, -1}, {"A", 0x100, -1},
+        {"X", 0x200, -1}, {"L", 0x400, -1}, {"R", 0x800, -1}, {"OFF", 0, -1},
     };
     for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++)
-        if (!_stricmp(word, k[i].name)) { s_mask = k[i].mask; s_name = k[i].name; return; }
+        if (!_stricmp(word, k[i].name)) { s_mask = k[i].mask; s_trigger = k[i].trigger; s_name = k[i].name; return; }
 }
 
 const char *FfmqRunButtonName(void) { return s_name; }
@@ -109,7 +120,10 @@ void FfmqRunBeforeFrame(void) {
      * (FFMQ_POLLS) the host's are empty; the next recorded read stands in. */
     uint16_t pad = g_snes->input1_currentState;
     FfmqBridgePollNext(&pad);
-    int want = s_mask && (pad & s_mask) && (pad & 0x0F0); /* run + a direction */
+    /* The trigger is live host state, the same on a speculative frame as on
+     * the real one it predicts. */
+    const int held = (s_mask && (pad & s_mask)) || (s_trigger >= 0 && snesrecomp_host_pad_trigger_held(0, s_trigger));
+    int want = held && (pad & 0x0F0); /* run + a direction */
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
     const int prev = st->prev;
     const uint16_t prev_pad = st->prev_pad;

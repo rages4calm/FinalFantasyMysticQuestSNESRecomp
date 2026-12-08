@@ -36,6 +36,7 @@ internal static class Program
             Test("a new package shows up with no launcher change; .cheats go to Cheats", NewPackagesAppear);
             Test("config.ini: only changed keys are written; comments, unknown keys, maps, BOM, CRLF stay", ConfigRoundTrip);
             Test("widescreen.txt holds the widescreen shape", WidescreenShape);
+            Test("run_button.txt holds the hold-to-run button; no file is R2", RunButton);
             Test("no config.ini yet: game settings are refused, launcher settings still save", MissingConfigRefused);
             Test("a file changed outside the launcher is a conflict, and nothing is written", StaleConflict);
             Test("a failed write puts the earlier files back", CommitRollsBack);
@@ -413,6 +414,19 @@ internal static class Program
         Equal("32:9\n", File.ReadAllText(Path.Combine(game, "widescreen.txt")), "widescreen.txt");
         File.WriteAllText(Path.Combine(game, "widescreen.txt"), "nonsense");
         Equal("fit", adapter.ReadSettings(GameAdapter.Original).Values[NativeConfig.WidescreenShapeId].GetString(), "unknown word reads as Fit, as the game does");
+    }
+
+    private static void RunButton()
+    {
+        var game = MakeGame("runbutton", Config, repoMods: false);
+        var adapter = Adapter(game);
+        Equal("R2", adapter.ReadSettings(GameAdapter.Original).Values[NativeConfig.RunButtonId].GetString(), "no run_button.txt reads as R2, the game's default");
+        File.WriteAllText(Path.Combine(game, "run_button.txt"), "y\n");
+        Equal("Y", adapter.ReadSettings(GameAdapter.Original).Values[NativeConfig.RunButtonId].GetString(), "first word, any case");
+        Apply(adapter, values => values[NativeConfig.RunButtonId] = OptionValue.From("SELECT"));
+        Equal("SELECT\n", File.ReadAllText(Path.Combine(game, "run_button.txt")), "run_button.txt");
+        File.WriteAllText(Path.Combine(game, "run_button.txt"), "nonsense");
+        Equal("R2", adapter.ReadSettings(GameAdapter.Original).Values[NativeConfig.RunButtonId].GetString(), "unknown word reads as R2, as the game does");
     }
 
     private static void MissingConfigRefused()

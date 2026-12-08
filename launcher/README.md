@@ -44,6 +44,9 @@ found and exits 0 if Play would work.
 - **Display** and **Audio**: the game's own `config.ini` keys, plus `widescreen.txt` for the widescreen shape. Only
   changed keys are written; comments, unknown keys, `[KeyMap]` and `[GamepadMap]` stay as they were. If the game has
   never run there is no `config.ini` yet: start it once first.
+- **Buttons**: Hold to run, saved as one word in `run_button.txt` beside the game (read by `src\ffmq_run.c`). No file
+  means R2: the controller's R2 trigger, plus Select (Right Shift on the keyboard). L2, Select only, any SNES button
+  or Off can be chosen; the ones the game also uses (Y switches the ally Auto/Manual, L/R change weapon) say so.
 - **Mods** and **Cheats**: every package in `mods\preloaded\packages`, read from its `manifest.toml` when the launcher
   opens. Each feature is an on/off switch and each of its options sits under it. Packages whose id ends in `.cheats`
   go on Cheats. Choices are saved in `mods\preloaded\state.toml`, the way the game saves them. A new package needs no

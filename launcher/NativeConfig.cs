@@ -13,8 +13,8 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 /// </summary>
 public static class NativeConfig
 {
-    public const string ConfigFile = "config.ini", WidescreenFile = "widescreen.txt";
-    public const string RetroAchievementsId = "retroachievements.enabled", WidescreenShapeId = "video.widescreen-shape", WorldZoomId = "video.world-zoom";
+    public const string ConfigFile = "config.ini", WidescreenFile = "widescreen.txt", RunButtonFile = "run_button.txt";
+    public const string RetroAchievementsId = "retroachievements.enabled", WidescreenShapeId = "video.widescreen-shape", WorldZoomId = "video.world-zoom", RunButtonId = "input.run-button";
 
     private sealed record Field(string Section, string Key, OptionDefinition Option);
 
@@ -68,6 +68,15 @@ public static class NativeConfig
         "Shows more of the map around you in towns, dungeons and on the world map. Used while Widescreen is on. Menus and battles stay their normal size. Also in the game's settings menu (VIEW).",
         Choices: new[] { new ChoiceItem("100", "Off"), new ChoiceItem("125", "1.25x"), new ChoiceItem("150", "1.5x") });
 
+    // run_button.txt: one word, read by src/ffmq_run.c. No file means R2 (with Select / Right Shift).
+    private static readonly OptionDefinition RunButton = new(RunButtonId, "Buttons", "Hold to run", OptionKind.Choice, OptionValue.From("R2"),
+        "The button you hold to walk at double speed. R2 and L2 are the controller's lower triggers, which SNES games never use, so they clash with nothing; with either, Select (Right Shift on the keyboard) runs too. Y also switches your ally between Auto and Manual, and L/R also change your weapon. Takes effect the next time the game starts.",
+        Choices: new[] { new ChoiceItem("R2", "R2 trigger (recommended)"), new ChoiceItem("L2", "L2 trigger"),
+                         new ChoiceItem("SELECT", "Select only"), new ChoiceItem("Y", "Y (also toggles ally Auto/Manual)"),
+                         new ChoiceItem("L", "L (also changes weapon)"), new ChoiceItem("R", "R (also changes weapon)"),
+                         new ChoiceItem("A", "A (the game uses it too)"), new ChoiceItem("B", "B (the game uses it too)"),
+                         new ChoiceItem("X", "X (the game uses it too)"), new ChoiceItem("OFF", "Off") });
+
     /// <summary>In the order the pages show them: Widescreen shape and World zoom out sit under Widescreen.</summary>
     public static IEnumerable<OptionDefinition> Options
     {
@@ -78,10 +87,11 @@ public static class NativeConfig
                 yield return field.Option;
                 if (field.Option.Id == "video.widescreen") { yield return WidescreenShape; yield return WorldZoom; }
             }
+            yield return RunButton;
         }
     }
 
-    public static bool Owns(string id) => id == WidescreenShapeId || id == WorldZoomId || Fields.Any(field => field.Option.Id == id);
+    public static bool Owns(string id) => id == WidescreenShapeId || id == WorldZoomId || id == RunButtonId || Fields.Any(field => field.Option.Id == id);
 
     public static (Dictionary<string, JsonElement> Values, string Revision) Read(string gameFolder)
     {
@@ -95,7 +105,9 @@ public static class NativeConfig
         var (shape, zoom, shapeRevision) = ReadShape(gameFolder);
         values[WidescreenShapeId] = OptionValue.From(shape);
         values[WorldZoomId] = OptionValue.From(zoom);
-        return (values, configRevision + "+" + shapeRevision);
+        var (run, runRevision) = ReadRunButton(gameFolder);
+        values[RunButtonId] = OptionValue.From(run);
+        return (values, configRevision + "+" + shapeRevision + "+" + runRevision);
     }
 
     /// <summary>The file writes for the changed native values. Throws when config.ini does not exist yet.</summary>
@@ -137,7 +149,23 @@ public static class NativeConfig
             var text = after[WidescreenShapeId].GetString()! + "\n" + (zoom == "100" ? "" : "zoom=" + zoom + "\n");
             edits.Add(new(store.FilePath, bytes, revision, Encoding.ASCII.GetBytes(text)));
         }
+        if (Changed(RunButtonId))
+        {
+            var store = new NativeFileStore(Path.Combine(gameFolder, RunButtonFile));
+            var (bytes, revision) = store.Read();
+            edits.Add(new(store.FilePath, bytes, revision, Encoding.ASCII.GetBytes(after[RunButtonId].GetString()! + "\n")));
+        }
         return edits;
+    }
+
+    /// <summary>The game reads the first word, any case; a name it does not know leaves the default R2, so that is what is shown.</summary>
+    private static (string Button, string Revision) ReadRunButton(string gameFolder)
+    {
+        var (bytes, revision) = new NativeFileStore(Path.Combine(gameFolder, RunButtonFile)).Read();
+        if (bytes is null) return ("R2", revision);
+        var word = Encoding.UTF8.GetString(bytes).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+        var known = RunButton.Choices!.FirstOrDefault(choice => string.Equals(choice.Value, word, StringComparison.OrdinalIgnoreCase));
+        return (known?.Value ?? "R2", revision);
     }
 
     private static (string Shape, string Zoom, string Revision) ReadShape(string gameFolder)

@@ -371,7 +371,7 @@ IRQ-to-main handover breaks), not more observed directives.
 - Caching it: uncapped fps went from 120 to 211 on f100000. The worst frame across four sweep points is now about 8 ms.
 - Upstream on the fork as 27f33ad2 (plus three other hot-path getenv caches); the port is pinned there now.
 
-**Hold-to-run** lives in `src/ffmq_run.c`. Y by default; `run_button.txt` beside the exe can name B/Y/X/A/L/R/SELECT or OFF.
+**Hold-to-run** lives in `src/ffmq_run.c`. Y by default at the time (R2 since 2026-12-07, see the end of this file); `run_button.txt` beside the exe can name B/Y/X/A/L/R/SELECT or OFF.
 - How walking works: `$1928` is the walk speed and `$1926` is the step counter. The counter is set to $0F at each step and has the speed subtracted every frame (`$01:93AD`). The per-frame delta is `$1928 * dir` via the PPU multiplier (`$01:8C83`).
 - Running sets speed 2 only when the counter is odd or idle, which keeps the hero on the grid.
 - It only applies while speed is 1 and a direction is held, so scripted movement is left alone.
@@ -1537,3 +1537,11 @@ Three default-off packages on the Mods page, all in `src/ffmq_qol.c`. Code chang
 - Verified: import from a zip (3 tracks, a fake 4th rejected) → the game logged "3 of 26 songs replaced from track files" and played song `$18` from its file; re-import keeps one `ffmq.music` entry; `/remove` cleans up.
 - The song table in `docs/GAME_FLAGS.md` now follows Conn's track map; the earlier names for `$02`, `$03` and `$19` were wrong.
 - recomp-ui bumped to upstream `7b519c0`.
+
+## 2026-12-07 late: hold-to-run moves off Y to R2
+
+- **Why:** Y is the game's ally AUTO/MANUAL toggle, so every run flipped Tristam (Carl's playtest). Button test in room $13 (WRAM diff after one press): Y writes `$10A0`, L and R write `$1031`, A/B/X/Start all act, **Select changes nothing** in the field.
+- **Now:** default is the controller's **R2** trigger plus Select (Right Shift on the keyboard). `run_button.txt` takes R2, L2 (each also takes Select), any SNES button, or OFF. The SNES pad has no L2/R2, so the trigger comes from a new host accessor `snesrecomp_host_pad_trigger_held(seat, right)` (fork: `runner/src/desktop/host_api.h` + `host_main.c`); it is live host state, not latched input, replays or netplay.
+- **Launcher:** new **Buttons** page, "Hold to run" (`NativeConfig.cs`, writes `run_button.txt`; no file reads as R2). Test "run_button.txt holds the hold-to-run button; no file is R2".
+- **Sweep:** `prepare_job` now always writes `run_button.txt` (Y, or OFF with run_off), so the EXPLORE scripts' `+y` walks still run as before.
+- Verified headless (no file): right+select runs (60 speed-2 frames), right+y walks at speed 1.
