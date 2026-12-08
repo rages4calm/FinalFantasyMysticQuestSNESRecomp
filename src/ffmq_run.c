@@ -66,6 +66,7 @@
 #include "ffmq_bridge.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "common_rtl.h"
@@ -79,8 +80,8 @@ enum { kRunSpeed = 2 };
 static uint16_t s_mask = 0x004; /* runner pad order: B=1 Y=2 SELECT=4 ... */
 static int s_trigger = 1;      /* -1 none, 0 L2, 1 R2 (player 1's controller) */
 /* $1928 holds our speed; the counter seen at the previous frame. */
-typedef struct { int ours; int prev; int armed; uint16_t prev_pad; } RunState;
-static RunState s_run = {0, -1, 0, 0};
+typedef struct { int ours; int prev; int armed; uint16_t prev_pad; int comp; } RunState;
+static RunState s_run = {0, -1, 0, 0, 0};
 static const char *s_name = "R2";
 
 void FfmqRunInitialize(void) {
@@ -122,13 +123,36 @@ void FfmqRunBeforeFrame(void) {
     FfmqBridgePollNext(&pad);
     /* The trigger is live host state, the same on a speculative frame as on
      * the real one it predicts. */
-    const int held = (s_mask && (pad & s_mask)) || (s_trigger >= 0 && snesrecomp_host_pad_trigger_held(0, s_trigger));
+    static int force = -1;   /* FFMQ_RUN_FORCE=1: held throughout (replaying a session without its trigger) */
+    if (force < 0) { const char *e = getenv("FFMQ_RUN_FORCE"); force = e && *e == '1'; }
+    const int held = force || (s_mask && (pad & s_mask)) || (s_trigger >= 0 && snesrecomp_host_pad_trigger_held(0, s_trigger));
     int want = held && (pad & 0x0F0); /* run + a direction */
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
     const int prev = st->prev;
     const uint16_t prev_pad = st->prev_pad;
     st->prev = counter;
     st->prev_pad = pad;
+    if (st->comp) {
+        /* The frame after a make-up frame (below): back to walking speed. */
+        if (speed == 0) g_ram[0x1928] = 1;
+        st->comp = 0;
+        return;
+    }
+    if (st->ours && speed == kRunSpeed && prev - counter == 1) {
+        /* Not the step loop that counts down by the speed: $01:97B4 and
+         * $01:9DC0 (stairs, ice, scripted hops; Bone Dungeon, Aquaria)
+         * DEC $1926 by one a frame but still move $1928 pixels, so speed 2
+         * there moved this frame 2 pixels for a count of 1. The 2026-12-07
+         * playtest: 1 to 7 pixels of drift per step, the map and its NPCs
+         * off the grid until the next room. One frame at speed 0 (moves 0,
+         * counts 1) makes the two frames 2 pixels, as walking them would,
+         * and the rest of the step walks. */
+        g_ram[0x1928] = 0;
+        st->comp = 1;
+        st->ours = 0;
+        st->armed = 0;
+        return;
+    }
     if (st->ours && speed != kRunSpeed && speed != 1) st->ours = 0; /* a script took over */
     static const uint16_t kFacingBit[4] = {0x010, 0x080, 0x020, 0x040}; /* up right down left */
     const uint8_t facing = g_ram[0x0E8B];

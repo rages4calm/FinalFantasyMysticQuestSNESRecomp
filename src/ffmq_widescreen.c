@@ -344,6 +344,7 @@ static unsigned RoomFiller(void)
     return best;
 }
 
+static unsigned s_flag_xor;   /* Prove: try the other level's cells ($80) */
 static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
 {
     const unsigned w = Src(0x1924), h = Src(0x1925);
@@ -351,7 +352,7 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
     if (layer) { mx += Src(0x1A56); my += Src(0x1A57); }
     mx %= w; my %= h;
     const unsigned base = layer ? (Src(0x1A4A) | Src(0x1A4B) << 8) : 0;
-    const unsigned flag = layer ? 0 : (Src(0x19B4) << 4) & 0x80;
+    const unsigned flag = layer ? 0 : ((Src(0x19B4) << 4) & 0x80) ^ s_flag_xor;
     unsigned b = Src(0x18000 + ((my * w + mx + base) & 0x7FFF));
     if ((b ^ flag) & 0x80) b = 0x80;
     if (s_fill_voids && !layer) {
@@ -377,11 +378,49 @@ static int s_band_override;   /* drawing the zoomed field's extra rows */
 typedef struct { int bias_x, bias_y; } Bias;
 static Bias s_bias;
 
+/* Past a room edge, only as much of the wrapped far side as the native
+ * picture itself shows (at least 2 metatiles); beyond that the outermost
+ * wrapped pair of metatiles repeats. FFMQ's camera does not stop at an edge,
+ * so the game shows a little of the far side, but the margins at full width
+ * reached a long way into it: at Foresta's west edge a second copy of the
+ * east side of town, houses and all (2026-12-07 playtest). The rest of the
+ * margin now continues the border (the trees, the wall) the way the picture
+ * leaves it. lo/hi: the native view, room pixels; size: the room's. */
+static int s_edge_on, s_view_lo[2], s_view_hi[2];
+static int EdgeFold(int u, int lo, int hi, int size)
+{
+    if (u < 0) {
+        int d = -lo;
+        d = d < 32 ? 32 : (d + 31) & ~31;
+        return -u <= d ? u : -d + (((u + d) % 32) + 32) % 32;
+    }
+    if (u >= size) {
+        int o = hi - size;
+        o = o < 32 ? 32 : (o + 31) & ~31;
+        const int e = size + o;
+        return u < e ? u : e - 32 + (u - e) % 32;
+    }
+    return u;
+}
+
+/* A room pixel with its bias (see Bias), folded as above. */
+static void FoldPixel(int layer, uint32_t *px, uint32_t *py)
+{
+    if (!s_edge_on || layer) return;
+    const int w = 16 * Src(0x1924), h = 16 * Src(0x1925);
+    const int u = EdgeFold((int)*px - s_bias.bias_x, s_view_lo[0], s_view_hi[0], w);
+    const int v = EdgeFold((int)*py - s_bias.bias_y, s_view_lo[1], s_view_hi[1], h);
+    *px = (uint32_t)(u + s_bias.bias_x);
+    *py = (uint32_t)(v + s_bias.bias_y);
+}
+
 static WsShadowSource Provide(void *context, uint32_t tx, uint32_t ty, uint16_t *entry)
 {
     const int layer = (int)(intptr_t)context;
+    uint32_t px = tx * 8, py = ty * 8;
+    FoldPixel(layer, &px, &py);
     s_fill_voids = 1;
-    *entry = RoomEntry(layer, tx * 8, ty * 8);
+    *entry = RoomEntry(layer, px, py);
     s_fill_voids = 0;
     return s_band_override ? kWsShadowOverride : kWsShadowExact;
 }
@@ -401,9 +440,17 @@ static void Camera(int layer, int *x, int *y)
     *x = cx; *y = cy;
 }
 
-/* Sampled native cells of the picture against the resolver. A frame passes
- * with at most one miss (a column upload can be in flight at the edge). */
+/* Sampled native cells of the picture against the resolver: 40 cells, 8
+ * across by 5 down. A run starts with at most kProofStart misses (a column
+ * upload can be in flight at the edge) and goes on with at most kProofKeep:
+ * in play a few cells legitimately differ from the room data for a while
+ * (a row the streamer drew before the hero changed level, a tile an event
+ * changed in VRAM only), and the old rule (one miss in 16) dropped the
+ * picture to 4:3 for seconds at a time there (2026-12-07 playtest, Bone
+ * Dungeon and Aquaria; the stale row is one whole sample row, 8 cells).
+ * A wrong camera or another room misses far more. */
 typedef struct { int misses, distinct; } Proof;
+enum { kProofCells = 40, kProofStart = 2, kProofKeep = 10 };
 
 static Proof Prove(int layer, int cam_x, int cam_y)
 {
@@ -414,16 +461,31 @@ static Proof Prove(int layer, int cam_x, int cam_y)
     const unsigned h = g_ppu->hScroll[layer], v = g_ppu->vScroll[layer];
     Proof p = {0, 0};
     uint16_t first = 0;
-    for (int i = 0; i < 16; i++) {
-        const int x = kX[i & 7] + (i >> 3) * 16, row = kRow[i % 5];
+    for (int i = 0; i < kProofCells; i++) {
+        const int r = i >> 3, x = kX[i & 7] + (r & 1) * 16, row = kRow[r];
         /* 64x32 maps ($41/$49): right half at +$400. 64x64 ($4B): also the
          * bottom half at +$800. */
         const unsigned cx = ((x + h) >> 3) & 63, cy = ((row + v) >> 3) & (tall ? 63 : 31);
         const unsigned addr = base + ((cx & 32) << 5) + ((cy & 32) << 6) + ((cy & 31) << 5) + (cx & 31);
         const uint16_t native = g_ppu->vram[addr & 0x7FFF];
-        const uint16_t mine = RoomEntry(layer, (uint32_t)(cam_x + s_bias.bias_x + x),
-                                        (uint32_t)(cam_y + s_bias.bias_y + row));
-        if (native != mine) p.misses++;
+        const uint32_t wx = (uint32_t)(cam_x + s_bias.bias_x + x), wy = (uint32_t)(cam_y + s_bias.bias_y + row);
+        uint16_t mine = RoomEntry(layer, wx, wy);
+        if (native != mine && !layer) {
+            /* Rooms with two levels ($19B4 bit 3: Aquaria's ice, Bone
+             * Dungeon): a hop between them flips the level at once, but the
+             * picture is only redrawn as rows stream in, so for a while
+             * cells of the other level are still on screen. They prove
+             * this room as well as current ones do. */
+            s_flag_xor = 0x80;
+            const uint16_t other = RoomEntry(layer, wx, wy);
+            s_flag_xor = 0;
+            if (native == other) mine = other;
+        }
+        if (native != mine) {
+            p.misses++;
+            if (s_log > 2)
+                fprintf(stderr, "[ffmq_ws]   miss L%d x=%d row=%d native=%04X mine=%04X\n", layer, x, row, native, mine);
+        }
         if (i == 0) first = native;
         else if (native != first) p.distinct = 1;
     }
@@ -463,33 +525,61 @@ static void FieldPolicy(void)
         (shown & 1);
     int field = picture && w >= 32 && w <= 64 && h >= 32 && h <= 64;
     int cam_x = 0, cam_y = 0, second = 0, ox = 0, oy = 0, cam1_x = 0, cam1_y = 0;
-    Proof p0 = {16, 0}, p1 = {0, 1};
+    Proof p0 = {kProofCells, 0}, p1 = {0, 1};
     s_frozen = 0;
     if (field) {
         s_bias.bias_x = 2 * 16 * w;
         s_bias.bias_y = 2 * 16 * h;
-        Camera(0, &cam_x, &cam_y);
-        /* WRAM can be a frame ahead of the picture: on the frame a step is
-         * decided the hero's tile ($0E89/$0E8A) has moved while the picture
-         * has not, a whole metatile off. Try the neighbouring metatile
-         * cameras; the proof picks the one the picture shows. */
-        static const int8_t kTry[5][2] = {{0, 0}, {-16, 0}, {16, 0}, {0, -16}, {0, 16}};
-        for (int i = 0; i < 5; i++) {
-            Proof p = Prove(0, cam_x + kTry[i][0], cam_y + kTry[i][1]);
-            if (i == 0 || p.misses < p0.misses) { p0 = p; ox = kTry[i][0]; oy = kTry[i][1]; }
-            if (p0.misses <= 1) break;
+        int limit = s_streak ? kProofKeep : kProofStart;
+        int tile_x, tile_y;
+        Camera(0, &tile_x, &tile_y);
+        /* Candidates, best proof wins (ties: the earlier one).
+         * - The camera from the hero's tile and step counter (Camera).
+         * - The last proven camera moved by the scroll since: right through
+         *   moves Camera cannot model (turtle and stepping-stone jumps, the
+         *   $01:95E8 hop with its own counter and arc, scripted walks).
+         * - WRAM can be a frame ahead of the picture: on the frame a step is
+         *   decided the hero's tile ($0E89/$0E8A) has moved while the picture
+         *   has not, a whole metatile off; the neighbouring metatiles. */
+        int cand[7][2], nc = 0;
+        cand[nc][0] = tile_x; cand[nc][1] = tile_y; nc++;
+        if (s_streak) {
+            cand[nc][0] = s_last_cam_x + ScrollDelta(0, 0);
+            cand[nc][1] = s_last_cam_y + ScrollDelta(0, 1);
+            nc++;
         }
-        cam_x += ox; cam_y += oy;
+        static const int8_t kTry[4][2] = {{-16, 0}, {16, 0}, {0, -16}, {0, 16}};
+        for (int i = 0; i < 4; i++) {
+            cand[nc][0] = tile_x + kTry[i][0]; cand[nc][1] = tile_y + kTry[i][1]; nc++;
+        }
+        int pick = 0;
+        for (int i = 0; i < nc; i++) {
+            Proof p = Prove(0, cand[i][0], cand[i][1]);
+            if (i == 0 || p.misses < p0.misses) { p0 = p; cam_x = cand[i][0]; cam_y = cand[i][1]; pick = i; }
+            if (p0.misses == 0) break;
+        }
+        /* Some rooms never match their map exactly: events draw into VRAM
+         * only (Bone Dungeon's sand path and bones, 8 of 40 cells). The
+         * camera straight from the hero's tile may start a run with as many
+         * misses as a running one keeps; a guessed neighbour must be nearly
+         * exact. */
+        if (pick == 0) limit = kProofKeep;
+        ox = cam_x - tile_x; oy = cam_y - tile_y;
         second = Ram(0x1A4C) == 1 && (shown & 2);
         if (second) {
             Camera(1, &cam1_x, &cam1_y);
             cam1_x += ox; cam1_y += oy;
             p1 = Prove(1, cam1_x, cam1_y);
+            if (p1.misses > 0 && s_streak && s_last_second) {
+                const int kx = s_last_cam1_x + ScrollDelta(1, 0), ky = s_last_cam1_y + ScrollDelta(1, 1);
+                const Proof q = Prove(1, kx, ky);
+                if (q.misses < p1.misses) { p1 = q; cam1_x = kx; cam1_y = ky; }
+            }
             /* A second layer that cannot be proven stays inside 256. */
-            if (p1.misses > 1) second = 0;
+            if (p1.misses > limit) second = 0;
         }
         /* A uniform screen proves nothing; it may only continue a run. */
-        field = p0.misses <= 1 && (p0.distinct || s_streak);
+        field = p0.misses <= limit && (p0.distinct || s_streak);
     }
     /* Leaving a room (stairs, doors, out to the world map) the game moves
      * the hero and loads the next room's data on the same frame, then wipes
@@ -504,7 +594,7 @@ static void FieldPolicy(void)
         /* The picture can still scroll that frame (the step finishing). */
         const int fx = s_last_cam_x + ScrollDelta(0, 0), fy = s_last_cam_y + ScrollDelta(0, 1);
         p0 = Prove(0, fx, fy);
-        field = p0.misses <= 1;
+        field = p0.misses <= kProofKeep;
         if (s_log > 1)
             fprintf(stderr, "[ffmq_ws] f=%d frozen last=%d,%d misses=%d w=%d h=%d scroll=%d,%d live w=%d h=%d\n",
                     snes_frame_counter, s_last_cam_x, s_last_cam_y, p0.misses, w, h,
@@ -516,7 +606,7 @@ static void FieldPolicy(void)
                 cam1_x = s_last_cam1_x + ScrollDelta(1, 0);
                 cam1_y = s_last_cam1_y + ScrollDelta(1, 1);
                 p1 = Prove(1, cam1_x, cam1_y);
-                if (p1.misses > 1) second = 0;
+                if (p1.misses > kProofKeep) second = 0;
             }
         } else {
             s_frozen = 0;
@@ -558,6 +648,12 @@ static void FieldPolicy(void)
         const int side = budget < room_budget ? budget : room_budget;
         left = edge_black ? Clamp(cam_x, 0, side) : side;
         right = edge_black ? Clamp(16 * w - (cam_x + 256), 0, side) : side;
+        /* Not on the world map ($0E91 = 0), and not with FFMQ_WS_EDGE=wrap. */
+        static int edge_wrap = -1;
+        if (edge_wrap < 0) { const char *e = getenv("FFMQ_WS_EDGE"); edge_wrap = e && !strcmp(e, "wrap"); }
+        s_edge_on = !edge_wrap && Ram(0x0E91) != 0;
+        s_view_lo[0] = cam_x; s_view_hi[0] = cam_x + 256;
+        s_view_lo[1] = cam_y; s_view_hi[1] = cam_y + 224;
         for (int layer = 0; layer < 1 + second; layer++) {
             const int x = layer ? cam1_x : cam_x, y = layer ? cam1_y : cam_y;
             WsShadowSetWorld(layer, (uint32_t)(x + s_bias.bias_x), (uint32_t)(y + s_bias.bias_y));
@@ -675,9 +771,16 @@ static int BattlePolicy(void)
      * a mosaic zoom inside it. Mosaic is otherwise the battle intro's, which
      * stays 4:3. */
     const int wipe = g_ppu->windowsel == 0x00222222 && (g_ppu->cgwsel & 0xC0) == 0x40;
-    if ((g_ppu->bgmode & 7) != 1 || (g_ppu->inidisp & 0x80) || (g_ppu->mosaic & 0x0F && !wipe) ||
-        g_ppu->bgXsc[0] != 0x42 || g_ppu->bgXsc[1] != 0x4A || !(shown & 1))
+    static int mosaic_ok = -1;   /* FFMQ_WS_BATTLE_MOSAIC=0: the old rule, mosaic frames at 4:3 */
+    if (mosaic_ok < 0) { const char *e = getenv("FFMQ_WS_BATTLE_MOSAIC"); mosaic_ok = !(e && *e == '0'); }
+    if ((g_ppu->bgmode & 7) != 1 || (g_ppu->inidisp & 0x80) || (!mosaic_ok && g_ppu->mosaic & 0x0F && !wipe) ||
+        g_ppu->bgXsc[0] != 0x42 || g_ppu->bgXsc[1] != 0x4A || !(shown & 1)) {
+        if (s_log > 1 && g_ppu->bgXsc[0] == 0x42)
+            fprintf(stderr, "[ffmq_ws] f=%d battle no: mode=%d ini=%02X mos=%02X bgsc=%02X/%02X tm=%02X/%02X win=%08X cgw=%02X\n",
+                    snes_frame_counter, g_ppu->bgmode & 7, g_ppu->inidisp, g_ppu->mosaic, g_ppu->bgXsc[0], g_ppu->bgXsc[1],
+                    g_ppu->screenEnabled[0], g_ppu->screenEnabled[1], (unsigned)g_ppu->windowsel, g_ppu->cgwsel);
         return 0;
+    }
     static int mode = -1;
     if (mode < 0) mode = getenv("FFMQ_WS_BATTLE") ? atoi(getenv("FFMQ_WS_BATTLE")) : 1;
     s_streak = 0;
@@ -814,9 +917,13 @@ static void ZoomBand(uint8_t *dst, int d, int r0, int r1)
                 const unsigned cx = ((unsigned)(x + (int)h) >> 3) & 63;
                 const unsigned cy = ((unsigned)(r + (int)v) >> 3) & (tall ? 63 : 31);
                 const unsigned addr = base + ((cx & 32) << 5) + ((cy & 32) << 6) + ((cy & 31) << 5) + (cx & 31);
+                /* Folded at the room edge like the margins: rows above an
+                 * interior near the top of its map otherwise wrap to the
+                 * bottom row, another interior's furniture. */
+                uint32_t px = (uint32_t)(cx0 + s_bias.bias_x + x), py = (uint32_t)(cy0 + s_bias.bias_y + r + d);
+                FoldPixel(l, &px, &py);
                 s_fill_voids = 1;
-                c->vram[addr & 0x7FFF] = RoomEntry(l, (uint32_t)(cx0 + s_bias.bias_x + x),
-                                                   (uint32_t)(cy0 + s_bias.bias_y + r + d));
+                c->vram[addr & 0x7FFF] = RoomEntry(l, px, py);
                 s_fill_voids = 0;
             }
     }
