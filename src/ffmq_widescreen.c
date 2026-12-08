@@ -488,12 +488,10 @@ static int IsoHidden(int sx, int sy)
     cx += 16 * s_cam_cell[0]; cy += 16 * s_cam_cell[1];
     const unsigned mx = (unsigned)((cx + sx + 8) >> 4) % w, my = (unsigned)((cy + sy + 8) >> 4) % h;
     const unsigned i = my * w + mx;
-    /* Standing on a cell that draws nothing (the void around Pazuzu's
-     * Tower, open water) it would float in black or in the sea. */
-    {
-        const unsigned b = Src(0x18000 + (i & 0x7FFF)), flag = (Src(0x19B4) << 4) & 0x80;
-        if (BlankCached((b ^ flag) & 0x80 ? 0 : b & 0x7F)) return 1;
-    }
+    /* No rule for objects on cells that draw nothing: real ones stand
+     * there (rocks in water, shopkeepers behind counters, jars; 0.3.4
+     * sweep review). The Pazuzu's Tower monsters in the black were the
+     * isolation grown from the wrong hero cell (s_cam_cell). */
     if (!s_iso_on) return 0;
     return !(s_iso[i >> 3] & (1u << (i & 7)));
 }

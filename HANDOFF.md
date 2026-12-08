@@ -1593,3 +1593,7 @@ Carl's session 1796747282 (36 marks, Windia to the volcano, Pazuzu's Tower and t
 - Not bugs: mark 9 is mid-fade black.
 
 Debug: `FFMQ_WS_DUMP=<frame>` writes `ws_room.ppm` (isolated cells tinted), `ws_bg1/bg2.ppm`, `ws_dump.txt` (hero, view, iso state). Tools (session scratchpad): `mr/marks.py` (every mark, wide over 4:3), `mr/dumpmark.py`, `mr/motion.py` (walking sheets), `sw/sweepws.py` (`SW_KEEP=a-b`, `SW_LOG=1`, `SW_WSLOG=n`, copies `ws_*` dumps).
+
+## 2026-12-08: 0.3.6
+
+0.3.5 had brought back the rule that hides margin objects standing on blank (or other-level) metatiles, added while chasing the Pazuzu's Tower monsters. The 0.3.4 sweep review had already removed it because real objects stand on such cells (rocks in water, shopkeepers behind counters, jars). The Pazuzu case was the isolation grown from the wrong hero cell (fixed by `s_cam_cell`), so the rule is gone again. Gate clean (known items only); wsframes: only r1e changed (a monster at the frame's left edge is drawn again, as in 0.3.4); baseline re-recorded.
