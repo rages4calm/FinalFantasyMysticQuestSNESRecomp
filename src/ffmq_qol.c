@@ -413,6 +413,13 @@ uint32 FfmqMusicStart(CpuState *cpu, uint32 pc24)
 {
     (void)pc24;
     const unsigned song = cpu->A & 0xFF;
+    const unsigned request = cpu->ram[(uint16_t)(cpu->D + kSongRequest)];
+    /* The hook can run twice for one STA $2141: the APU port write sends the
+     * instruction back through the interpreter, whose pre-opcode hook fires
+     * again after the first call already set A to 0. Song 0 with a replaced
+     * song still in the request byte is that second pass: the track is
+     * playing, so leave it alone (stopping it here silenced every pack). */
+    if (song == 0 && request && request < kSongIds && s_track_present[request]) return 0;
     if (song && song < kSongIds && s_track_present[song]) {
         Msu(0x2006, 0xFF);                    /* volume */
         Msu(0x2004, (uint8_t)song);

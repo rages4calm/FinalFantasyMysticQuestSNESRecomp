@@ -23,8 +23,8 @@ $Game = $PSScriptRoot
 if (Test-Path -LiteralPath (Join-Path $Game 'SOURCE_REVISIONS')) {
     $Built = Join-Path $Game 'build'
     if (-not (Test-Path -LiteralPath (Join-Path $Built 'FinalFantasyMysticQuestSNESRecomp.exe'))) {
-        Write-Host 'The game is not built yet. Start FinalFantasyMysticQuestSNESRecomp.exe in this'
-        Write-Host 'folder, pick your ROM and choose Generate & rebuild, then run this again.'
+        Write-Host 'The game is not built yet. Open final-fantasy-mystic-quest.Companion.exe in this'
+        Write-Host 'folder, pick your ROM on the Game page and press Run setup, then run this again.'
         exit 1
     }
     $Game = $Built
