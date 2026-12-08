@@ -1575,3 +1575,21 @@ Carl's session 1796735193 (18 marks, Aquaria to the Ice Pyramid and Focus Tower,
 - Known, not fixed: at a room corner the edge fill can pick a different tile for a half-visible top row (Ice Pyramid, a 2-tile piece). During a teleport/exit box wipe a loose piece of a neighbouring room can show in the band for a frame or two (r6b, r55).
 
 Debug: `FFMQ_WS_CLAMP=<hex>` overrides the layer clamp mask (and widens BG3 when bit 2 is clear); `FFMQ_WS_LOG=5` prints per-line scroll, layers and colour math. Tools (session scratchpad): `sw/sweepws.py` (all 101 room points, contact sheets, 4:3-like flags), `sw/seq.py` (one point, frame montage), `mr/markrun.py` with `MR_BASE`/`MR_ARGS`/`MR_MODS`.
+
+## 2026-12-08: widescreen playtest 2 fixes (0.3.5)
+
+Carl's session 1796747282 (36 marks, Windia to the volcano, Pazuzu's Tower and the giant tree, `play/diagnostics/mark-*` of that session) plus the two 0.3.4 carryovers. All in `src/ffmq_widescreen.c`.
+
+- **Walk isolation** (`RoomIsolateWalk`, maps that are not houses-on-one-map): walls are same-level cells with `$7F:D174` height bits = 7 or a blank metatile (attribute table: two bytes per metatile, low 3 bits of byte 0 the height layer, 7 impassable; from the ffmq-info disassembly, hero move `$01:EF5C-$01:F0A3`, lookup `$01:F26B`). Flood from the hero; keep the flood dilated by what the 256x224 view can show (8 columns, rows -5..+6); the rest is drawn as the commonest wall. Hides the other half of the lava maze, the frozen Aquaria copy, the other Falls Basin pools. Other-level cells count as passable (deliberate: stairs lead there). Not on the world map.
+- **The hero cell is the camera's** (`s_cam_cell`, `HeroCell`): on Pazuzu's Tower stairs the game moves `$0E89/$0E8A` to the next floor (20/25 metatiles away, same map) a few frames before the picture follows, and the camera is then proven from the last one. Seeding from the raw tile hid the floor on screen while its monsters kept drawing. `IsoHidden` uses the same offset.
+- **Wrapping rooms** (`WrapAxes`): an axis wraps when at least two lines are walkable on both sides of its seam (volcano hall, room 3F); then the margins show the wrap instead of the edge fill, so the hall no longer pops a column at a time. `EdgeDepth` only folds as much as the native picture shows.
+- **Edge corners** (`CornerFill`): past both edges, a wrapped row/column is filled with its commonest metatile across the native span (fixes the Ice Pyramid top-left piece, carryover).
+- **Colour-math haze** (`s_blend_voids`, room 38): blank cells and fills are replaced by `SolidFiller` (the commonest non-blank metatile) so the subscreen haze does not show as bright "water in the wall".
+- **BG2 in the zoom bands** shifts with the band (`ZoomBand`): mountains, sky, cave ceilings and the rope bridge backdrop continue above and below instead of repeating.
+- **Giant tree** (`$1A4C = 8`, `s_trunk_room`): margin rows below the trunk's map data continue the trunk run.
+- **Houses** (`MetatileBlank` palette check): interiors on one map stay isolated again.
+- **Exit/teleport wipes** (carryover): no `RoomIsolate` while frozen; the last proven isolation fits the snapshot.
+- **World map**: edge rule on everywhere, the top edge continues the terrain.
+- Not bugs: mark 9 is mid-fade black.
+
+Debug: `FFMQ_WS_DUMP=<frame>` writes `ws_room.ppm` (isolated cells tinted), `ws_bg1/bg2.ppm`, `ws_dump.txt` (hero, view, iso state). Tools (session scratchpad): `mr/marks.py` (every mark, wide over 4:3), `mr/dumpmark.py`, `mr/motion.py` (walking sheets), `sw/sweepws.py` (`SW_KEEP=a-b`, `SW_LOG=1`, `SW_WSLOG=n`, copies `ws_*` dumps).

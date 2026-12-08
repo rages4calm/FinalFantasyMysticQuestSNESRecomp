@@ -76,6 +76,36 @@ static int s_log = -1;
 static int s_zoom = 100;
 static int s_zoom_frame;      /* the frame size asked for is zoomed */
 static int s_void_fill;       /* fill empty map cells off screen (FFMQ_WS_VOIDS=fill; experimental) */
+/* BG2 blended over the room (colour math adds the subscreen's BG2 to BG1 at
+ * half: the volcano's heat haze, room $38). An empty cell has no BG1 to blend
+ * with, so it shows the haze at full strength, a bright patch the game keeps
+ * off screen; the margins showed them as "water in the wall" (2026-12-08
+ * playtest 2, marks 14-17). There the margins draw empty cells as the room's
+ * commonest metatile. Not where BG2 is plain scenery behind BG1 (lava, sky):
+ * an empty cell is a window onto it. */
+static int s_blend_voids;
+static int s_trunk_room;   /* $1A4C = 8: the giant tree (see RoomEntry) */
+static int s_frozen;       /* see Src */
+/* The proven camera less the one from the hero's tile, in metatiles. Taking
+ * Pazuzu's Tower's stairs, the game puts the hero on the next floor (20 and
+ * 25 metatiles away in the same map) a few frames before the picture
+ * follows; the isolation grown from that cell hid the floor still on screen
+ * while its monsters went on drawing in the black (2026-12-08 sweep). The
+ * hero cell for the picture is the tile plus this. */
+static int s_cam_cell[2];
+static int MetatileBlank(unsigned id);
+/* MetatileBlank, remembered for the frame (it scans VRAM). */
+static int BlankCached(unsigned id)
+{
+    static int frame = -1;
+    static int8_t memo[128];
+    /* Frozen (an exit wipe), VRAM may already hold the next room's tiles:
+     * keep the last live frame's answers. */
+    if (frame != snes_frame_counter && !s_frozen) { frame = snes_frame_counter; memset(memo, -1, sizeof memo); }
+    if (s_frozen && memo[id & 0x7F] < 0) return 0;
+    if (memo[id & 0x7F] < 0) memo[id & 0x7F] = (int8_t)MetatileBlank(id & 0x7F);
+    return memo[id & 0x7F];
+}
 int FfmqWideZoomWanted(void);
 
 /* ---- settings ------------------------------------------------------------ */
@@ -196,7 +226,7 @@ static inline uint8_t Ram(uint32_t a) { return g_ram[a]; }
 /* What the resolver reads: live WRAM, or (s_frozen) the copy taken on the
  * last proven frame. Leaving a room the game loads the next room's data while
  * the old picture is still being wiped out; the copy still matches it. */
-static int s_frozen, s_snap_valid;
+static int s_snap_valid;
 static uint8_t s_snap_lo[0x200];    /* $1900-$1AFF: size, layer bases, flags */
 static uint8_t s_snap_hi[0x8000];   /* $7F:8000-$7F:FFFF: map, tiles, palettes */
 
@@ -222,22 +252,131 @@ static void Snapshot(void)
  * without crossing it are this room; every other cell off screen is drawn
  * as the wall. Computed each proven frame (64x64 at most). */
 static uint8_t s_iso[0x1000 / 8];
+static unsigned s_iso_dbg[5];   /* fill, n_fill, n_zero, blank0, seen (debug dump) */
 static int s_iso_on;
 static unsigned s_iso_fill;
 static unsigned RoomFiller(void);
 /* Whether metatile 0's four tiles are empty in BG1's character data: black
  * on screen, as between the houses of an interiors map. */
+/* "Blank" means it draws nothing but black: every pixel is either colour 0
+ * (transparent) or a palette entry that is black. Windia's and the Ice
+ * Pyramid's maps both fill their voids with metatile 0, but Windia's has
+ * pixel data (black ink), so a test on the pixel data alone switched the
+ * house isolation off there (2026-12-08 playtest 2, marks 1-7, 32-34). */
 static int MetatileBlank(unsigned id)
 {
     const unsigned base = (g_ppu->bgTileAdr & 0xF) << 12;
+    const unsigned prop = Src(0x1D0F4 + id);
     for (unsigned c = 0; c < 4; c++) {
         const unsigned tile = Src(0x1CEF4 + 4 * id + c);
-        for (unsigned k = 0; k < 16; k++)
-            if (g_ppu->vram[(base + tile * 16 + k) & 0x7FFF]) return 0;
+        const unsigned pal = (prop & 0x80 ? (prop & 0x70) >> 4 : Src(0x1F274 + tile)) & 7;
+        for (unsigned k = 0; k < 8; k++) {
+            const uint16_t lo = g_ppu->vram[(base + tile * 16 + k) & 0x7FFF];
+            const uint16_t hi = g_ppu->vram[(base + tile * 16 + k + 8) & 0x7FFF];
+            for (unsigned bit = 0; bit < 8; bit++) {
+                const unsigned px = ((lo >> bit) & 1) | ((lo >> (bit + 8)) & 1) << 1 |
+                                    ((hi >> bit) & 1) << 2 | ((hi >> (bit + 8)) & 1) << 3;
+                if (px && (g_ppu->cgram[(pal * 16 + px) & 0xFF] & 0x7FFF)) return 0;
+            }
+        }
     }
     return 1;
 }
 static int Metatile0Blank(void) { return MetatileBlank(0); }
+
+/* Isolation for any field map, from the game's own walkability: $7F:D174 holds
+ * two bytes per metatile, and 7 in the low bits of the first is a cell nobody
+ * walks on (rock, lava, cliff, the maze walls). A cell that draws nothing
+ * on BG1 (open water, sky, the void: only BG2 or black shows there) separates
+ * too: Aquaria keeps its frozen and its thawed town on one map with open
+ * water between them. The cells the hero can
+ * walk to are this area; every cell the normal 256x224 view could show from
+ * one of them (8 metatiles either side, 6 above, 5 below) is kept, and only
+ * what lies beyond is drawn as the commonest wall, so nothing the 4:3 picture
+ * can show is ever hidden and nothing pops in at its edges. Before, other
+ * areas of the map filled the margins: the second half of a lava maze, the
+ * frozen copy of Aquaria beside the thawed one, the next pool of Falls Basin
+ * (2026-12-08 playtest 2, marks 24, 26, 29, 30). Not on the world map, where
+ * an island across the sea is scenery. */
+static unsigned HeroCell(int axis, unsigned n)
+{
+    const int t = Ram(axis ? 0x0E8A : 0x0E89) + s_cam_cell[axis];
+    return (unsigned)((t % (int)n + (int)n) % (int)n);
+}
+static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
+{
+    if (Ram(0x0E91) == 0) return 0;
+    static uint8_t pass[0x1000], row[0x1000];
+    uint8_t blank[128];
+    for (unsigned id = 0; id < 128; id++) blank[id] = 2;
+    unsigned wall_n[128] = {0}, npass = 0;
+    for (unsigned i = 0; i < w * h; i++) {
+        const unsigned b = Src(0x18000 + i), id = b & 0x7F;
+        int wall = 0;
+        if (!((b ^ flag) & 0x80)) {
+            wall = (Src(0x1D174 + 2 * id) & 7) == 7;
+            if (!wall) {
+                if (blank[id] == 2) blank[id] = (uint8_t)MetatileBlank(id);
+                wall = blank[id];
+            }
+        }
+        pass[i] = (uint8_t)!wall;
+        if (wall) wall_n[id]++; else npass++;
+    }
+    const unsigned hx = HeroCell(0, w), hy = HeroCell(1, h), h0 = hy * w + hx;
+    if (!pass[h0]) { pass[h0] = 1; npass++; }
+    static uint16_t stack[0x1000];
+    memset(s_iso, 0, sizeof s_iso);
+    unsigned sp = 0, seen = 0;
+    stack[sp++] = (uint16_t)h0;
+    s_iso[h0 >> 3] |= 1u << (h0 & 7);
+    while (sp) {
+        const unsigned i = stack[--sp], x = i % w, y = i / w;
+        seen++;
+        const unsigned nb[4] = {y * w + (x + 1) % w, y * w + (x + w - 1) % w,
+                                ((y + 1) % h) * w + x, ((y + h - 1) % h) * w + x};
+        for (int k = 0; k < 4; k++) {
+            const unsigned j = nb[k];
+            if (!pass[j] || (s_iso[j >> 3] & (1u << (j & 7)))) continue;
+            s_iso[j >> 3] |= 1u << (j & 7);
+            stack[sp++] = (uint16_t)j;
+        }
+    }
+    s_iso_dbg[4] = seen;
+    if (seen >= npass) return 0;   /* one area: nothing to hide */
+#define ISO_IN(j) (s_iso[(j) >> 3] & (1u << ((j) & 7)))
+    for (unsigned y = 0; y < h; y++)
+        for (unsigned x = 0; x < w; x++) {
+            unsigned on = 0;
+            for (int d = -8; d <= 8 && !on; d++) on = ISO_IN(y * w + (x + w + d) % w) != 0;
+            row[y * w + x] = (uint8_t)on;
+        }
+    unsigned hidden = 0;
+    static uint8_t keep[0x1000];
+    for (unsigned y = 0; y < h; y++)
+        for (unsigned x = 0; x < w; x++) {
+            unsigned on = 0;   /* cell row y is seen from hero rows y-5 .. y+6 */
+            for (int d = -5; d <= 6 && !on; d++) on = row[((y + h + d) % h) * w + x];
+            keep[y * w + x] = (uint8_t)on;
+            hidden += !on;
+        }
+#undef ISO_IN
+    if (!hidden) return 0;
+    for (unsigned i = 0; i < w * h; i++)
+        if (keep[i]) s_iso[i >> 3] |= 1u << (i & 7);
+    /* Drawn as the commonest separator (rock, lava, Aquaria's open water);
+     * under a blended haze, the commonest one that draws something. */
+    unsigned best = 0, best_any = 0;
+    for (unsigned i = 0; i < 128; i++) {
+        if (wall_n[i] && blank[i] == 2) blank[i] = (uint8_t)MetatileBlank(i);
+        if (wall_n[i] > wall_n[best_any]) best_any = i;
+        if (blank[i] != 1 && wall_n[i] > wall_n[best]) best = i;
+    }
+    s_iso_fill = s_blend_voids && wall_n[best] && blank[best] != 1 ? best : best_any;
+    s_iso_on = 1;
+    return 1;
+}
+
 static void RoomIsolate(void)
 {
     s_iso_on = 0;
@@ -255,18 +394,19 @@ static void RoomIsolate(void)
     /* Interiors are kept apart either by one wall metatile (the tavern's
      * map) or by empty cells, metatile 0, which draw black (most houses). */
     int empty_sep = 0;
+    s_iso_dbg[0] = fill; s_iso_dbg[1] = n_fill; s_iso_dbg[2] = n_zero; s_iso_dbg[3] = Metatile0Blank(); s_iso_dbg[4] = 0;
     if (n_fill * 2 < w * h) {
-        if (n_zero * 2 < w * h) return;           /* not an interiors map */
+        if (n_zero * 2 < w * h) { RoomIsolateWalk(w, h, flag); return; }   /* not an interiors map */
         /* ... and only if metatile 0 draws nothing. In the Ice Pyramid it is
          * the ice wall, on 58% of the map: the rule took the room's own
          * halls for other interiors and walled them off in the margins
          * (2026-12-08 playtest, marks 8-15). */
-        if (!Metatile0Blank()) return;
+        if (!Metatile0Blank()) { RoomIsolateWalk(w, h, flag); return; }
         fill = 0; empty_sep = 1;
     }
     static uint16_t stack[0x1000];
     memset(s_iso, 0, sizeof s_iso);
-    const unsigned hx = Ram(0x0E89) % w, hy = Ram(0x0E8A) % h;
+    const unsigned hx = HeroCell(0, w), hy = HeroCell(1, h);
     unsigned sp = 0, seen = 0;
     stack[sp++] = (uint16_t)(hy * w + hx);
     s_iso[(hy * w + hx) >> 3] |= 1u << ((hy * w + hx) & 7);
@@ -288,6 +428,7 @@ static void RoomIsolate(void)
     /* A room that fills most of the map is not one interior among others. */
     s_iso_on = seen * 2 < w * h;
     s_iso_fill = fill;
+    s_iso_dbg[4] = seen;
     if (s_iso_on && empty_sep) {
         /* Caves use empty cells too, and their other parts can come into
          * the normal 256x224 view as the hero walks. Keep every cell that
@@ -328,6 +469,7 @@ static void RoomIsolate(void)
  * screen position in the game's own 256x224 view. */
 static void Camera(int layer, int *x, int *y);
 static int s_edge_on, s_view_lo[2], s_view_hi[2];
+static int s_wrap_axis[2];   /* see WrapAxes */
 static int EdgeDepth(int over);
 static int IsoHidden(int sx, int sy)
 {
@@ -339,13 +481,20 @@ static int IsoHidden(int sx, int sy)
     if (s_edge_on) {
         const int u = s_view_lo[0] + sx + 8, v = s_view_lo[1] + sy + 8;
         const int W = 16 * (int)w, H = 16 * (int)h;
-        if (u < 0 || u >= W || v < 0 || v >= H) return 1;
+        if ((!s_wrap_axis[0] && (u < 0 || u >= W)) || (!s_wrap_axis[1] && (v < 0 || v >= H))) return 1;
     }
-    if (!s_iso_on) return 0;
     int cx, cy;
     Camera(0, &cx, &cy);
+    cx += 16 * s_cam_cell[0]; cy += 16 * s_cam_cell[1];
     const unsigned mx = (unsigned)((cx + sx + 8) >> 4) % w, my = (unsigned)((cy + sy + 8) >> 4) % h;
     const unsigned i = my * w + mx;
+    /* Standing on a cell that draws nothing (the void around Pazuzu's
+     * Tower, open water) it would float in black or in the sea. */
+    {
+        const unsigned b = Src(0x18000 + (i & 0x7FFF)), flag = (Src(0x19B4) << 4) & 0x80;
+        if (BlankCached((b ^ flag) & 0x80 ? 0 : b & 0x7F)) return 1;
+    }
+    if (!s_iso_on) return 0;
     return !(s_iso[i >> 3] & (1u << (i & 7)));
 }
 
@@ -355,6 +504,26 @@ static int IsoHidden(int sx, int sy)
  * Dungeon, the tavern). Counted when the room data changes. */
 static int s_fill_voids;
 static unsigned s_fill_id, s_fill_key;
+/* The room's commonest metatile that draws something (blended rooms). */
+static unsigned SolidFiller(void)
+{
+    static int frame = -1;
+    static unsigned best;
+    if (frame == snes_frame_counter) return best;
+    frame = snes_frame_counter;
+    const unsigned w = Src(0x1924), h = Src(0x1925);
+    const unsigned flag = (Src(0x19B4) << 4) & 0x80;
+    unsigned count[128] = {0};
+    for (unsigned i = 0; i < w * h && i < 0x4000; i++) {
+        const unsigned b = Src(0x18000 + i);
+        if (!((b ^ flag) & 0x80)) count[b & 0x7F]++;
+    }
+    best = 0;
+    unsigned n = 0;
+    for (unsigned i = 0; i < 128; i++)
+        if (count[i] > n && !BlankCached(i)) { n = count[i]; best = i; }
+    return best;
+}
 static unsigned RoomFiller(void)
 {
     const unsigned w = Src(0x1924), h = Src(0x1925);
@@ -395,11 +564,30 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
     if (s_force_id >= 0 && !layer) b = (unsigned)s_force_id;
     else if (s_fill_voids && !layer) {
         if (s_void_fill && !(b & 0x7F)) b = RoomFiller();
+        else if (s_blend_voids && !(b & 0x7F)) b = SolidFiller();
+        /* The giant tree ($1A4C = 8): the map draws the trunk only down to
+         * the status bar, the lowest line the 4:3 picture shows, and leaves
+         * the rest of the column empty. In the band below the picture the
+         * trunk ended in mid-air (2026-12-08 playtest 2, mark 31). An empty
+         * cell under a run of one metatile continues that run. */
+        else if (s_trunk_room && (b & 0x7F) == RoomFiller()) {
+            const unsigned fill = b & 0x7F;
+            for (unsigned k = 1; k <= 24 && k < h; k++) {
+                const unsigned up = (my + h - k) % h;
+                const unsigned c = Src(0x18000 + ((up * w + mx) & 0x7FFF));
+                if ((c & 0x7F) == fill || ((c ^ flag) & 0x80)) continue;
+                const unsigned c2 = Src(0x18000 + ((((up + h - 1) % h) * w + mx) & 0x7FFF));
+                if ((c2 & 0x7F) == (c & 0x7F)) b = c & 0x7F;
+                break;
+            }
+        }
         /* Another interior on the same map: drawn as the wall around it. */
         else if (s_iso_on && !(s_iso[(my * w + mx) >> 3] & (1u << ((my * w + mx) & 7))) &&
                  (b & 0x7F) != s_iso_fill)
             b = s_iso_fill;
     }
+    /* Under a blended haze any metatile that draws nothing is a hole. */
+    if (!layer && s_fill_voids && s_blend_voids && BlankCached(b & 0x7F)) b = SolidFiller();
     const unsigned id = b & 0x7F;
     const unsigned corner = ((py >> 3) & 1) * 2 + ((px >> 3) & 1);
     const unsigned tile = Src(0x1CEF4 + 4 * id + corner);
@@ -417,8 +605,13 @@ typedef struct { int bias_x, bias_y; } Bias;
 static Bias s_bias;
 
 /* Past a room edge, only as much of the wrapped far side as the native
- * picture itself shows (at least 2 metatiles); beyond that, the commonest
- * metatile of those last wrapped columns (or rows) fills the rest. FFMQ's
+ * picture itself shows (rounded up to whole 8 px tiles); beyond that, the
+ * commonest metatile of the two columns (or rows) just inside that depth
+ * fills the rest, which with nothing wrapped is the room's own border. A
+ * fixed 2-metatile minimum showed a strip of the far side where the native
+ * picture shows none: the bottom of a room's stairs in the band above the
+ * picture, a gap of sky down the side of a cliff (2026-12-08 playtest 2,
+ * marks 8, 12, 18, 20). FFMQ's
  * camera does not stop at an edge, so the game shows a little of the far
  * side, but full-width margins reached a long way into it: at Foresta's west
  * edge a second copy of the east side of town (2026-12-07 playtest).
@@ -427,9 +620,38 @@ static Bias s_bias;
  * (trees, snow, rock) does not. lo/hi: the native view, room pixels; size:
  * the room's. Returns the folded coordinate, or sets *fill (side 0-3). */
 static int s_edge_fill[4];   /* left, right, top, bottom */
-static int EdgeDepth(int over) { return over < 32 ? 32 : (over + 31) & ~31; }
+/* A room whose floor runs across its edge is built to wrap: the volcano's
+ * hall at the east edge goes on at the west edge, and the game scrolls right
+ * through. Folding there cut the hall off at the room edge and it popped in a
+ * column at a time as the hero walked into it (2026-12-08 playtest 2, marks
+ * 21-22). Per axis: two or more lines with walkable cells of this level on
+ * both sides of the seam. */
+static int WalkCell(unsigned i, unsigned flag)
+{
+    const unsigned b = Src(0x18000 + (i & 0x7FFF));
+    if ((b ^ flag) & 0x80) return 0;
+    return (Src(0x1D174 + 2 * (b & 0x7F)) & 7) != 7 && !BlankCached(b & 0x7F);
+}
+static void WrapAxes(unsigned w, unsigned h, unsigned flag)
+{
+    s_wrap_axis[0] = s_wrap_axis[1] = 0;
+    if (Ram(0x0E91) == 0) return;   /* the world map: its cells are terrain, not walkability */
+    for (int vert = 0; vert < 2; vert++) {
+        const unsigned n = vert ? w : h;
+        unsigned run = 0, best = 0;
+        for (unsigned k = 0; k < n; k++) {
+            const int both = vert ? WalkCell(k, flag) && WalkCell((h - 1) * w + k, flag)
+                                  : WalkCell(k * w, flag) && WalkCell(k * w + w - 1, flag);
+            run = both ? run + 1 : 0;
+            if (run > best) best = run;
+        }
+        s_wrap_axis[vert] = best >= 2;
+    }
+}
+static int EdgeDepth(int over) { return over <= 0 ? 0 : (over + 7) & ~7; }
 static int EdgeFold(int u, int lo, int hi, int size, int side, int *fill)
 {
+    if (s_wrap_axis[side >> 1]) return u;
     if (u < 0 && -u > EdgeDepth(-lo)) *fill = side;
     else if (u >= size && u - size >= EdgeDepth(hi - size)) *fill = side + 1;
     return u;
@@ -442,6 +664,7 @@ static void EdgeFillers(void)
     const unsigned w = Src(0x1924), h = Src(0x1925);
     if (!w || !h) return;
     const unsigned flag = (Src(0x19B4) << 4) & 0x80;
+    WrapAxes(w, h, flag);
     for (int side = 0; side < 4; side++) {
         const int vert = side >= 2, size = 16 * (vert ? h : w);
         const int lo = s_view_lo[vert], hi = s_view_hi[vert];
@@ -459,8 +682,38 @@ static void EdgeFillers(void)
         }
         unsigned best = 0;
         for (unsigned i = 1; i < 128; i++) if (count[i] > count[best]) best = i;
+        if (s_blend_voids && BlankCached(best)) best = SolidFiller();
         s_edge_fill[side] = (int)best;
     }
+}
+
+/* The commonest metatile of one wrapped map row (vert) or column across the
+ * span the native picture shows of it: a margin corner continues that line
+ * the way the picture shows it (a black row stays black). Cached per frame. */
+static int CornerFill(int vert, int u, int w, int h)
+{
+    static int cache_frame[2] = {-1, -1};
+    static int16_t cache[2][256];
+    if (cache_frame[vert] != snes_frame_counter) {
+        cache_frame[vert] = snes_frame_counter;
+        for (int i = 0; i < 256; i++) cache[vert][i] = -1;
+    }
+    const int size = vert ? h : w;
+    const int line = ((u % size + size) % size) / 16;
+    if (cache[vert][line & 0xFF] >= 0) return cache[vert][line & 0xFF];
+    const unsigned flag = (Src(0x19B4) << 4) & 0x80, W = (unsigned)w / 16;
+    unsigned count[128] = {0};
+    const int lo = s_view_lo[!vert], hi = s_view_hi[!vert], span = vert ? w : h;
+    for (int v = lo; v < hi; v += 16) {
+        const unsigned k = (unsigned)(((v % span + span) % span) / 16);
+        unsigned b = Src(0x18000 + (vert ? line * W + k : k * W + line));
+        if ((b ^ flag) & 0x80) b = 0x80;
+        count[b & 0x7F]++;
+    }
+    unsigned best = 0;
+    for (unsigned i = 1; i < 128; i++) if (count[i] > count[best]) best = i;
+    cache[vert][line & 0xFF] = (int16_t)best;
+    return (int)best;
 }
 
 /* A room pixel with its bias (see Bias). Sets s_force_id past a far edge. */
@@ -472,6 +725,20 @@ static void FoldPixel(int layer, uint32_t *px, uint32_t *py)
     int fill = -1;
     EdgeFold((int)*px - s_bias.bias_x, s_view_lo[0], s_view_hi[0], w, 0, &fill);
     EdgeFold((int)*py - s_bias.bias_y, s_view_lo[1], s_view_hi[1], h, 2, &fill);
+    /* The native picture shows the far side only across its own width (or
+     * height): beside it, the corner of a margin past an edge is fill too.
+     * The Ice Pyramid's ice paths run into the bottom edge; with the
+     * picture at the top, the wrapped bottom row put a stub of ice floor in
+     * the top corner of the margin, where the picture itself shows wall
+     * (v0.3.4 carryover). */
+    if (fill < 0) {
+        const int ux = (int)*px - s_bias.bias_x, uy = (int)*py - s_bias.bias_y;
+        const int past_x = ux < 0 || ux >= w, past_y = uy < 0 || uy >= h;
+        const int out_x = ux < s_view_lo[0] || ux >= s_view_hi[0];
+        const int out_y = uy < s_view_lo[1] || uy >= s_view_hi[1];
+        if (past_y && out_x && !s_wrap_axis[1]) { s_force_id = CornerFill(1, uy, w, h); return; }
+        if (past_x && out_y && !s_wrap_axis[0]) { s_force_id = CornerFill(0, ux, w, h); return; }
+    }
     if (fill >= 0) s_force_id = s_edge_fill[fill];
 }
 
@@ -716,6 +983,7 @@ static void FieldPolicy(void)
     int cam_x = 0, cam_y = 0, second = 0, ox = 0, oy = 0, cam1_x = 0, cam1_y = 0;
     Proof p0 = {kProofCells, 0}, p1 = {0, 1};
     s_frozen = 0;
+    s_blend_voids = (g_ppu->cgadsub & 0x01) && PPU_addSubscreen(g_ppu) && (g_ppu->screenEnabled[1] & 2);
     if (field) {
         s_bias.bias_x = 2 * 16 * w;
         s_bias.bias_y = 2 * 16 * h;
@@ -817,8 +1085,15 @@ static void FieldPolicy(void)
             s_last_scroll[l][0] = g_ppu->hScroll[l];
             s_last_scroll[l][1] = g_ppu->vScroll[l];
         }
-        if (!s_frozen) Snapshot();
-        RoomIsolate();
+        /* Frozen, the hero ($0E89/$0E8A) is already in the next room, so
+         * the isolation would grow from the wrong cell and let a piece of a
+         * neighbouring interior into the margins for the frames of the wipe
+         * (v0.3.4 carryover, the teleport and exit wipes). The last proven
+         * frame's isolation still fits the snapshot. */
+        if (!s_frozen) {
+            s_cam_cell[0] = (ox + 8) >> 4; s_cam_cell[1] = (oy + 8) >> 4;
+            Snapshot(); RoomIsolate();
+        }
     }
     const int budget = g_ppu->extraLeftRight;
     int left = 0, right = 0;
@@ -837,12 +1112,15 @@ static void FieldPolicy(void)
         const int side = budget < room_budget ? budget : room_budget;
         left = edge_black ? Clamp(cam_x, 0, side) : side;
         right = edge_black ? Clamp(16 * w - (cam_x + 256), 0, side) : side;
-        /* Not on the world map ($0E91 = 0), and not with FFMQ_WS_EDGE=wrap. */
+        /* Everywhere, the world map included (its top edge showed the far
+         * south as a black slab, 2026-12-08 playtest 2, mark 19); not with
+         * FFMQ_WS_EDGE=wrap. */
         static int edge_wrap = -1;
         if (edge_wrap < 0) { const char *e = getenv("FFMQ_WS_EDGE"); edge_wrap = e && !strcmp(e, "wrap"); }
-        s_edge_on = !edge_wrap && Ram(0x0E91) != 0;
+        s_edge_on = !edge_wrap;
         s_view_lo[0] = cam_x; s_view_hi[0] = cam_x + 256;
         s_view_lo[1] = cam_y; s_view_hi[1] = cam_y + 224;
+        s_trunk_room = Ram(0x1A4C) == 8;
         if (s_edge_on) EdgeFillers();
         if (!s_frozen) RowLevels(cam_x, cam_y);
         for (int layer = 0; layer < 1 + second; layer++) {
@@ -1022,9 +1300,113 @@ static void Observe(const struct Ppu *ppu, unsigned line, void *context)
     if (line == kFirstLine && !BattlePolicy()) FieldPolicy();
 }
 
+/* ---- debug: FFMQ_WS_DUMP=<frame> ------------------------------------------
+ * Writes ws_room.ppm (the whole BG1 room from the resolver, the native view
+ * outlined red, cells RoomIsolate hides tinted), ws_bg1.ppm and ws_bg2.ppm
+ * (the BG1/BG2 tilemaps as VRAM holds them, scroll window outlined), and
+ * ws_dump.txt (registers and state) into the working folder. */
+static uint32_t DumpPixel(int layer, uint16_t e, unsigned px, unsigned py)
+{
+    const unsigned base = PPU_bgTileAdr(g_ppu, layer);
+    unsigned tx = px & 7, ty = py & 7;
+    if (e & 0x4000) tx = 7 - tx;
+    if (e & 0x8000) ty = 7 - ty;
+    const unsigned t = base + (e & 0x3FF) * 16;
+    const uint16_t lo = g_ppu->vram[(t + ty) & 0x7FFF], hi = g_ppu->vram[(t + ty + 8) & 0x7FFF];
+    const unsigned bit = 7 - tx;
+    const unsigned c = ((lo >> bit) & 1) | ((lo >> (bit + 8)) & 1) << 1 | ((hi >> bit) & 1) << 2 | ((hi >> (bit + 8)) & 1) << 3;
+    if (!c) return 0x000000;
+    const uint16_t col = g_ppu->cgram[(((e >> 10) & 7) * 16 + c) & 0xFF];
+    return ((col & 31) << 19) | (((col >> 5) & 31) << 11) | (((col >> 10) & 31) << 3);
+}
+
+static void DumpWrite(const char *name, const uint32_t *px, int w, int h)
+{
+    FILE *f = fopen(name, "wb");
+    if (!f) return;
+    fprintf(f, "P6 %d %d 255\n", w, h);
+    for (int i = 0; i < w * h; i++) { fputc(px[i] >> 16 & 255, f); fputc(px[i] >> 8 & 255, f); fputc(px[i] & 255, f); }
+    fclose(f);
+}
+
+static void DumpLayerVram(const char *name, int layer)
+{
+    const int tw = (g_ppu->bgXsc[layer] & 1) ? 64 : 32, th = (g_ppu->bgXsc[layer] & 2) ? 64 : 32;
+    const unsigned base = PPU_bgTilemapAdr(g_ppu, layer);
+    const int W = tw * 8, H = th * 8;
+    uint32_t *px = calloc((size_t)W * H, 4);
+    if (!px) return;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            const unsigned cx = x >> 3, cy = y >> 3;
+            const unsigned addr = base + ((cx & 32) << 5) + ((cy & 32) << (tw == 64 ? 6 : 5)) + ((cy & 31) << 5) + (cx & 31);
+            px[y * W + x] = DumpPixel(layer, g_ppu->vram[addr & 0x7FFF], (unsigned)x, (unsigned)y);
+        }
+    /* the native window */
+    const int sx = g_ppu->hScroll[layer] % W, sy = g_ppu->vScroll[layer] % H;
+    for (int i = 0; i < 256; i++) { px[(sy % H) * W + (sx + i) % W] = 0xFF0000; px[((sy + 223) % H) * W + (sx + i) % W] = 0xFF0000; }
+    for (int i = 0; i < 224; i++) { px[((sy + i) % H) * W + sx % W] = 0xFF0000; px[((sy + i) % H) * W + (sx + 255) % W] = 0xFF0000; }
+    DumpWrite(name, px, W, H);
+    free(px);
+}
+
+static void DumpRoom(void)
+{
+    const int w = Src(0x1924), h = Src(0x1925);
+    if (!w || !h) return;
+    const int W = 16 * w, H = 16 * h;
+    uint32_t *px = calloc((size_t)W * H, 4);
+    if (!px) return;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            uint32_t c = DumpPixel(0, RoomEntry(0, (uint32_t)x, (uint32_t)y), (unsigned)x, (unsigned)y);
+            const unsigned i = (unsigned)((y >> 4) * w + (x >> 4));
+            if (s_iso_on && !(s_iso[i >> 3] & (1u << (i & 7)))) c = (c >> 1 & 0x7F7F7F) | 0x400040;
+            px[y * W + x] = c;
+        }
+    for (int k = 0; k < 2; k++) {
+        const int x0 = s_view_lo[0], y0 = s_view_lo[1];
+        for (int i = 0; i < 256; i++) for (int t = 0; t < 2; t++) {
+            const int yy = ((y0 + t * 223) % H + H) % H, xx = ((x0 + i) % W + W) % W;
+            px[yy * W + xx] = 0xFF0000;
+        }
+        for (int i = 0; i < 224; i++) for (int t = 0; t < 2; t++) {
+            const int yy = ((y0 + i) % H + H) % H, xx = ((x0 + t * 255) % W + W) % W;
+            px[yy * W + xx] = 0xFF0000;
+        }
+    }
+    DumpWrite("ws_room.ppm", px, W, H);
+    free(px);
+}
+
+static void DumpMaybe(void)
+{
+    static int at = -2;
+    if (at == -2) { const char *e = getenv("FFMQ_WS_DUMP"); at = e ? atoi(e) : -1; }
+    if (at < 0 || snes_frame_counter < at) return;
+    at = -1;
+    DumpRoom();
+    DumpLayerVram("ws_bg1.ppm", 0);
+    DumpLayerVram("ws_bg2.ppm", 1);
+    FILE *f = fopen("ws_dump.txt", "w");
+    if (!f) return;
+    fprintf(f, "frame %d room %02X %dx%d 19b4=%02X 1a4c=%d hero %d,%d view %d,%d edge_on %d iso_on %d fill %u\n",
+            snes_frame_counter, Ram(0x0E91), Src(0x1924), Src(0x1925), Src(0x19B4), Ram(0x1A4C), Ram(0x0E89), Ram(0x0E8A),
+            s_view_lo[0], s_view_lo[1], s_edge_on, s_iso_on, s_iso_fill);
+    fprintf(f, "bgmode %02X bgXsc %02X %02X %02X tm %02X ts %02X cgw %02X cga %02X scroll bg1 %d,%d bg2 %d,%d bg3 %d,%d tileadr %04X\n",
+            g_ppu->bgmode, g_ppu->bgXsc[0], g_ppu->bgXsc[1], g_ppu->bgXsc[2], g_ppu->screenEnabled[0], g_ppu->screenEnabled[1],
+            g_ppu->cgwsel, g_ppu->cgadsub, g_ppu->hScroll[0], g_ppu->vScroll[0], g_ppu->hScroll[1], g_ppu->vScroll[1],
+            g_ppu->hScroll[2], g_ppu->vScroll[2], g_ppu->bgTileAdr);
+    fprintf(f, "iso fill %u n_fill %u n_zero %u blank0 %u seen %u\n", s_iso_dbg[0], s_iso_dbg[1], s_iso_dbg[2], s_iso_dbg[3], s_iso_dbg[4]);
+    fprintf(f, "1a4a %02X%02X 1a56 %d 1a57 %d 1a52 %02X 1a53 %02X clamp %02X\n", Src(0x1A4B), Src(0x1A4A), Src(0x1A56), Src(0x1A57),
+            Src(0x1A52), Src(0x1A53), g_ppu->wsLayerClamp);
+    fclose(f);
+}
+
 void FfmqWideDrawPpuFrame(void)
 {
     SyncFieldObjectHook();
+    DumpMaybe();
     if (!g_ppu || !g_ppu->extraLeftRight) {
         s_streak = 0;
         snes_beam_frame_driver_draw_ppu_frame();
@@ -1175,6 +1557,15 @@ static void ZoomBand(uint8_t *dst, int d, int r0, int r1)
                 s_force_id = -1;
             }
     }
+    /* BG2 when it is not the room's second map layer (a backdrop pattern, or
+     * a parallax picture: mountains and sky, a cave's stalactites, the
+     * giant tree's trunk) is scenery on the same screen, so row r of the
+     * band shows its row r + d as well. The game's own scroll already holds
+     * the parallax; only the screen row moves. Left unshifted, the rows
+     * below the picture repeated the top of the backdrop (a sky strip under
+     * the mountains) and the rows above repeated its top again (2026-12-08
+     * playtest 2, marks 8-31). */
+    if (!s_last_second) c->vScroll[1] = (uint16_t)((s_zcopy_v[1] + d) & 0x3FF);
     /* Sprites move with the room; whatever would wrap or leave is parked
      * (Y $E0 never reaches the band's rows). */
     for (unsigned sl = 0; sl < 128; sl++) {
