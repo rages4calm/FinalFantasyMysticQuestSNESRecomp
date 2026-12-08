@@ -20,6 +20,7 @@ internal static class Program
                 : Environment.GetEnvironmentVariable("FFMQ_GAME_DIR");
             var adapter = new GameAdapter(gameFolder: string.IsNullOrWhiteSpace(game) ? null : game);
             if (check) return Report(adapter);
+            SetupPack.RemoveOldSetupExe(SetupPack.Find(adapter.StartupFolder));
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -32,6 +33,13 @@ internal static class Program
             // the player comes back to the launcher after that, it starts again on build\ (nothing unapplied is lost:
             // with changes pending it waits).
             var restarted = false;
+            // Game setup just built the game: reopen on build\ so its settings, mods and saves are the ones shown.
+            adapter.SetupFinished += () => form.BeginInvoke(() =>
+            {
+                if (restarted) return;
+                restarted = true;
+                Application.Restart();
+            });
             form.Activated += (_, _) =>
             {
                 if (restarted || controller.HasChanges) return;

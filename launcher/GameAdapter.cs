@@ -14,10 +14,12 @@ using Companion.Launcher.RetroAchievements;
 public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IGameTools, IGameDiagnostics
 {
     public const string GameId = "final-fantasy-mystic-quest";
-    public const string FolderId = "game.folder", RomId = "rom.path", ModeId = "launch.mode";
+    public const string FolderId = "game.folder", RomId = "rom.path";
     public const string RomConfigFile = "rom.cfg", TokenFile = "retroachievements.token";
     public static readonly ProfileDescriptor Original = new("original", "USA Rev 1", "original");
-    private static readonly string[] LauncherKeys = { FolderId, RomId, ModeId };
+    // "launch.mode" (Play could open the game's own recomp-ui launcher) was removed in 0.3.8: the Companion is the only
+    // launcher a player meets. A saved value is kept in settings.json untouched and ignored.
+    private static readonly string[] LauncherKeys = { FolderId, RomId };
 
     public ModCatalog Catalog { get; }
     /// <summary>The game folder the launcher opened on: the one the Mods and Cheats pages describe.</summary>
@@ -65,7 +67,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     }
 
     public static bool HoldsGame(string? folder) =>
-        folder is { Length: > 0 } && Path.IsPathFullyQualified(folder) && File.Exists(Path.Combine(folder, GameProcess.ExeName));
+        folder is { Length: > 0 } && Path.IsPathFullyQualified(folder) && (File.Exists(Path.Combine(folder, GameProcess.ExeName)) || SetupPack.IsPack(folder));
 
     private static bool Usable(string? folder) => folder is { Length: > 0 } && Path.IsPathFullyQualified(folder) && Directory.Exists(folder);
 
@@ -77,9 +79,6 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
                 "The folder holding " + GameProcess.ExeName + ". Its config.ini, mods and saves are the ones changed here. Already set when the launcher sits in that folder."),
             new(RomId, "Game", "Your ROM", OptionKind.Text, OptionValue.From(DefaultRom(folder)),
                 "The full path to your own Final Fantasy - Mystic Quest (USA) (Rev 1) ROM. It is checked, never copied. The first 1992 printing (v1.0) does not work with this port."),
-            new(ModeId, "Game", "When you press Play", OptionKind.Choice, OptionValue.From("game"),
-                "Start the game is the normal choice. The setup screen is the game's own launcher, with its own key and controller settings; start the game from there afterwards.",
-                Choices: new[] { new ChoiceItem("game", "Start the game"), new ChoiceItem("toolkit", "Open the game's setup screen") }),
         };
         options.AddRange(NativeConfig.Options);
         options.AddRange(catalog.Fields.Select(field => field.Option));
@@ -87,7 +86,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var packages = catalog.Packages.Count;
         if (packages > 0) description.Append(" · ").Append(packages).Append(packages == 1 ? " mod package" : " mod packages");
         foreach (var warning in catalog.Warnings) description.Append(" · Not shown: ").Append(warning);
-        return new(GameId, "Final Fantasy Mystic Quest", description.ToString(), options,
+        return new(GameId, "Final Fantasy Mystic Quest", description.ToString(), options, HasSetup: true,
             Branding: new("#0D1530", "#1A2650", "#F2C75C", "#F4F1E8", "#AAB3CC"));
     }
 
@@ -118,7 +117,6 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var folder = Text(stored.Values, FolderId) ?? StartupFolder;
         values[FolderId] = OptionValue.From(folder);
         values[RomId] = OptionValue.From(Text(stored.Values, RomId) ?? DefaultRom(folder));
-        values[ModeId] = OptionValue.From(Text(stored.Values, ModeId) is "toolkit" ? "toolkit" : "game");
         string nativeRevision = "none", stateRevision = "none";
         configProblem = stateProblem = null;
         if (Usable(folder))
@@ -250,6 +248,10 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         if (!HoldsGame(folder)) return new(false, $"Set the Game folder on the Game page to the folder holding {GameProcess.ExeName}, then Apply.");
         var rom = RomCheck.Check(values.TryGetValue(RomId, out var r) ? r.GetString() ?? "" : "");
         if (rom.Kind != RomCheck.Kind.Rev1) return new(false, rom.Message);
+        if (SetupPack.Find(folder) is { } pack && SetupPack.NeedsRebuild(pack))
+            return new(false, File.Exists(Path.Combine(pack, SetupPack.BuildFolder, GameProcess.ExeName))
+                ? "This release has not been built yet. Open Game setup and press Run setup (a few minutes, once per update); your saves stay."
+                : "Your ROM is ready. Open Game setup and press Run setup to build the game (a few minutes, only the first time and after updates).");
         var summary = new StringBuilder(rom.Message);
         if (!SamePath(folder, Catalog.Folder) || ModCatalog.CurrentFingerprint(folder) != Catalog.Fingerprint)
             summary.Append(" The game's mods changed: reopen the launcher to see them.");
@@ -263,18 +265,36 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var ready = CheckReady(profile, values);
         if (!ready.Ready) throw new InvalidOperationException(ready.Summary);
         var folder = values[FolderId].GetString()!;
-        var arguments = new[] { values[ModeId].GetString() == "toolkit" ? "--launcher" : "--no-launcher", "--rom", values[RomId].GetString()! };
+        // A pack's game is the one built into build\ (the folder setting can still name the pack itself right after
+        // the first build, until the launcher reopens on build\).
+        if (SetupPack.Find(folder) is { } built) folder = Path.Combine(built, SetupPack.BuildFolder);
+        var arguments = new[] { "--no-launcher", "--rom", values[RomId].GetString()! };
         // A developer's own copy keeps a playtest wrapper beside the game (it logs the session, inputs, interpreted
         // code and frame times, then writes the gap report). Release builds never ship it, so players start the
         // game itself and nothing is logged.
         var playtest = Path.Combine(folder, PlaytestScript);
         if (File.Exists(playtest)) return new(playtest, folder, arguments);
-        // A release pack whose game is not built yet, or was built from the source before an update: Play opens the
-        // setup program, whose Generate & rebuild makes the game from the player's ROM and starts it.
-        var pack = SetupPack.PackOf(folder) ?? (SetupPack.IsPack(folder) ? folder : null);
-        if (pack != null && SetupPack.NeedsRebuild(pack))
-            return new(Path.Combine(pack, GameProcess.ExeName), pack, Array.Empty<string>());
         return new(Path.Combine(folder, GameProcess.ExeName), folder, arguments);
+    }
+
+    /// <summary>Raised on the calling thread after Game setup built the game (Program reopens the launcher on build\).</summary>
+    public event Action? SetupFinished;
+
+    /// <summary>Game setup: builds the game into build\ from the player's ROM, with progress here and no other window.</summary>
+    public override async Task SetupAsync(ProfileDescriptor profile, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+    {
+        var values = ReadSettings(profile).Values;
+        var folder = values.TryGetValue(FolderId, out var f) ? f.GetString() ?? "" : "";
+        var pack = SetupPack.Find(folder) ?? throw new InvalidOperationException(
+            "Game setup builds a release folder (the one with SOURCE_REVISIONS and the setup folder). This game folder is not one; it is played as it is.");
+        var romPath = values.TryGetValue(RomId, out var r) ? r.GetString() ?? "" : "";
+        var rom = RomCheck.Check(romPath);
+        if (rom.Kind != RomCheck.Kind.Rev1) throw new InvalidOperationException(rom.Message + " Choose your ROM on the Game page and Apply, then run setup.");
+        if (GameProcess.IsRunning(Path.Combine(pack, SetupPack.BuildFolder))) throw new InvalidOperationException("Close the game first: it is being rebuilt.");
+        progress?.Report(new("Starting the build…", 0));
+        await SetupPack.BuildAsync(pack, Path.GetFullPath(romPath), progress, cancellationToken).ConfigureAwait(true);
+        progress?.Report(new("The game is built. Press Play.", 1));
+        SetupFinished?.Invoke();
     }
 
     /// <summary>The playtest wrapper that only a developer's own game folder has.</summary>

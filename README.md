@@ -92,9 +92,9 @@ delete save states, reset, or quit to the desktop.
 **Companion launcher** (Windows) — one window for the game folder, your ROM,
 display, sound, controllers, mods and cheats, music packs and RetroAchievements
 sign-in ([launcher/README.md](launcher/README.md)). It also **updates the game**: the
-Update button installs a newer release into the same folder, keeps your saves,
-settings and music, and the next Play rebuilds the game from your ROM once. No more
-re-downloading.
+Update button installs a newer release into the same folder and keeps your saves,
+settings and music; Game setup then rebuilds the game from your ROM once. It is the
+only program you start: pick your ROM, Run setup, Play.
 
 ### Widescreen, side by side
 

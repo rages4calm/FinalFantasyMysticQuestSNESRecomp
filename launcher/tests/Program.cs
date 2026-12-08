@@ -50,10 +50,11 @@ internal static class Program
             Test("music tools run the game's own import_music.ps1", MusicTools);
             Test("hidden launcher window builds every page (never shown)", HiddenWindow);
             Test("updater: feed, verification, in-place install, rollback, refusals (Gaia's suite)", () => Task.Run(UpdateTests.RunAsync).GetAwaiter().GetResult());
-            Test("release pack: Play rebuilds after an update, then plays build\\; a developer folder is never a pack", SetupPackPlay);
+            Test("release pack: Game setup builds it, again after an update; Play plays build\\; a developer folder is never a pack", SetupPackPlay);
             Test("real ROMs (FFMQ_TEST_ROMS)", RealRoms);
             Test("the real release zip updates an older copy in place (FFMQ_TEST_RELEASE_ZIP)", RealReleaseZip);
             Test("copy of an installed game (FFMQ_TEST_GAME_COPY)", InstalledCopy);
+            Test("Game setup builds an unzipped release from a ROM, with no window (FFMQ_TEST_SETUP_PACK)", RealSetupBuild);
         }
         finally
         {
@@ -385,9 +386,10 @@ internal static class Program
         Check(after.SequenceEqual(expected), "only the three changed values differ:\n" + Encoding.UTF8.GetString(after));
         Check(!File.Exists(Path.Combine(game, "widescreen.txt")), "widescreen.txt is not created when the shape did not change");
         Check(!File.Exists(Path.Combine(adapter.ProfileDirectory(GameAdapter.Original), "settings.json")), "the launcher's settings.json is not written for game settings");
-        Apply(adapter, values => values[GameAdapter.ModeId] = OptionValue.From("toolkit"));
+        var rom = Path.Combine(Scratch, "picked.sfc");
+        Apply(adapter, values => values[GameAdapter.RomId] = OptionValue.From(rom));
         var json = File.ReadAllText(Path.Combine(adapter.ProfileDirectory(GameAdapter.Original), "settings.json"));
-        Check(json.Contains("launch.mode") && !json.Contains("video.") && !json.Contains("mod.") && !json.Contains("retroachievements") && !json.Contains("rom.path"),
+        Check(json.Contains("rom.path") && !json.Contains("video.") && !json.Contains("mod.") && !json.Contains("retroachievements"),
             "settings.json holds only what was chosen for the launcher: " + json);
         expected = File.ReadAllBytes(Path.Combine(game, "config.ini"));
 
@@ -436,8 +438,9 @@ internal static class Program
         var error = Throws<InvalidOperationException>(() => Apply(adapter, values => values["video.scale"] = OptionValue.From(5)), "config.ini is missing");
         Check(error.Message.Contains("Start the game once"), "the refusal says what to do: " + error.Message);
         Check(!File.Exists(Path.Combine(game, "config.ini")), "config.ini is not created");
-        Apply(adapter, values => values[GameAdapter.ModeId] = OptionValue.From("toolkit"));
-        Equal("toolkit", adapter.ReadSettings(GameAdapter.Original).Values[GameAdapter.ModeId].GetString(), "launcher-only settings still save");
+        var rom = Path.Combine(Scratch, "picked-noconfig.sfc");
+        Apply(adapter, values => values[GameAdapter.RomId] = OptionValue.From(rom));
+        Equal(rom, adapter.ReadSettings(GameAdapter.Original).Values[GameAdapter.RomId].GetString(), "launcher-only settings still save");
     }
 
     private static void StaleConflict()
@@ -786,12 +789,13 @@ internal static class Program
         Check(!form.Visible, "the window was never shown");
     }
 
-    /// <summary>A release pack's game lives in build\; Play opens the setup program until build\SOURCE_REVISIONS matches.</summary>
+    /// <summary>A release pack's game lives in build\; Game setup builds it until build\SOURCE_REVISIONS matches.</summary>
     private static void SetupPackPlay()
     {
         var pack = Path.Combine(Scratch, "pack");
         Directory.CreateDirectory(Path.Combine(pack, "build"));
-        File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "setup");
+        Directory.CreateDirectory(Path.Combine(pack, SetupPack.SetupFolder));
+        File.WriteAllText(Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), "setup");
         File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 1");
         Check(SetupPack.IsPack(pack) && SetupPack.NeedsRebuild(pack), "an unbuilt pack needs building");
         Check(GameAdapter.FindGameFolder(pack, null) == pack, "before the first build the pack itself is the game folder");
@@ -803,6 +807,11 @@ internal static class Program
         Check(SetupPack.PackOf(build) == pack, "build\\ knows its pack");
         File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 2");
         Check(SetupPack.NeedsRebuild(pack), "an update changed SOURCE_REVISIONS: rebuild first");
+        Check(SetupPack.Find(build) == pack && SetupPack.Find(pack) == pack, "either folder finds the pack");
+        // A pack updated from 0.3.7 still has the old setup program at the top: it goes, the setup\ one stays.
+        File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "old setup");
+        Check(SetupPack.RemoveOldSetupExe(pack) && !File.Exists(Path.Combine(pack, GameProcess.ExeName))
+              && SetupPack.SetupExe(pack) == Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), "the stale top-level setup program is removed");
         var dev = Path.Combine(Scratch, "devcopy");
         Directory.CreateDirectory(dev);
         File.WriteAllText(Path.Combine(dev, GameProcess.ExeName), "game");
@@ -829,7 +838,9 @@ internal static class Program
         var root = Path.Combine(Scratch, "realzip");
         var stage = Path.Combine(root, "stage");
         var files = UpdateService.ExtractVerified(zip, stage, top);
-        Check(files.Contains(UpdateService.LauncherName) && files.Contains(SetupPack.Marker) && files.Contains(GameProcess.ExeName), "the zip carries the launcher, the setup program and SOURCE_REVISIONS");
+        Check(files.Contains(UpdateService.LauncherName) && files.Contains(SetupPack.Marker) && files.Contains(SetupPack.SetupFolder + "/" + GameProcess.ExeName), "the zip carries the launcher, the setup program and SOURCE_REVISIONS");
+        Check(!files.Contains(GameProcess.ExeName) && files.Count(f => !f.Contains('/') && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) == 1,
+            "the only program at the top of the zip is the launcher: " + string.Join(", ", files.Where(f => !f.Contains('/') && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))));
         Check(!files.Any(f => f.StartsWith("build/", StringComparison.OrdinalIgnoreCase) || f.StartsWith("src/gen/", StringComparison.OrdinalIgnoreCase)
                               || f.Equals("config.ini", StringComparison.OrdinalIgnoreCase) || f.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)),
             "the zip ships nothing the updater keeps for the player (build/, src/gen/, saves/, config.ini)");
@@ -869,9 +880,44 @@ internal static class Program
             using var copy = new MemoryStream(); s.CopyTo(copy);
             Check(copy.ToArray().AsSpan().SequenceEqual(shipped), "SOURCE_REVISIONS is the release's");
         }
-        Check(SetupPack.NeedsRebuild(install), "after the update Play goes to Generate & rebuild");
+        Check(SetupPack.NeedsRebuild(install), "after the update Game setup has to build again");
         var done = UpdateService.FinishPending(install, TimeSpan.Zero);
         Check(done.State == "updated", "first start finishes the update: " + done.State + " " + done.Message);
+    }
+
+    /// <summary>
+    /// FFMQ_TEST_SETUP_PACK=DIR (an unzipped release) + FFMQ_TEST_ROM_FILE=PATH: Game setup's real build, through the
+    /// same code the Setup page runs. Takes minutes; writes only inside DIRuild.
+    /// </summary>
+    private static void RealSetupBuild()
+    {
+        var pack = Environment.GetEnvironmentVariable("FFMQ_TEST_SETUP_PACK");
+        var rom = Environment.GetEnvironmentVariable("FFMQ_TEST_ROM_FILE");
+        if (string.IsNullOrEmpty(pack) || string.IsNullOrEmpty(rom)) throw new SkipException("FFMQ_TEST_SETUP_PACK / FFMQ_TEST_ROM_FILE not set");
+        Check(SetupPack.IsPack(pack) && SetupPack.NeedsRebuild(pack), "an unbuilt release");
+        var adapter = Adapter(pack);
+        var values = Draft(adapter.ReadSettings(GameAdapter.Original));
+        values[GameAdapter.RomId] = OptionValue.From(rom);
+        var ready = adapter.CheckReady(GameAdapter.Original, values);
+        Check(!ready.Ready && ready.Summary.Contains("Run setup"), "not ready until built, and it says how: " + ready.Summary);
+        var seen = new List<OperationProgress>();
+        var progress = new SyncProgressOf(seen);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        SetupPack.BuildAsync(pack, rom, progress, CancellationToken.None).GetAwaiter().GetResult();
+        Console.WriteLine($"      built in {clock.Elapsed.TotalSeconds:0}s; {seen.Count} progress reports, last: {seen.LastOrDefault()?.Detail}");
+        Check(seen.Any(p => p.Fraction is > 0.5 and < 1), "progress moved through the build");
+        Check(!SetupPack.NeedsRebuild(pack), "build\\ matches the release");
+        Check(adapter.CheckReady(GameAdapter.Original, values).Ready, "then Play is ready");
+        var plan = adapter.BuildLaunchPlan(GameAdapter.Original, values, false);
+        Equal(Path.Combine(pack, SetupPack.BuildFolder, GameProcess.ExeName), plan.Executable, "Play starts the built game");
+        Equal("--no-launcher|--rom|" + rom, string.Join("|", plan.Arguments), "directly, never recomp-ui");
+    }
+
+    private sealed class SyncProgressOf : IProgress<OperationProgress>
+    {
+        private readonly List<OperationProgress> seen;
+        public SyncProgressOf(List<OperationProgress> seen) => this.seen = seen;
+        public void Report(OperationProgress value) { lock (seen) seen.Add(value); }
     }
 
     private static void RealRoms()
@@ -903,8 +949,7 @@ internal static class Program
         Equal(Path.Combine(game, GameAdapter.PlaytestScript), logged.Executable, "a developer copy plays through its playtest wrapper");
         Equal("--no-launcher|--rom|" + rev1, string.Join("|", logged.Arguments), "with the same arguments");
         File.Delete(Path.Combine(game, GameAdapter.PlaytestScript));
-        values[GameAdapter.ModeId] = OptionValue.From("toolkit");
-        Equal("--launcher", adapter.BuildLaunchPlan(GameAdapter.Original, values, false).Arguments[0], "or the setup screen");
+        Check(!adapter.Definition.Options.Any(o => o.Id == "launch.mode"), "Play never opens the game's own recomp-ui launcher");
         var reference = ((IRetroAchievementsGame)adapter).GameFor(GameAdapter.Original, values)!;
         Equal(909, reference.GameId, "RetroAchievements game");
         Equal(RomCheck.Rev1Md5, reference.Hash, "RetroAchievements hash");

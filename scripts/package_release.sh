@@ -95,6 +95,11 @@ case "$PLATFORM" in
     ;;
 esac
 
+# The setup program goes in setup\ so the Companion is the only program at the
+# top of the zip. Players kept meeting two launchers: the Companion, and the
+# setup program's own recomp-ui window, which the Companion used to open for
+# every rebuild. Now the Companion builds through the setup program with no
+# window (--companion-build) and only ever starts the built game.
 exec bash "$IMPL" \
   --runtime-dir mods \
   "${LAUNCHER_ARGS[@]+"${LAUNCHER_ARGS[@]}"}" \
@@ -106,6 +111,7 @@ exec bash "$IMPL" \
   --build-dir "$BUILD_DIR" \
   --artifact "$PLATFORM" \
   --exe-name FinalFantasyMysticQuestSNESRecomp \
+  --exe-subdir setup \
   --zip-prefix finalfantasymysticquest \
   --display-name "Final Fantasy Mystic Quest" \
   --rom-hint "$ROM_FILE" \

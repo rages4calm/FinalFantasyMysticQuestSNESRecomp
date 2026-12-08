@@ -1340,10 +1340,12 @@ static void DumpLayerVram(const char *name, int layer)
             const unsigned addr = base + ((cx & 32) << 5) + ((cy & 32) << (tw == 64 ? 6 : 5)) + ((cy & 31) << 5) + (cx & 31);
             px[y * W + x] = DumpPixel(layer, g_ppu->vram[addr & 0x7FFF], (unsigned)x, (unsigned)y);
         }
-    /* the native window */
+    /* the native window (FFMQ_WS_DUMP_CLEAN=1: the layer alone, for a picture) */
     const int sx = g_ppu->hScroll[layer] % W, sy = g_ppu->vScroll[layer] % H;
-    for (int i = 0; i < 256; i++) { px[(sy % H) * W + (sx + i) % W] = 0xFF0000; px[((sy + 223) % H) * W + (sx + i) % W] = 0xFF0000; }
-    for (int i = 0; i < 224; i++) { px[((sy + i) % H) * W + sx % W] = 0xFF0000; px[((sy + i) % H) * W + (sx + 255) % W] = 0xFF0000; }
+    if (!getenv("FFMQ_WS_DUMP_CLEAN")) {
+        for (int i = 0; i < 256; i++) { px[(sy % H) * W + (sx + i) % W] = 0xFF0000; px[((sy + 223) % H) * W + (sx + i) % W] = 0xFF0000; }
+        for (int i = 0; i < 224; i++) { px[((sy + i) % H) * W + sx % W] = 0xFF0000; px[((sy + i) % H) * W + (sx + 255) % W] = 0xFF0000; }
+    }
     DumpWrite(name, px, W, H);
     free(px);
 }
