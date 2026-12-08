@@ -1621,4 +1621,4 @@ Debug: `FFMQ_WS_DUMP=<frame>` writes `ws_room.ppm` (isolated cells tinted), `ws_
 
 ## 2026-12-08: 0.4.0 (ROM file picker)
 
-- Issue 1 suggestion: typing or pasting the ROM path was awkward. The SDK has no file-picker option kind, so the Companion's **Tools** page gets **Choose your ROM** (`rom.choose`): an OpenFileDialog (*.sfc/*.smc, starts in the current ROM's folder), `RomCheck` must say Rev 1, then `ApplySettings` saves it as the Game page's ROM; the host reloads settings after a tool. Launcher-only release: no game change, so no gate.
+- 0.4.0 put "Choose your ROM" on the Tools page; 0.4.1 replaced it with a **Browse…** button under the ROM box on the Game page (`launcher/RomBrowse.cs`: finds the SDK text box `option:rom.path`, adds the button in its row, picking a file fills the box and presses Apply settings). Launcher-only: no gate.

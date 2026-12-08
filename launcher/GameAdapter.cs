@@ -426,36 +426,5 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     public string BackupDirectory(ProfileDescriptor profile) => Path.Combine(DataRoot, GameId, "save-backups");
     public string? LogDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "diagnostics");
 
-    public IReadOnlyList<LauncherTool> Tools => new[] { RomTool() }.Concat(MusicPack.Tools(this)).ToArray();
-
-    /// <summary>Tools: pick the ROM with a file dialog instead of typing its path on the Game page.</summary>
-    private LauncherTool RomTool() => new("rom.choose", "Choose your ROM",
-        "Browse to your Final Fantasy - Mystic Quest (USA) (Rev 1) ROM. It is checked and saved as the ROM on the Game page; it is never copied.",
-        ChooseRomAsync);
-
-    private Task ChooseRomAsync(LauncherToolContext context)
-    {
-        string path;
-        var current = Text(context.Values, RomId) ?? "";
-        string? start = null;
-        try { start = Path.IsPathFullyQualified(current) ? Path.GetDirectoryName(current) : null; } catch (ArgumentException) { }
-        using (var dialog = new System.Windows.Forms.OpenFileDialog
-        {
-            Title = "Choose your Final Fantasy - Mystic Quest (USA) (Rev 1) ROM",
-            Filter = "SNES ROMs (*.sfc;*.smc)|*.sfc;*.smc|All files (*.*)|*.*",
-            CheckFileExists = true,
-            InitialDirectory = start is not null && Directory.Exists(start) ? start : "",
-        })
-        {
-            if (dialog.ShowDialog(context.Owner as System.Windows.Forms.IWin32Window) != System.Windows.Forms.DialogResult.OK)
-                throw new OperationCanceledException();
-            path = dialog.FileName;
-        }
-        var check = RomCheck.Check(path);
-        if (check.Kind != RomCheck.Kind.Rev1) throw new InvalidOperationException(check.Message);
-        var snapshot = ReadSettings(context.Profile);
-        var values = new Dictionary<string, JsonElement>(snapshot.Values, StringComparer.Ordinal) { [RomId] = OptionValue.From(path) };
-        ApplySettings(context.Profile, values, snapshot.Revision);
-        return Task.CompletedTask;
-    }
+    public IReadOnlyList<LauncherTool> Tools => MusicPack.Tools(this);
 }

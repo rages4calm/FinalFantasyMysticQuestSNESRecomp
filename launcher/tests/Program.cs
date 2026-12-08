@@ -744,7 +744,7 @@ internal static class Program
         var game = MakeGame("music", Config, repoMods: false);
         var adapter = Adapter(game);
         var tools = ((IGameTools)adapter).Tools;
-        Equal("rom.choose,music.import,music.remove,music.guide", string.Join(",", tools.Select(tool => tool.Id)), "tools");
+        Equal("music.import,music.remove,music.guide", string.Join(",", tools.Select(tool => tool.Id)), "tools");
         var plan = MusicPack.Plan(game, new[] { "C:\\packs\\pack.zip" });
         Check(plan.Executable.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase), "Windows PowerShell runs it");
         Equal(game, plan.WorkingDirectory, "in the game folder");
@@ -768,6 +768,8 @@ internal static class Program
         using var form = new LauncherForm(controller, null, new SimulatedControllerBackend());
         Check(form.ControllerSession is not null, "the SDK's Controller page is there");
         Check(form.RetroAchievements is not null, "the SDK's RetroAchievements page is there");
+        RomBrowse.Attach(form);
+        _ = form.Handle;   // a handle without showing the window, so queued UI work runs
         var keys = new List<string> { "play", "section:Game", "section:Display", "section:Audio", "section:Mods", "section:Cheats", "controller", "retroachievements", "saves", "tools" };
         // The shell catches a page that throws and shows the error instead; read it so a broken page fails the test.
         var pageError = typeof(LauncherForm).GetField("pageError", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -784,6 +786,13 @@ internal static class Program
             }
             if (key == "section:Mods")
                 Check(adapter.Catalog.Fields.Where(f => !f.Package.IsCheats).All(f => form.Controls.Find("option:" + f.Option.Id, true).Length == 1), "every mod option is on the Mods page");
+            if (key == "section:Game")
+            {
+                Application.DoEvents();
+                var browse = form.Controls.Find("rom.browse", true);
+                Check(browse.Length == 1, "Browse… is on the Game page");
+                Check(browse.Length == 1 && browse[0].Parent == form.Controls.Find("option:" + GameAdapter.RomId, true)[0].Parent, "Browse… sits with the ROM box");
+            }
             if (key == "section:Display") Check(form.Controls.Find("option:video.widescreen-shape", true).Length == 1, "widescreen shape is on Display");
         }
         Check(!form.Visible, "the window was never shown");

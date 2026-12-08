@@ -29,6 +29,8 @@ internal static class Program
             try { form.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             // Update button and start-up check. Only a release folder (SOURCE_REVISIONS) can update itself.
             UpdateFeature.Attach(form, controller);
+            // Browse… under the ROM box on the Game page.
+            RomBrowse.Attach(form);
             // A release pack's first Play builds the game into build\, where its settings and saves then live. When
             // the player comes back to the launcher after that, it starts again on build\ (nothing unapplied is lost:
             // with changes pending it waits).
