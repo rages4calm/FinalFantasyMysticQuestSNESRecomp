@@ -72,6 +72,11 @@ extern int snes_frame_counter;
 
 static int s_aspect = SNES_WIDESCREEN_FIT;
 static int s_log = -1;
+/* World zoom out, percent (100, 125, 150): see "zoomed-out field" below. */
+static int s_zoom = 100;
+static int s_zoom_frame;      /* the frame size asked for is zoomed */
+static int s_void_fill;       /* fill empty map cells off screen (FFMQ_WS_VOIDS=fill; experimental) */
+int FfmqWideZoomWanted(void);
 
 /* ---- settings ------------------------------------------------------------ */
 
@@ -92,6 +97,9 @@ void FfmqWideAfterConfig(void)
         if (f) {
             if (fscanf(f, "%31s", word) == 1 && ParseAspect(word) >= 0)
                 s_aspect = ParseAspect(word);
+            /* Second word: world zoom out, "zoom=125" or "zoom=150". */
+            int z = 0;
+            if (fscanf(f, " zoom=%d", &z) == 1) s_zoom = z == 125 || z == 150 ? z : 100;
             fclose(f);
         }
     }
@@ -100,6 +108,13 @@ void FfmqWideAfterConfig(void)
     if (e && *e) g_config.widescreen = e[0] != '0';
     e = getenv("FFMQ_WS_ASPECT");
     if (e && ParseAspect(e) >= 0) s_aspect = ParseAspect(e);
+    e = getenv("FFMQ_WS_VOIDS");
+    s_void_fill = e && !strcmp(e, "fill");
+    e = getenv("FFMQ_WS_ZOOM");
+    if (e && *e) {
+        const int z = atoi(e);
+        s_zoom = z == 125 || z == 150 ? z : 100;
+    }
 }
 
 static void ModGet(void *context, SnesWidescreenSettings *out)
@@ -118,6 +133,8 @@ static int ModApply(void *context, const SnesWidescreenSettings *settings)
     return 1;
 }
 
+static int ModSave(void *context);
+int FfmqWideSaveSettings(void) { return ModSave(NULL); }
 static int ModSave(void *context)
 {
     (void)context;
@@ -127,6 +144,7 @@ static int ModSave(void *context)
     FILE *f = fopen(path, "w");
     if (!f) return 0;
     fprintf(f, "%s\n", kAspectNames[s_aspect]);
+    if (s_zoom > 100) fprintf(f, "zoom=%d\n", s_zoom);
     return fclose(f) == 0;
 }
 
@@ -161,6 +179,14 @@ void FfmqWidePrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *fra
     const SnesDisplayFrame f = SnesDisplayAspect_ComputeAdaptiveFrame(
         256, 224, kPpuMaxFrameWidth, ratio, SnesDisplayAspect_Clamp(g_config.display_aspect));
     *frame_w = f.width;
+    s_zoom_frame = 0;
+    if (FfmqWideZoomWanted()) {
+        int w = (f.width * s_zoom / 100) & ~1;
+        if (w > kPpuMaxFrameWidth) w = kPpuMaxFrameWidth & ~1;
+        *frame_w = w;
+        *frame_h = (224 * s_zoom / 100) & ~1;
+        s_zoom_frame = 1;
+    }
 }
 
 /* ---- the room resolver ----------------------------------------------------- */
@@ -189,6 +215,135 @@ static void Snapshot(void)
 
 /* One 8x8 BG entry of layer 0 (BG1) or 1 (BG2) at room pixel (px, py), any
  * non-negative value: the room wraps as the builder wraps it. */
+/* Interiors: FFMQ keeps several of them on one map (the tavern shares its
+ * map with other houses), separated by one wall metatile. Zoomed out or at
+ * 21:9 the margins would show the neighbours, which the game never scrolls
+ * to. On a map that is mostly that wall, the cells reachable from the hero
+ * without crossing it are this room; every other cell off screen is drawn
+ * as the wall. Computed each proven frame (64x64 at most). */
+static uint8_t s_iso[0x1000 / 8];
+static int s_iso_on;
+static unsigned s_iso_fill;
+static unsigned RoomFiller(void);
+static void RoomIsolate(void)
+{
+    s_iso_on = 0;
+    const unsigned w = Src(0x1924), h = Src(0x1925);
+    if (!w || !h || w * h > 0x1000) return;
+    const unsigned flag = (Src(0x19B4) << 4) & 0x80;
+    unsigned fill = RoomFiller();
+    unsigned n_fill = 0, n_zero = 0;
+    for (unsigned i = 0; i < w * h; i++) {
+        unsigned b = Src(0x18000 + i);
+        if ((b ^ flag) & 0x80) b = 0x80;
+        n_fill += (b & 0x7F) == fill;
+        n_zero += !(b & 0x7F);
+    }
+    /* Interiors are kept apart either by one wall metatile (the tavern's
+     * map) or by empty cells, metatile 0, which draw black (most houses). */
+    int empty_sep = 0;
+    if (n_fill * 2 < w * h) {
+        if (n_zero * 2 < w * h) return;           /* not an interiors map */
+        fill = 0; empty_sep = 1;
+    }
+    static uint16_t stack[0x1000];
+    memset(s_iso, 0, sizeof s_iso);
+    const unsigned hx = Ram(0x0E89) % w, hy = Ram(0x0E8A) % h;
+    unsigned sp = 0, seen = 0;
+    stack[sp++] = (uint16_t)(hy * w + hx);
+    s_iso[(hy * w + hx) >> 3] |= 1u << ((hy * w + hx) & 7);
+    while (sp) {
+        const unsigned i = stack[--sp], x = i % w, y = i / w;
+        seen++;
+        const unsigned nb[4] = {y * w + (x + 1) % w, y * w + (x + w - 1) % w,
+                                ((y + 1) % h) * w + x, ((y + h - 1) % h) * w + x};
+        for (int k = 0; k < 4; k++) {
+            const unsigned j = nb[k];
+            if (s_iso[j >> 3] & (1u << (j & 7))) continue;
+            unsigned b = Src(0x18000 + j);
+            if ((b ^ flag) & 0x80) b = 0x80;
+            if ((b & 0x7F) == fill) continue;
+            s_iso[j >> 3] |= 1u << (j & 7);
+            stack[sp++] = (uint16_t)j;
+        }
+    }
+    /* A room that fills most of the map is not one interior among others. */
+    s_iso_on = seen * 2 < w * h;
+    s_iso_fill = fill;
+    if (s_iso_on && empty_sep) {
+        /* Caves use empty cells too, and their other parts can come into
+         * the normal 256x224 view as the hero walks. Keep every cell that
+         * view could show from somewhere the hero can stand in this area:
+         * 8 metatiles either side, 6 above, 5 below (the status bar hides
+         * the rest; see Camera). Where the hero stands is taken as the
+         * area less its outer three cells, so its walls do not stretch the
+         * reach. Blank only what lies beyond, so nothing pops in. */
+#define ISO_IN(j) (s_iso[(j) >> 3] & (1u << ((j) & 7)))
+        static uint8_t seed[0x1000], row[0x1000], keep[0x1000];
+        for (unsigned y = 0; y < h; y++)
+            for (unsigned x = 0; x < w; x++) {
+                unsigned on = ISO_IN(y * w + x) != 0;
+                for (int d = -3; d <= 3 && on; d++)
+                    on = ISO_IN(y * w + (x + w + d) % w) && ISO_IN(((y + h + d) % h) * w + x);
+                seed[y * w + x] = (uint8_t)on;
+            }
+        for (unsigned y = 0; y < h; y++)
+            for (unsigned x = 0; x < w; x++) {
+                unsigned on = 0;
+                for (int d = -8; d <= 8 && !on; d++) on = seed[y * w + (x + w + d) % w];
+                row[y * w + x] = (uint8_t)on;
+            }
+        for (unsigned y = 0; y < h; y++)
+            for (unsigned x = 0; x < w; x++) {
+                unsigned on = 0;   /* cell row y is seen from hero rows y-5 .. y+6 */
+                for (int d = -5; d <= 6 && !on; d++) on = row[((y + h + d) % h) * w + x];
+                keep[y * w + x] = (uint8_t)on;
+            }
+#undef ISO_IN
+        for (unsigned i = 0; i < w * h; i++)
+            if (keep[i]) s_iso[i >> 3] |= 1u << (i & 7);
+    }
+}
+
+/* A field object off the normal view standing in a part of the map that
+ * RoomIsolate blanked (another interior) is not drawn either. sx, sy: its
+ * screen position in the game's own 256x224 view. */
+static void Camera(int layer, int *x, int *y);
+static int IsoHidden(int sx, int sy)
+{
+    if (!s_iso_on) return 0;
+    const unsigned w = Src(0x1924), h = Src(0x1925);
+    if (!w || !h) return 0;
+    int cx, cy;
+    Camera(0, &cx, &cy);
+    const unsigned mx = (unsigned)((cx + sx + 8) >> 4) % w, my = (unsigned)((cy + sy + 8) >> 4) % h;
+    const unsigned i = my * w + mx;
+    return !(s_iso[i >> 3] & (1u << (i & 7)));
+}
+
+/* The room's commonest BG1 metatile, for the empty cells (metatile 0) that
+ * only the margins and the zoomed-out bands ever show: the game never
+ * scrolls far enough to reveal them, so they would be black holes (Bone
+ * Dungeon, the tavern). Counted when the room data changes. */
+static int s_fill_voids;
+static unsigned s_fill_id, s_fill_key;
+static unsigned RoomFiller(void)
+{
+    const unsigned w = Src(0x1924), h = Src(0x1925);
+    const unsigned flag = (Src(0x19B4) << 4) & 0x80;
+    const unsigned key = w | h << 8 | flag << 16 | (unsigned)Src(0x18000) << 24 ^ Src(0x18000 + w * h / 2);
+    if (key == s_fill_key && s_fill_id) return s_fill_id;
+    unsigned count[128] = {0};
+    for (unsigned i = 0; i < w * h && i < 0x4000; i++) {
+        const unsigned b = Src(0x18000 + i);
+        if (!((b ^ flag) & 0x80) && (b & 0x7F)) count[b & 0x7F]++;
+    }
+    unsigned best = 1;
+    for (unsigned i = 1; i < 128; i++) if (count[i] > count[best]) best = i;
+    s_fill_key = key; s_fill_id = best;
+    return best;
+}
+
 static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
 {
     const unsigned w = Src(0x1924), h = Src(0x1925);
@@ -199,6 +354,13 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
     const unsigned flag = layer ? 0 : (Src(0x19B4) << 4) & 0x80;
     unsigned b = Src(0x18000 + ((my * w + mx + base) & 0x7FFF));
     if ((b ^ flag) & 0x80) b = 0x80;
+    if (s_fill_voids && !layer) {
+        if (s_void_fill && !(b & 0x7F)) b = RoomFiller();
+        /* Another interior on the same map: drawn as the wall around it. */
+        else if (s_iso_on && !(s_iso[(my * w + mx) >> 3] & (1u << ((my * w + mx) & 7))) &&
+                 (b & 0x7F) != s_iso_fill)
+            b = s_iso_fill;
+    }
     const unsigned id = b & 0x7F;
     const unsigned corner = ((py >> 3) & 1) * 2 + ((px >> 3) & 1);
     const unsigned tile = Src(0x1CEF4 + 4 * id + corner);
@@ -211,14 +373,17 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
 
 /* World keys given to WsShadow are room pixels plus two room widths/heights,
  * so the margins never go negative (WsShadowTile skips negative keys). */
+static int s_band_override;   /* drawing the zoomed field's extra rows */
 typedef struct { int bias_x, bias_y; } Bias;
 static Bias s_bias;
 
 static WsShadowSource Provide(void *context, uint32_t tx, uint32_t ty, uint16_t *entry)
 {
     const int layer = (int)(intptr_t)context;
+    s_fill_voids = 1;
     *entry = RoomEntry(layer, tx * 8, ty * 8);
-    return kWsShadowExact;
+    s_fill_voids = 0;
+    return s_band_override ? kWsShadowOverride : kWsShadowExact;
 }
 
 /* The room pixel at the picture's screen (0,0) for this layer, from WRAM,
@@ -282,6 +447,9 @@ static int ScrollDelta(int layer, int axis)
 /* Margins of the last widened picture, for the field objects (below). */
 static int s_obj_left, s_obj_right;
 static void SyncFieldObjectHook(void);
+static void ZoomNoteField(int ok);
+static void ZoomDrawBands(void);
+static int s_zoom_ok;
 static int MapMarkerFullX(unsigned slot, int raw);
 
 static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -356,7 +524,11 @@ static void FieldPolicy(void)
         }
     }
     /* BG2 at $4B (64x64, on the subscreen too) is a resident backdrop. */
-    const int backdrop = !second && g_ppu->bgXsc[1] == 0x4B;
+    /* BG2 is a resident pattern the margins can repeat straight from VRAM:
+     * the 64x64 backdrop ($4B), or $1A4C = 3, where it is the floor pattern
+     * under the room (the tavern's: without it, the edges of furniture showed
+     * black in the margins). */
+    const int backdrop = !second && (g_ppu->bgXsc[1] == 0x4B || Ram(0x1A4C) == 3 || Ram(0x1A4C) == 4);
     s_streak = field ? s_streak + 1 : 0;
     const int active = s_streak >= 2;
     if (field) {
@@ -367,6 +539,7 @@ static void FieldPolicy(void)
             s_last_scroll[l][1] = g_ppu->vScroll[l];
         }
         if (!s_frozen) Snapshot();
+        RoomIsolate();
     }
     const int budget = g_ppu->extraLeftRight;
     int left = 0, right = 0;
@@ -377,8 +550,14 @@ static void FieldPolicy(void)
          * FFMQ_WS_EDGE=black restores the cut at the room edge. */
         static int edge_black = -1;
         if (edge_black < 0) { const char *e = getenv("FFMQ_WS_EDGE"); edge_black = e && !strcmp(e, "black"); }
-        left = edge_black ? Clamp(cam_x, 0, budget) : budget;
-        right = edge_black ? Clamp(16 * w - (cam_x + 256), 0, budget) : budget;
+        /* Never wider than the room itself, or the same columns would show
+         * at both edges (a 32-metatile room is 512 px; zoomed out, 21:9 and
+         * 32:9 frames are wider). The rest stays black, fixed at the frame
+         * edges. */
+        const int room_budget = (16 * w - 256) / 2;
+        const int side = budget < room_budget ? budget : room_budget;
+        left = edge_black ? Clamp(cam_x, 0, side) : side;
+        right = edge_black ? Clamp(16 * w - (cam_x + 256), 0, side) : side;
         for (int layer = 0; layer < 1 + second; layer++) {
             const int x = layer ? cam1_x : cam_x, y = layer ? cam1_y : cam_y;
             WsShadowSetWorld(layer, (uint32_t)(x + s_bias.bias_x), (uint32_t)(y + s_bias.bias_y));
@@ -462,6 +641,8 @@ static void FieldPolicy(void)
         PpuWsSetOamRightHints(g_ppu, NULL);
         g_ppu->wsOamMotionGraceOn = 1;
     }
+    ZoomNoteField(active && !s_frozen && !(g_ppu->windowsel == 0x00222222 &&
+                                           (g_ppu->cgwsel & 0xC0) == 0x40));
     /* With full X the objects reach the whole margin on both sides. */
     s_obj_left = active && !s_frozen ? left : 0;
     s_obj_right = active && !s_frozen ? right : 0;
@@ -469,10 +650,10 @@ static void FieldPolicy(void)
         static int last_active = -1;
         static unsigned n;
         if (s_log > 1 || active != last_active || !(n++ % 120))
-            fprintf(stderr, "[ffmq_ws] f=%d room=%dx%d cam=%d,%d miss=%d/%d second=%d "
+            fprintf(stderr, "[ffmq_ws] f=%d room=%dx%d cam=%d,%d miss=%d/%d second=%d 1a4c=%d "
                     "off=%d,%d streak=%d active=%d L=%d R=%d bgsc=%02X/%02X mode=%d ini=%02X tm=%02X/%02X "
                     "win=%08X tmw=%02X/%02X w1=%d,%d w2=%d,%d cgw=%02X mos=%02X\n",
-                    snes_frame_counter, w, h, cam_x, cam_y, p0.misses, p1.misses, second,
+                    snes_frame_counter, w, h, cam_x, cam_y, p0.misses, p1.misses, second, Ram(0x1A4C),
                     ox, oy, s_streak, active, left, right, g_ppu->bgXsc[0], g_ppu->bgXsc[1],
                     g_ppu->bgmode & 7, g_ppu->inidisp, g_ppu->screenEnabled[0], g_ppu->screenEnabled[1],
                     (unsigned)g_ppu->windowsel, g_ppu->screenWindowed[0], g_ppu->screenWindowed[1],
@@ -554,7 +735,9 @@ void FfmqWideDrawPpuFrame(void)
             memset(row, 0, sizeof(uint32_t) * (size_t)budget);
             memset(row + budget + 256, 0, sizeof(uint32_t) * (size_t)budget);
         }
+    s_zoom_ok = 0;
     snes_beam_frame_driver_draw_ppu_frame_observed(Observe, NULL);
+    ZoomDrawBands();
     /* The status band (lines 184-223) is the window system's in the field
      * and in battle: its layers are clamped, but colour math on the backdrop
      * (battle flashes, fades) would still light the margins beside it. */
@@ -564,6 +747,200 @@ void FfmqWideDrawPpuFrame(void)
             memset(row, 0, sizeof(uint32_t) * (size_t)budget);
             memset(row + budget + 256, 0, sizeof(uint32_t) * (size_t)budget);
         }
+}
+
+/* ---- zoomed-out field (prototype) ----------------------------------------
+ *
+ * World zoom out shows more of the room around the hero: the frame is
+ * 1.25x or 1.5x wider AND taller, and the presenter scales it to the same
+ * window, so everything is smaller. Only the proven field is drawn zoomed.
+ *
+ * Columns come for free: the PPU budget follows the wider frame and the room
+ * resolver fills the margins as it already does. Rows above and below the
+ * native picture are drawn from a copy of the PPU taken at line 8 (the
+ * picture's own registers), with BG1/BG2 scrolled up or down and every tile
+ * taken from the room resolver (the VRAM ring holds only the native view):
+ * PpuDrawDetachedLine with the WS shadow on. Sprites in those rows are the
+ * game's own, moved with the scroll; objects the game parked because they
+ * were off screen do not appear there yet (prototype).
+ *
+ * Frames that are not a proven field (menus, battles, wipes, room changes)
+ * ask for the normal frame size; the frame size follows a frame later, and
+ * a zoomed-size frame without bands is the native picture scaled up. */
+static Ppu s_zcopy;
+static uint16_t s_zcopy_v[2], s_zcopy_oam[128];
+static uint8_t s_zcopy_high[sizeof(((Ppu *)0)->highOam)];
+static int s_zoom_live, s_zoom_miss;
+static uint8_t s_band_top[kPpuMaxFrameWidth * 4 * 240];
+static uint8_t s_band_bot[kPpuMaxFrameWidth * 4 * 240];
+static int s_band_t, s_band_rows, s_band_valid;
+
+int FfmqWideZoom(void) { return s_zoom; }
+void FfmqWideSetZoom(int percent)
+{
+    s_zoom = percent == 125 || percent == 150 ? percent : 100;
+    if (s_zoom == 100) s_zoom_live = 0;
+}
+
+int FfmqWideZoomWanted(void)
+{
+    return g_config.widescreen && s_zoom > 100 && s_zoom_live;
+}
+
+static void ZoomNoteField(int ok)
+{
+    s_zoom_ok = ok;
+    if (ok && s_zoom > 100) memcpy(&s_zcopy, g_ppu, sizeof s_zcopy);
+}
+
+/* One band: native rows [r0, r1) of the copy, BG1/BG2 scrolled by d, so
+ * row r shows the room row r + d of the picture. */
+static void ZoomBand(uint8_t *dst, int d, int r0, int r1)
+{
+    Ppu *c = &s_zcopy;
+    c->renderBuffer = dst;
+    for (int l = 0; l < 1 + s_last_second; l++) {
+        const unsigned v = (s_zcopy_v[l] + d) & 0x3FF;
+        c->vScroll[l] = (uint16_t)v;
+        /* The ring holds only the native view: write the room's own entries
+         * for these rows into the copy's map (the margins stay the WS
+         * shadow's). Camera and scroll agree mod 16 (Camera), so a ring cell
+         * and its room cell share the tile grid. */
+        const unsigned base = PPU_bgTilemapAdr(c, l), h = c->hScroll[l];
+        const int tall = (c->bgXsc[l] & 3) == 3;
+        const int cx0 = l ? s_last_cam1_x : s_last_cam_x, cy0 = l ? s_last_cam1_y : s_last_cam_y;
+        for (int r = (r0 - 8) & ~7; r < r1 + 8; r += 8)
+            for (int x = -8; x < 264; x += 8) {
+                const unsigned cx = ((unsigned)(x + (int)h) >> 3) & 63;
+                const unsigned cy = ((unsigned)(r + (int)v) >> 3) & (tall ? 63 : 31);
+                const unsigned addr = base + ((cx & 32) << 5) + ((cy & 32) << 6) + ((cy & 31) << 5) + (cx & 31);
+                s_fill_voids = 1;
+                c->vram[addr & 0x7FFF] = RoomEntry(l, (uint32_t)(cx0 + s_bias.bias_x + x),
+                                                   (uint32_t)(cy0 + s_bias.bias_y + r + d));
+                s_fill_voids = 0;
+            }
+    }
+    /* Sprites move with the room; whatever would wrap or leave is parked
+     * (Y $E0 never reaches the band's rows). */
+    for (unsigned sl = 0; sl < 128; sl++) {
+        const uint16_t xy = s_zcopy_oam[sl];
+        int y = xy >> 8;
+        if (xy == 0xE080) { c->oam[2 * sl] = xy; continue; }
+        if (y >= 0xF0) y -= 256;
+        const int ny = y - d;
+        /* The status bar's own sprites (its weapon icons) are not the room's:
+         * below line 184 only the field objects' slots ($20-$2F, $38-$7F)
+         * are kept. */
+        const int object = sl >= 0x20 && !(sl >= 0x30 && sl < 0x38);
+        const int keep = (y < 184 || object) && ny >= -32 && ny < 240;
+        c->oam[2 * sl] = (uint16_t)((xy & 0xFF) | (keep ? (ny & 0xFF) : 0xE0) << 8);
+    }
+    memcpy(c->highOam, s_zcopy_high, sizeof s_zcopy_high);
+    /* Field objects the game parked because they were above or below its
+     * view ($01:A08A culls Y outside [-8, 232)): placed here the way it
+     * places visible ones, from their positions in WRAM (as the margin hook
+     * does for the sides). Their tile and attribute words are the game's. */
+    if (Ram(0x0E91) >= 2)
+        for (int n = 0; n < 22; n++) {
+            const uint32_t o = 0x1A62 + n * 0x1A;
+            const uint8_t state = Ram(o + 0x10);
+            if (state == 0xFF || state == 0x04) continue;
+            if ((Ram(o + 0x1E) ^ Ram(0x19B4)) & 0x08) continue;
+            int x = ((Ram(o + 0x23) | Ram(o + 0x24) << 8) + (int8_t)Ram(o + 0x19)) & 0x3FF;
+            int y = ((Ram(o + 0x25) | Ram(o + 0x26) << 8) + (int8_t)Ram(o + 0x1A)) & 0x3FF;
+            if (x >= 0x200) x -= 0x400;
+            if (y >= 0x200) y -= 0x400;
+            if (IsoHidden(x, y)) continue;
+            const unsigned s0 = (n < 4 ? 0x80 + 16 * n : 0xE0 + 16 * (n - 4)) / 4;
+            for (int k = 0; k < 4; k++) {
+                const unsigned sl = s0 + k;
+                if (s_zcopy_oam[sl] != 0xE080) continue;          /* the game drew it */
+                const int tx = x + (k & 1) * 8, ty = y + (k >> 1) * 8, ny = ty - d;
+                if (ny < -8 || ny >= 240) continue;
+                if (tx < -8 - (int)c->extraLeftCur || tx >= 256 + (int)c->extraRightCur) continue;
+                c->oam[2 * sl] = (uint16_t)((tx & 0xFF) | (ny & 0xFF) << 8);
+                const unsigned sh = (sl & 3) * 2;
+                c->highOam[sl >> 2] = (uint8_t)((c->highOam[sl >> 2] & ~(1u << sh)) | ((unsigned)(tx >> 8) & 1) << sh);
+                PpuWsSetOamFullX(c, sl, (int16_t)tx);
+                c->wsOamLeftHint[sl >> 3] |= (uint8_t)(1u << (sl & 7));
+                c->wsOamRightHint[sl >> 3] |= (uint8_t)(1u << (sl & 7));
+            }
+        }
+    for (int r = r0; r < r1; r++) PpuDrawDetachedLine(c, r + 1);
+}
+
+
+static void ZoomDrawBands(void)
+{
+    s_band_valid = 0;
+    if (s_zoom <= 100 || !g_config.widescreen) { s_zoom_live = 0; return; }
+    /* The frame size asked for next follows the field, with two frames of
+     * grace so a lone unproven frame does not change the zoom. */
+    if (s_zoom_ok) { s_zoom_live = 1; s_zoom_miss = 0; }
+    else if (++s_zoom_miss >= 2) s_zoom_live = 0;
+    if (!s_zoom_ok || !s_zoom_frame) return;
+    const int H = (224 * s_zoom / 100) & ~1;
+    const int T = (H - 224) / 2;
+    Ppu *c = &s_zcopy;
+    c->extraObjects = NULL; c->extraObjectCount = 0;
+    c->hiresBuffer = NULL; c->hdFrame = NULL; c->hdCapture = NULL;
+    for (int i = 0; i < kPpuOverlaySource_Count; i++) c->overlayRenderBuffer[i] = NULL;
+    c->wsOamMotionGraceOn = 0;
+    /* BG3 is the window system's: never repeated into the bands. */
+    c->screenEnabled[0] &= ~4; c->screenEnabled[1] &= ~4;
+    s_zcopy_v[0] = c->vScroll[0]; s_zcopy_v[1] = c->vScroll[1];
+    for (unsigned sl = 0; sl < 128; sl++) s_zcopy_oam[sl] = c->oam[2 * sl];
+    memcpy(s_zcopy_high, c->highOam, sizeof s_zcopy_high);
+    /* Draw from a private map: the picture's, or live VRAM if none. */
+    if (c->renderVram) { memcpy(c->vram, c->renderVram, sizeof c->vram); c->renderVram = NULL; }
+    PpuSetDetachedWsShadow(true);     /* margins: the room resolver */
+    const int top = T + 8;                 /* room rows -T .. 7: drawn at 8 .. T+15 */
+    ZoomBand(s_band_top, -top, 8, 8 + top);
+    const int bot = H - T - 183;           /* room rows 183 .. H-T-1: drawn at 8 .. */
+    ZoomBand(s_band_bot, 175, 8, 8 + bot);
+    PpuSetDetachedWsShadow(false);
+    s_band_t = T; s_band_rows = bot;
+    s_band_valid = 1;
+}
+
+int FfmqWideDrawFrame(uint8_t *dst, size_t pitch, const uint8_t *field,
+                      int frame_w, int frame_h, double alpha)
+{
+    (void)alpha;
+    if (frame_h <= 224 || !g_ppu) return 0;
+    const size_t src_pitch = g_ppu->renderPitch;
+    const size_t row = (size_t)frame_w * 4;
+    if (!s_band_valid) {
+        /* Not a field this frame: the native picture, scaled up to fill. */
+        const int sw = frame_w * 100 / s_zoom, x0 = (frame_w - sw) / 2;
+        for (int y = 0; y < frame_h; y++) {
+            const uint32_t *s = (const uint32_t *)(field + (size_t)(y * 224 / frame_h) * src_pitch);
+            uint32_t *d = (uint32_t *)(dst + (size_t)y * pitch);
+            for (int x = 0; x < frame_w; x++) d[x] = s[x0 + x * sw / frame_w];
+        }
+        return 1;
+    }
+    const int T = s_band_t;
+    /* The field: native rows 8-182 (183 is the window system's first, a
+     * blank line), the bands above and below. */
+    for (int y = 0; y < frame_h; y++) {
+        const int L = y - T;               /* the picture's own row */
+        uint8_t *d = dst + (size_t)y * pitch;
+        if (L >= 8 && L < 183)
+            memcpy(d, field + (size_t)L * src_pitch, row);
+        else if (L < 8)
+            memcpy(d, s_band_top + (size_t)(L + T + 8) * src_pitch, row);
+        else
+            memcpy(d, s_band_bot + (size_t)(L - 175) * src_pitch, row);
+    }
+    /* The window system (status bar, lines 184-223) stays at the bottom of
+     * the frame on a black strip across the whole width, as in the native
+     * picture: the field ends above it. */
+    for (int L = 183; L < 224; L++) {
+        const int y = frame_h - (224 - L);
+        memcpy(dst + (size_t)y * pitch, field + (size_t)L * src_pitch, row);
+    }
+    return 1;
 }
 
 /* ---- field objects in the margins ---------------------------------------
@@ -613,6 +990,7 @@ uint32 FfmqWideFieldObjects(CpuState *cpu, uint32 pc24)
         if (sy >= 0xE8 && sy < 0x3F8) continue;           /* off screen vertically */
         int x = sx & 0x3FF;
         if (x >= 0x200) x -= 0x400;
+        if (IsoHidden(x, sy >= 0x3F8 ? (int)sy - 0x400 : (int)sy)) continue;
         /* $01:A639: OAM offsets $80-$B0, then $E0-$1F0 ($C0/$D0 belong to
          * others); the high-table byte follows from the offset. */
         const unsigned slot = n < 4 ? 0x80 + 16 * n : 0xE0 + 16 * (n - 4);

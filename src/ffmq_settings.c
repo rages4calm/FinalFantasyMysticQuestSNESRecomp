@@ -40,8 +40,11 @@
 #include "snes_settings_menu.h"
 #include "common_rtl.h"
 #include "save_state_slots.h"
+#include "ffmq_widescreen.h"
+#include "config.h"
 
 static void AddSaveRows(void);
+static void AddViewRows(void);
 
 enum { kMaxPackages = 16, kMaxFeatures = 48, kMaxOptions = 48, kMaxChoices = 12 };
 
@@ -304,6 +307,7 @@ void FfmqSettingsInstall(void)
         snes_settings_menu_add(&it);
         AddOptions(fi, &info);
     }
+    AddViewRows();
     AddSaveRows();
     fprintf(stderr, "[ffmq_settings] %d mod features, %d options in the settings menu\n",
             s_feature_count, s_option_count);
@@ -396,5 +400,50 @@ static void AddSaveRows(void)
     it.confirm = 1;
     it.dimmed = SaveStatesNone;
     it.help = "DELETES EVERY SAVE STATE (THE F1-F10 SLOTS AND QUICK SAVE). IN-GAME SAVE FILES STAY. PRESS A TWICE.";
+    snes_settings_menu_add(&it);
+}
+
+/* ---- VIEW: world zoom out (src/ffmq_widescreen.c) ------------------------ */
+
+static const char *const kZoomNames[3] = {"OFF", "1.25X", "1.5X"};
+static const int kZoomPercent[3] = {100, 125, 150};
+
+static int ZoomGet(void *ud)
+{
+    (void)ud;
+    const int z = FfmqWideZoom();
+    return z == 150 ? 2 : z == 125 ? 1 : 0;
+}
+
+static void ZoomSet(void *ud, int value)
+{
+    (void)ud;
+    FfmqWideSetZoom(kZoomPercent[value < 0 ? 0 : value > 2 ? 2 : value]);
+    FfmqWideSaveSettings();
+}
+
+static int ZoomDimmed(void *ud)
+{
+    (void)ud;
+    return !g_config.widescreen;
+}
+
+static void AddViewRows(void)
+{
+    SnesSettingItem it;
+    memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Header;
+    it.label = "VIEW";
+    snes_settings_menu_add(&it);
+    memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Choice;
+    it.label = "WORLD ZOOM OUT";
+    it.get = ZoomGet;
+    it.set = ZoomSet;
+    it.choices = kZoomNames;
+    it.count = 3;
+    it.dimmed = ZoomDimmed;
+    it.help = "SHOWS MORE OF THE MAP AROUND YOU IN TOWNS, DUNGEONS AND ON THE WORLD MAP. "
+              "NEEDS WIDESCREEN. MENUS AND BATTLES STAY THEIR NORMAL SIZE.";
     snes_settings_menu_add(&it);
 }

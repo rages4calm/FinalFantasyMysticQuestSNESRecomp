@@ -41,6 +41,9 @@ and say where you were.
 - **Widescreen** in the field, on the world map and in battle: 16:9, 21:9, 32:9, or
   fit to your screen. The extra width is drawn from the game's own map data, so the
   edges show the real room, not a stretched picture. Off by default.
+- **World zoom out** (with widescreen on): 1.25x or 1.5x shows more of the map around
+  you in towns, dungeons and on the world map. Battles and menus stay their normal
+  size, and the status bar sits in its own black strip under the field. Off by default.
 - **Pixel shape**: TV-shaped 4:3, or square 8:7 pixels.
 - **Shaders** (optional, off by default): Sharp pixels, CRT, LCD grid, warm composite,
   and the xBRZ / HQ2x-4x smooth upscalers. Switch them live from the settings menu.
@@ -80,7 +83,7 @@ achievements off for that session and tells you why
 
 **In-game settings menu** — press **Esc** on the keyboard or **Select+L** on a
 controller, at any point in the game. The game pauses behind it. Change fullscreen, widescreen,
-pixel shape, shader and volume, turn cheats on and off as you play, set up the fixes and gameplay options
+world zoom, pixel shape, shader and volume, turn cheats on and off as you play, set up the fixes and gameplay options
 for your next launch, check RetroAchievements, open save states, erase save files or
 delete save states, reset, or quit to the desktop.
 

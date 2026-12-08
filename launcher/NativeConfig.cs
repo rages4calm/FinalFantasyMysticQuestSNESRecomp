@@ -14,7 +14,7 @@ public sealed record FileEdit(string Path, byte[]? Original, string Revision, by
 public static class NativeConfig
 {
     public const string ConfigFile = "config.ini", WidescreenFile = "widescreen.txt";
-    public const string RetroAchievementsId = "retroachievements.enabled", WidescreenShapeId = "video.widescreen-shape";
+    public const string RetroAchievementsId = "retroachievements.enabled", WidescreenShapeId = "video.widescreen-shape", WorldZoomId = "video.world-zoom";
 
     private sealed record Field(string Section, string Key, OptionDefinition Option);
 
@@ -45,6 +45,8 @@ public static class NativeConfig
             ("assets/shaders/HQ3x.glslp", "HQ3x"), ("assets/shaders/HQ4x.glslp", "HQ4x")),
         Bool("video.smooth", "Display", "Smooth the picture", "Graphics", "LinearFiltering", false,
             "Blends pixel edges when the picture is enlarged. Off keeps every pixel sharp."),
+        Bool("video.blur-borders", "Display", "Blurred borders", "Graphics", "BlurBorders", false,
+            "Fills the black bars beside the picture with a soft, darkened blur of the game, so they take on the scene's colours. Needs OpenGL output. The in-game settings menu (Esc) switches it while you play."),
         Choice("video.vsync", "Display", "Vertical sync", "Graphics", "VSync", "1",
             "Stops tearing. Adaptive lets a late frame tear rather than stutter, where the graphics driver supports it.",
             ("1", "On"), ("0", "Off"), ("adaptive", "Adaptive")),
@@ -62,7 +64,11 @@ public static class NativeConfig
         "How wide the widescreen picture gets. Fit fills your window or screen. Used while Widescreen is on.",
         Choices: new[] { new ChoiceItem("fit", "Fit the window"), new ChoiceItem("16:9", "16:9"), new ChoiceItem("21:9", "21:9"), new ChoiceItem("32:9", "32:9") });
 
-    /// <summary>In the order the pages show them: Widescreen shape sits under Widescreen.</summary>
+    private static readonly OptionDefinition WorldZoom = new(WorldZoomId, "Display", "World zoom out", OptionKind.Choice, OptionValue.From("100"),
+        "Shows more of the map around you in towns, dungeons and on the world map. Used while Widescreen is on. Menus and battles stay their normal size. Also in the game's settings menu (VIEW).",
+        Choices: new[] { new ChoiceItem("100", "Off"), new ChoiceItem("125", "1.25x"), new ChoiceItem("150", "1.5x") });
+
+    /// <summary>In the order the pages show them: Widescreen shape and World zoom out sit under Widescreen.</summary>
     public static IEnumerable<OptionDefinition> Options
     {
         get
@@ -70,12 +76,12 @@ public static class NativeConfig
             foreach (var field in Fields)
             {
                 yield return field.Option;
-                if (field.Option.Id == "video.widescreen") yield return WidescreenShape;
+                if (field.Option.Id == "video.widescreen") { yield return WidescreenShape; yield return WorldZoom; }
             }
         }
     }
 
-    public static bool Owns(string id) => id == WidescreenShapeId || Fields.Any(field => field.Option.Id == id);
+    public static bool Owns(string id) => id == WidescreenShapeId || id == WorldZoomId || Fields.Any(field => field.Option.Id == id);
 
     public static (Dictionary<string, JsonElement> Values, string Revision) Read(string gameFolder)
     {
@@ -86,8 +92,9 @@ public static class NativeConfig
             var text = document?.Get(field.Section, field.Key);
             values[field.Option.Id] = text is null ? field.Option.DefaultValue.Clone() : Parse(field.Option, StripInlineComment(text)) ?? field.Option.DefaultValue.Clone();
         }
-        var (shape, shapeRevision) = ReadShape(gameFolder);
+        var (shape, zoom, shapeRevision) = ReadShape(gameFolder);
         values[WidescreenShapeId] = OptionValue.From(shape);
+        values[WorldZoomId] = OptionValue.From(zoom);
         return (values, configRevision + "+" + shapeRevision);
     }
 
@@ -121,23 +128,28 @@ public static class NativeConfig
             }
             edits.Add(new(store.FilePath, bytes, revision, document.ToBytes()));
         }
-        if (Changed(WidescreenShapeId))
+        if (Changed(WidescreenShapeId) || Changed(WorldZoomId))
         {
+            // widescreen.txt: the shape, then "zoom=125" or "zoom=150" when zoomed out (src/ffmq_widescreen.c).
             var store = new NativeFileStore(Path.Combine(gameFolder, WidescreenFile));
             var (bytes, revision) = store.Read();
-            edits.Add(new(store.FilePath, bytes, revision, Encoding.ASCII.GetBytes(after[WidescreenShapeId].GetString()! + "\n")));
+            var zoom = after[WorldZoomId].GetString()!;
+            var text = after[WidescreenShapeId].GetString()! + "\n" + (zoom == "100" ? "" : "zoom=" + zoom + "\n");
+            edits.Add(new(store.FilePath, bytes, revision, Encoding.ASCII.GetBytes(text)));
         }
         return edits;
     }
 
-    private static (string Shape, string Revision) ReadShape(string gameFolder)
+    private static (string Shape, string Zoom, string Revision) ReadShape(string gameFolder)
     {
         var (bytes, revision) = new NativeFileStore(Path.Combine(gameFolder, WidescreenFile)).Read();
-        if (bytes is null) return ("fit", revision);
-        // The game reads the first word; anything it does not know leaves Fit.
-        var word = Encoding.UTF8.GetString(bytes).Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+        if (bytes is null) return ("fit", "100", revision);
+        // The game reads the first word; anything it does not know leaves Fit. Then an optional zoom=125/150.
+        var words = Encoding.UTF8.GetString(bytes).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var word = words.FirstOrDefault() ?? "";
         var known = WidescreenShape.Choices!.FirstOrDefault(choice => string.Equals(choice.Value, word, StringComparison.OrdinalIgnoreCase));
-        return (known?.Value ?? "fit", revision);
+        var zoom = words.Length > 1 && words[1] is "zoom=125" or "zoom=150" ? words[1][5..] : "100";
+        return (known?.Value ?? "fit", zoom, revision);
     }
 
     private static JsonElement? Parse(OptionDefinition option, string text)

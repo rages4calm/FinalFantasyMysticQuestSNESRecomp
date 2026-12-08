@@ -77,6 +77,7 @@ static const SnesDesktopHostGame kGameHost = {
     .native_widescreen   = 1,
     .widescreen_mod      = FfmqWideMod,
     .prepare_frame       = FfmqWidePrepareFrame,
+    .draw_frame          = FfmqWideDrawFrame,
     .after_config        = FfmqWideAfterConfig,
     /* In-game settings over the frozen game: Escape, or Select+L on a pad
      * (src/ffmq_settings.c lists the mods and cheats there). */
@@ -87,6 +88,7 @@ static const SnesDesktopHostGame kGameHost = {
      * setup screen. */
     .display_aspect_supported = 1,
     .shader_supported    = 1,
+    .blur_borders_supported = 1,
     .on_machine_ready    = FfmqSettingsInstall,
 };
 
