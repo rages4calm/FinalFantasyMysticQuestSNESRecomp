@@ -1618,3 +1618,7 @@ Debug: `FFMQ_WS_DUMP=<frame>` writes `ws_room.ppm` (isolated cells tinted), `ws_
 - **Fix:** a call with A = 0 while the request byte `$0601` holds a replaced song is that second pass, so it returns without touching the chip. Same idea as `FfmqMusicKeepId`, which already read `$0601`.
 - **Verified by audio:** the 0.3.8 build's capture correlates 0.000 with `ffmq_msu1-24.pcm` (title), the fixed build 0.575 at exactly 2.98 s (song `$18` starts at frame 59, so 2 s into the track); music then continues for the whole 66 s run instead of going silent. Lesson: check MSU-1 changes by audio, not by log lines.
 - `import_music.ps1`'s not-built message now names the Companion's Run setup instead of recomp-ui's Generate & rebuild.
+
+## 2026-12-08: 0.4.0 (ROM file picker)
+
+- Issue 1 suggestion: typing or pasting the ROM path was awkward. The SDK has no file-picker option kind, so the Companion's **Tools** page gets **Choose your ROM** (`rom.choose`): an OpenFileDialog (*.sfc/*.smc, starts in the current ROM's folder), `RomCheck` must say Rev 1, then `ApplySettings` saves it as the Game page's ROM; the host reloads settings after a tool. Launcher-only release: no game change, so no gate.

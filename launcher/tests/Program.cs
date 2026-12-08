@@ -744,7 +744,7 @@ internal static class Program
         var game = MakeGame("music", Config, repoMods: false);
         var adapter = Adapter(game);
         var tools = ((IGameTools)adapter).Tools;
-        Equal("music.import,music.remove,music.guide", string.Join(",", tools.Select(tool => tool.Id)), "tools");
+        Equal("rom.choose,music.import,music.remove,music.guide", string.Join(",", tools.Select(tool => tool.Id)), "tools");
         var plan = MusicPack.Plan(game, new[] { "C:\\packs\\pack.zip" });
         Check(plan.Executable.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase), "Windows PowerShell runs it");
         Equal(game, plan.WorkingDirectory, "in the game folder");
