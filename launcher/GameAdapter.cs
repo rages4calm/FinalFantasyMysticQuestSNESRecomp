@@ -76,7 +76,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var options = new List<OptionDefinition>
         {
             new(FolderId, "Game", "Game folder", OptionKind.Text, OptionValue.From(folder),
-                "The folder holding " + GameProcess.ExeName + ". Its config.ini, mods and saves are the ones changed here. Already set when the launcher sits in that folder."),
+                "The folder you unzipped the game into (the one with this Companion in it). Already set: you normally never change this. Its config.ini, mods and saves are the ones changed here."),
             new(RomId, "Game", "Your ROM", OptionKind.Text, OptionValue.From(DefaultRom(folder)),
                 "The full path to your own Final Fantasy - Mystic Quest (USA) (Rev 1) ROM. It is checked, never copied. The first 1992 printing (v1.0) does not work with this port."),
         };

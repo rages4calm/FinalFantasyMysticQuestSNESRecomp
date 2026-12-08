@@ -769,6 +769,7 @@ internal static class Program
         Check(form.ControllerSession is not null, "the SDK's Controller page is there");
         Check(form.RetroAchievements is not null, "the SDK's RetroAchievements page is there");
         RomBrowse.Attach(form);
+        SetupButton.Attach(form, () => true);
         _ = form.Handle;   // a handle without showing the window, so queued UI work runs
         var keys = new List<string> { "play", "section:Game", "section:Display", "section:Audio", "section:Mods", "section:Cheats", "controller", "retroachievements", "saves", "tools" };
         // The shell catches a page that throws and shows the error instead; read it so a broken page fails the test.
@@ -786,6 +787,12 @@ internal static class Program
             }
             if (key == "section:Mods")
                 Check(adapter.Catalog.Fields.Where(f => !f.Package.IsCheats).All(f => form.Controls.Find("option:" + f.Option.Id, true).Length == 1), "every mod option is on the Mods page");
+            if (key == "play")
+            {
+                Application.DoEvents();
+                var setup = form.Controls.Find("setup.beside-play", true);
+                Check(setup.Length == 1 && setup[0].Parent!.Controls.Cast<Control>().Any(c => c is Button { Text: "Play" }), "Run setup sits beside Play when the game needs building");
+            }
             if (key == "section:Game")
             {
                 Application.DoEvents();

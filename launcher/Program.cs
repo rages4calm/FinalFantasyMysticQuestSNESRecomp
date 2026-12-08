@@ -31,6 +31,12 @@ internal static class Program
             UpdateFeature.Attach(form, controller);
             // Browse… under the ROM box on the Game page.
             RomBrowse.Attach(form);
+            // Run setup beside Play while the game still has to be built.
+            SetupButton.Attach(form, () =>
+            {
+                var folder = controller.Snapshot.Values.TryGetValue(GameAdapter.FolderId, out var f) ? f.GetString() : null;
+                return SetupPack.Find(folder) is { } pack && SetupPack.NeedsRebuild(pack);
+            });
             // A release pack's first Play builds the game into build\, where its settings and saves then live. When
             // the player comes back to the launcher after that, it starts again on build\ (nothing unapplied is lost:
             // with changes pending it waits).

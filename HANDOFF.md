@@ -1622,3 +1622,4 @@ Debug: `FFMQ_WS_DUMP=<frame>` writes `ws_room.ppm` (isolated cells tinted), `ws_
 ## 2026-12-08: 0.4.0 (ROM file picker)
 
 - 0.4.0 put "Choose your ROM" on the Tools page; 0.4.1 replaced it with a **Browse…** button under the ROM box on the Game page (`launcher/RomBrowse.cs`: finds the SDK text box `option:rom.path`, adds the button in its row, picking a file fills the box and presses Apply settings). Launcher-only: no gate.
+- 0.4.2: issue 1's player never found Game setup (last sidebar item, below the fold) and pointed Game folder at `setup\` because its help text named `FinalFantasyMysticQuestSNESRecomp.exe` (the forwarder the Companion deletes). Now a **Run setup** button sits first beside Play whenever `SetupPack.NeedsRebuild` (`SetupButton` in `launcher/RomBrowse.cs`: opens Game setup and presses its Run setup), and the Game folder help says it is the unzipped folder with the Companion in it, normally left alone.
