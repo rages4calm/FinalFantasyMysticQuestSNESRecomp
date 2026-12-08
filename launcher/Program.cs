@@ -50,11 +50,13 @@ internal static class Program
             });
             form.Activated += (_, _) =>
             {
-                if (restarted || controller.HasChanges) return;
+                // Never restart twice in a row: a launcher that restarted onto build\ and still sees the pack stays put.
+                if (restarted || controller.HasChanges || Environment.GetEnvironmentVariable("FFMQ_COMPANION_RESTARTED") == "1") return;
                 var folder = controller.Snapshot.Values.TryGetValue(GameAdapter.FolderId, out var v) ? v.GetString() ?? "" : "";
                 if (SetupPack.IsPack(folder) && SetupPack.GameFolder(folder) != folder && !GameProcess.IsRunning(SetupPack.GameFolder(folder)))
                 {
                     restarted = true;
+                    Environment.SetEnvironmentVariable("FFMQ_COMPANION_RESTARTED", "1");
                     Application.Restart();
                 }
             };

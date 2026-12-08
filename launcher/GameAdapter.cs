@@ -114,7 +114,9 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     {
         var stored = base.ReadSettings(profile);
         var values = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        var folder = Text(stored.Values, FolderId) ?? StartupFolder;
+        // A saved release folder means the game built into its build\ (as at start-up), never the pack root itself:
+        // reading the root here made the launcher restart onto build\ forever once the root had been saved.
+        var folder = Text(stored.Values, FolderId) is { } saved ? SetupPack.GameFolder(saved) : StartupFolder;
         values[FolderId] = OptionValue.From(folder);
         values[RomId] = OptionValue.From(Text(stored.Values, RomId) ?? DefaultRom(folder));
         string nativeRevision = "none", stateRevision = "none";
@@ -303,7 +305,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     /// <summary>The game folder in the saved launcher settings (Apply has to happen before a new one is used).</summary>
     public string CurrentFolder(ProfileDescriptor profile)
     {
-        try { return Text(base.ReadSettings(profile).Values, FolderId) ?? StartupFolder; }
+        try { return Text(base.ReadSettings(profile).Values, FolderId) is { } saved ? SetupPack.GameFolder(saved) : StartupFolder; }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) { return StartupFolder; }
     }
 

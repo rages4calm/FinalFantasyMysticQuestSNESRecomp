@@ -824,6 +824,14 @@ internal static class Program
         File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 2");
         Check(SetupPack.NeedsRebuild(pack), "an update changed SOURCE_REVISIONS: rebuild first");
         Check(SetupPack.Find(build) == pack && SetupPack.Find(pack) == pack, "either folder finds the pack");
+        // Saving the pack root as the game folder (Browse… applies the whole Game page) must still read back as build\,
+        // or the launcher restarts onto build\ forever (issue 1, 0.4.1).
+        var packAdapter = Adapter(pack);
+        var profile = packAdapter.Profiles[0];
+        var snapshot = packAdapter.ReadSettings(profile);
+        var values = new Dictionary<string, System.Text.Json.JsonElement>(snapshot.Values) { [GameAdapter.FolderId] = OptionValue.From(pack) };
+        packAdapter.ApplySettings(profile, values, snapshot.Revision);
+        Equal(build, packAdapter.ReadSettings(profile).Values[GameAdapter.FolderId].GetString(), "a saved pack root reads back as build\\");
         // The top-level forwarder (and a 0.3.7 setup program left by an update) goes; the setup\ one stays.
         File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "forwarder");
         Equal(Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), SetupPack.SetupExe(pack), "setup\\ wins over the top");
