@@ -76,6 +76,15 @@ case "$PLATFORM" in
       echo "package_release.sh: build the launcher first: powershell -File launcher/build.ps1" >&2
       exit 1
     fi
+    # The launcher reports its own stamped version (UpdateService.CurrentVersion)
+    # and offers any newer release. Releases 0.3.3-0.3.6 shipped the launcher
+    # built at 0.3.2, so every update said "Updated to 0.3.2" and was offered
+    # again. Refuse a launcher stamped with another version than VERSION.
+    WANT_VER="$(tr -d '[:space:]' < VERSION)"
+    if ! grep -q "\"final-fantasy-mystic-quest.Companion/$WANT_VER\"" "$LBIN/final-fantasy-mystic-quest.Companion.deps.json"; then
+      echo "package_release.sh: the launcher in $LBIN is not built at $WANT_VER; run powershell -File launcher/build.ps1" >&2
+      exit 1
+    fi
     for f in "$LBIN"/*; do
       [ -f "$f" ] || continue
       b="$(basename "$f")"

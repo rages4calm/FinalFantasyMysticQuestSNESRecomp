@@ -153,7 +153,7 @@ follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
 | Alt+Enter | Fullscreen |
 | F1–F10 / Shift+F1–F10 | Load / save state |
 | F11 | Save state menu |
-| F12 | Rewind |
+| Backspace | Rewind |
 | Tab | Turbo |
 | Ctrl+R | Reset |
 | Print Screen | Screenshot |

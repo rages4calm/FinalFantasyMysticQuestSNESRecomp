@@ -16,6 +16,7 @@ public static class AchievementRules
         new("ffmq.gameplay", "difficulty", true, "Difficulty is on"),
         new("ffmq.gameplay", "no_white_on_enemies", true, "No white magic on enemies is on"),
         new("ffmq.gameplay", "battle_speed", false, null),
+        new("ffmq.gameplay", "weapon_switch_walking", false, null),
         new("ffmq.fixes", "life_undead", true, "Life kills undead is on"),
         new("ffmq.fixes", "silence", true, "Silence works is on"),
         new("ffmq.fixes", "pazuzu_floor6", true, "Pazuzu stays on floor 6 is on"),

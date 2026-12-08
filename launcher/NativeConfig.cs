@@ -46,7 +46,7 @@ public static class NativeConfig
         Bool("video.smooth", "Display", "Smooth the picture", "Graphics", "LinearFiltering", false,
             "Blends pixel edges when the picture is enlarged. Off keeps every pixel sharp."),
         Bool("video.blur-borders", "Display", "Blurred borders", "Graphics", "BlurBorders", false,
-            "Fills the black bars beside the picture with a soft, darkened blur of the game, so they take on the scene's colours. Needs OpenGL output. The in-game settings menu (Esc) switches it while you play."),
+            "Fills the black bars beside the picture with a soft, darkened blur of the game, so they take on the scene's colours. Works with every renderer (OpenGL, Direct3D, software). The in-game settings menu (Esc) switches it while you play."),
         Choice("video.vsync", "Display", "Vertical sync", "Graphics", "VSync", "1",
             "Stops tearing. Adaptive lets a late frame tear rather than stutter, where the graphics driver supports it.",
             ("1", "On"), ("0", "Off"), ("adaptive", "Adaptive")),
