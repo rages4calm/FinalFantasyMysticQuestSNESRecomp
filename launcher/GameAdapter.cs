@@ -118,7 +118,11 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         // reading the root here made the launcher restart onto build\ forever once the root had been saved.
         var folder = Text(stored.Values, FolderId) is { } saved ? SetupPack.GameFolder(saved) : StartupFolder;
         values[FolderId] = OptionValue.From(folder);
-        values[RomId] = OptionValue.From(Text(stored.Values, RomId) ?? DefaultRom(folder));
+        // All copies of the Companion share one settings file, so a test copy that was deleted can leave a ROM path
+        // that no longer exists. Then use this copy's own ROM (rom.cfg) instead of blocking Play.
+        var savedRom = Text(stored.Values, RomId);
+        var ownRom = DefaultRom(folder);
+        values[RomId] = OptionValue.From(savedRom is null || (!File.Exists(savedRom) && File.Exists(ownRom)) ? ownRom : savedRom);
         string nativeRevision = "none", stateRevision = "none";
         configProblem = stateProblem = null;
         if (Usable(folder))

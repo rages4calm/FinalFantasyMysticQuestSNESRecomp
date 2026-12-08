@@ -832,6 +832,14 @@ internal static class Program
         var values = new Dictionary<string, System.Text.Json.JsonElement>(snapshot.Values) { [GameAdapter.FolderId] = OptionValue.From(pack) };
         packAdapter.ApplySettings(profile, values, snapshot.Revision);
         Equal(build, packAdapter.ReadSettings(profile).Values[GameAdapter.FolderId].GetString(), "a saved pack root reads back as build\\");
+        // A saved ROM that is gone (another copy's, since deleted) falls back to this copy's rom.cfg.
+        var ownRom = Path.Combine(Scratch, "own.sfc");
+        File.WriteAllText(ownRom, "rom");
+        File.WriteAllText(Path.Combine(build, GameAdapter.RomConfigFile), ownRom);
+        snapshot = packAdapter.ReadSettings(profile);
+        values = new Dictionary<string, System.Text.Json.JsonElement>(snapshot.Values) { [GameAdapter.RomId] = OptionValue.From(Path.Combine(Scratch, "deleted-test-copy", "rom.sfc")) };
+        packAdapter.ApplySettings(profile, values, snapshot.Revision);
+        Equal(ownRom, packAdapter.ReadSettings(profile).Values[GameAdapter.RomId].GetString(), "a missing saved ROM falls back to this copy's rom.cfg");
         // The top-level forwarder (and a 0.3.7 setup program left by an update) goes; the setup\ one stays.
         File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "forwarder");
         Equal(Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), SetupPack.SetupExe(pack), "setup\\ wins over the top");
