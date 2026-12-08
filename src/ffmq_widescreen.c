@@ -360,8 +360,18 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
             keep[y * w + x] = (uint8_t)on;
             hidden += !on;
         }
+    /* Walkable cells of other areas that the 4:3 view already shows from
+     * this one. A map of separate places (the lava maze's halves, the two
+     * Aquarias) shows few, at most 104 in playtest 2's marks 8-30; one place
+     * cut into paths by cliffs shows many (563 on the mountain path, loc
+     * $32), and hiding the rest of it left half a plateau, a stray monster
+     * and holes of background forest in the margins (2026-12-08 playtest,
+     * marks 1796751511 and 1796771372). */
+    unsigned foreign = 0;
+    for (unsigned i = 0; i < w * h; i++) foreign += keep[i] && pass[i] && !ISO_IN(i);
+    if (s_log > 1) fprintf(stderr, "[ffmq_ws] iso walk seen %u foreign %u hidden %u\n", seen, foreign, hidden);
 #undef ISO_IN
-    if (!hidden) return 0;
+    if (!hidden || (foreign >= 256 && foreign * 2 > seen)) return 0;
     for (unsigned i = 0; i < w * h; i++)
         if (keep[i]) s_iso[i >> 3] |= 1u << (i & 7);
     /* Drawn as the commonest separator (rock, lava, Aquaria's open water);
