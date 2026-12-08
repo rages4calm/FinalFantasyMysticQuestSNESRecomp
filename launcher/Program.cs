@@ -26,6 +26,8 @@ internal static class Program
             var controller = new LauncherController(adapter);
             using var form = new LauncherForm(controller);
             try { form.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
+            // Update button and start-up check. Only a release folder (SOURCE_REVISIONS) can update itself.
+            UpdateFeature.Attach(form, controller);
             Application.Run(form);
             return 0;
         }

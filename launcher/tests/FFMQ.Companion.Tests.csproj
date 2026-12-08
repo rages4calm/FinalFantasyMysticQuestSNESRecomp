@@ -20,5 +20,7 @@
     <Compile Include="../MusicPack.cs" Link="MusicPack.cs" />
     <Compile Include="../NativeConfig.cs" Link="NativeConfig.cs" />
     <Compile Include="../RomCheck.cs" Link="RomCheck.cs" />
+    <Compile Include="../SetupPack.cs" Link="SetupPack.cs" />
+    <Compile Include="../UpdateService.cs" Link="UpdateService.cs" />
   </ItemGroup>
 </Project>

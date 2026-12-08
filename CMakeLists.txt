@@ -116,6 +116,19 @@ add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
     COMMENT "FinalFantasyMysticQuestSNESRecomp: staging the music-pack importer"
     VERBATIM)
 
+# A release pack (SOURCE_REVISIONS ships only in release zips): every
+# successful build copies it beside the game, so the Companion launcher can
+# tell a game built from this source from one built before an update
+# (launcher/SetupPack.cs) and send Play to Generate & rebuild first.
+if(EXISTS "${CMAKE_SOURCE_DIR}/SOURCE_REVISIONS")
+    add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/SOURCE_REVISIONS"
+            "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>/SOURCE_REVISIONS"
+        COMMENT "FinalFantasyMysticQuestSNESRecomp: stamping the build with SOURCE_REVISIONS"
+        VERBATIM)
+endif()
+
 # RetroAchievements sign-in for players without a launcher (docs/RETROACHIEVEMENTS.md):
 # the .cmd and its PowerShell script, copied beside the executable file by file
 # like the music importer, so retroachievements.token beside them is never

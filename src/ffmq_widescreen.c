@@ -23,9 +23,11 @@
  * rooms 0E, 21, 14, 1E, 62 and the world map: 100% of native BG1/BG2 cells
  * match in steady state (HANDOFF.md, "widescreen step 0").
  *
- * The policy follows the Illusion of Gaia and zelda3 model: margins are
- * recomputed every frame from the camera and the room bounds; past the room
- * edge the margin stays black rather than showing the wrapped far side.
+ * Margins are recomputed every frame from the camera. FFMQ's camera never
+ * stops at a room edge (walk past one and the picture itself shows the
+ * wrapped far side), so the margins show the wrapped room as well; cutting
+ * them to black at the edge, as Illusion of Gaia and zelda3 do, left a black
+ * band sliding with the camera in every small room (FFMQ_WS_EDGE=black).
  * Every frame is also proven before it is widened: sampled native cells of
  * the picture being drawn must match the resolver, so room changes, fades
  * and menus (whose BG maps are something else) stay pillarboxed. Battles
@@ -146,10 +148,19 @@ const struct SnesWidescreenMod *FfmqWideMod(void)
 
 void FfmqWidePrepareFrame(int drawable_w, int drawable_h, int *frame_w, int *frame_h)
 {
-    SnesWidescreenSettings s = {g_config.widescreen, s_aspect, 0};
     *frame_h = 224;
-    *frame_w = SnesWidescreenFrameWidth(&s, drawable_w, drawable_h, 256, 224,
-                                        kPpuMaxFrameWidth);
+    if (!g_config.widescreen) { *frame_w = 256; return; }
+    /* The picture's shape on screen depends on the pixel shape too: at
+     * square 8:7 pixels a 16:9 picture needs ~398 columns, not the ~342 of
+     * TV-shaped ones, or the screen shows bars on both sides. */
+    static const double kRatio[4] = {0, 16.0 / 9.0, 21.0 / 9.0, 32.0 / 9.0};
+    double ratio = kRatio[s_aspect];
+    if (s_aspect == SNES_WIDESCREEN_FIT)
+        ratio = drawable_w > 0 && drawable_h > 0 ? (double)drawable_w / drawable_h : 4.0 / 3.0;
+    if (ratio > 32.0 / 9.0) ratio = 32.0 / 9.0;
+    const SnesDisplayFrame f = SnesDisplayAspect_ComputeAdaptiveFrame(
+        256, 224, kPpuMaxFrameWidth, ratio, SnesDisplayAspect_Clamp(g_config.display_aspect));
+    *frame_w = f.width;
 }
 
 /* ---- the room resolver ----------------------------------------------------- */
@@ -360,8 +371,14 @@ static void FieldPolicy(void)
     const int budget = g_ppu->extraLeftRight;
     int left = 0, right = 0;
     if (active) {
-        left = Clamp(cam_x, 0, budget);
-        right = Clamp(16 * w - (cam_x + 256), 0, budget);
+        /* The room wraps (the builder wraps it, and so does the picture
+         * when the hero walks past an edge), so the margins show the wrapped
+         * map too instead of a black band that slides with the camera.
+         * FFMQ_WS_EDGE=black restores the cut at the room edge. */
+        static int edge_black = -1;
+        if (edge_black < 0) { const char *e = getenv("FFMQ_WS_EDGE"); edge_black = e && !strcmp(e, "black"); }
+        left = edge_black ? Clamp(cam_x, 0, budget) : budget;
+        right = edge_black ? Clamp(16 * w - (cam_x + 256), 0, budget) : budget;
         for (int layer = 0; layer < 1 + second; layer++) {
             const int x = layer ? cam1_x : cam_x, y = layer ? cam1_y : cam_y;
             WsShadowSetWorld(layer, (uint32_t)(x + s_bias.bias_x), (uint32_t)(y + s_bias.bias_y));

@@ -56,10 +56,11 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     /// </summary>
     public static string FindGameFolder(string? requested, string? saved, string? launcherFolder = null)
     {
-        if (!string.IsNullOrWhiteSpace(requested)) return Path.GetFullPath(requested);
-        if (HoldsGame(saved)) return Path.GetFullPath(saved!);
+        // A release pack's settings and saves are those of the game built into its build\ folder.
+        if (!string.IsNullOrWhiteSpace(requested)) return SetupPack.GameFolder(Path.GetFullPath(requested));
+        if (HoldsGame(saved)) return SetupPack.GameFolder(Path.GetFullPath(saved!));
         for (var directory = new DirectoryInfo(launcherFolder ?? AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-            if (HoldsGame(directory.FullName)) return directory.FullName;
+            if (HoldsGame(directory.FullName)) return SetupPack.GameFolder(directory.FullName);
         return saved is { Length: > 0 } && Path.IsPathFullyQualified(saved) ? saved : "";
     }
 
@@ -268,6 +269,11 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         // game itself and nothing is logged.
         var playtest = Path.Combine(folder, PlaytestScript);
         if (File.Exists(playtest)) return new(playtest, folder, arguments);
+        // A release pack whose game is not built yet, or was built from the source before an update: Play opens the
+        // setup program, whose Generate & rebuild makes the game from the player's ROM and starts it.
+        var pack = SetupPack.PackOf(folder) ?? (SetupPack.IsPack(folder) ? folder : null);
+        if (pack != null && SetupPack.NeedsRebuild(pack))
+            return new(Path.Combine(pack, GameProcess.ExeName), pack, Array.Empty<string>());
         return new(Path.Combine(folder, GameProcess.ExeName), folder, arguments);
     }
 

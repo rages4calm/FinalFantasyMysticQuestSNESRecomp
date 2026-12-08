@@ -62,8 +62,33 @@ ROM_CRC32="$(python3 "$IDENTITY_TOOL" rom_identity.txt --get expected_crc32)"
 # zip, where players look first; they act on the game the setup builds in
 # build/ (and refuse until it exists). player/RELEASE_README.txt names them in
 # the zip's README.txt.
+#
+# Windows packs also carry the Companion launcher (launcher/, built first with
+# launcher/build.ps1): the front door players use. It builds the game on the
+# first Play, rebuilds it after an update, and its Update button installs a
+# newer release in place (launcher/UpdateService.cs). Copied into the build
+# folder because --runtime-file paths are exe-relative.
+LAUNCHER_ARGS=()
+case "$PLATFORM" in
+  windows*)
+    LBIN="launcher/bin/Release/net8.0-windows"
+    if [ ! -f "$LBIN/final-fantasy-mystic-quest.Companion.exe" ]; then
+      echo "package_release.sh: build the launcher first: powershell -File launcher/build.ps1" >&2
+      exit 1
+    fi
+    for f in "$LBIN"/*; do
+      [ -f "$f" ] || continue
+      b="$(basename "$f")"
+      case "$b" in *.pdb) continue ;; esac
+      cp "$f" "$BUILD_DIR/$b"
+      LAUNCHER_ARGS+=(--runtime-file "$b")
+    done
+    ;;
+esac
+
 exec bash "$IMPL" \
   --runtime-dir mods \
+  "${LAUNCHER_ARGS[@]+"${LAUNCHER_ARGS[@]}"}" \
   --runtime-file "Import Music Pack.cmd" \
   --runtime-file import_music.ps1 \
   --runtime-file "RetroAchievements Sign-In.cmd" \

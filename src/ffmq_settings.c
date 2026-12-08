@@ -38,6 +38,10 @@
 #include "mod_runtime.h"
 #include "snes_ra.h"
 #include "snes_settings_menu.h"
+#include "common_rtl.h"
+#include "save_state_slots.h"
+
+static void AddSaveRows(void);
 
 enum { kMaxPackages = 16, kMaxFeatures = 48, kMaxOptions = 48, kMaxChoices = 12 };
 
@@ -300,6 +304,97 @@ void FfmqSettingsInstall(void)
         snes_settings_menu_add(&it);
         AddOptions(fi, &info);
     }
+    AddSaveRows();
     fprintf(stderr, "[ffmq_settings] %d mod features, %d options in the settings menu\n",
             s_feature_count, s_option_count);
+}
+
+/* ---- erasing saves ---------------------------------------------------------
+ * Battery save: three files of 0x38C bytes, "FF0!" first, and the game keeps
+ * three identical copies of all three (SRAM $0000, $0AA4, $1548). A file is
+ * gone only when its block is cleared in every copy. The rest of SRAM ($1FEC
+ * on: the RNG seed) is left alone. Written to saves/save.srm at once, so
+ * quitting without saving in game cannot bring it back. */
+enum { kSaveBlock = 0x38C, kSaveFiles = 3 };
+static const unsigned kSaveCopies[3] = {0x0000, 0x0AA4, 0x1548};
+
+static int SaveFileUsed(int file)
+{
+    if (!g_sram || g_sram_size < 0x2000) return 0;
+    for (int c = 0; c < 3; c++)
+        if (!memcmp(g_sram + kSaveCopies[c] + file * kSaveBlock, "FF0!", 4)) return 1;
+    return 0;
+}
+static int SaveFileEmpty(void *ud) { return !SaveFileUsed((int)(intptr_t)ud); }
+
+static void SaveFileErase(void *ud)
+{
+    const int file = (int)(intptr_t)ud;
+    if (!g_sram || g_sram_size < 0x2000 || file < 0 || file >= kSaveFiles) return;
+    /* Exactly what a never-used file holds: $0000, then $FF to the end. */
+    for (int c = 0; c < 3; c++) {
+        uint8_t *b = g_sram + kSaveCopies[c] + file * kSaveBlock;
+        memset(b, 0xFF, kSaveBlock);
+        b[0] = b[1] = 0;
+    }
+    const int ok = RtlWriteSram();
+    fprintf(stderr, "[ffmq_settings] erased save file %d (%s)\n", file + 1, ok ? "written" : "WRITE FAILED");
+}
+
+/* Every save-state slot and the quick slot, with their thumbnails. */
+static int SaveStatesNone(void *ud)
+{
+    (void)ud;
+    char path[1100];
+    for (int slot = 0; slot <= SNES_SAVESTATE_QUICK_SLOT; slot++) {
+        RtlSaveSlotPath(slot, path, sizeof path);
+        FILE *f = path[0] ? fopen(path, "rb") : NULL;
+        if (f) { fclose(f); return 0; }
+    }
+    return 1;
+}
+
+static void SaveStatesErase(void *ud)
+{
+    (void)ud;
+    char path[1100], thumb[1110];
+    int n = 0;
+    for (int slot = 0; slot <= SNES_SAVESTATE_QUICK_SLOT; slot++) {
+        RtlSaveSlotPath(slot, path, sizeof path);
+        if (!path[0]) continue;
+        if (!remove(path)) n++;
+        snprintf(thumb, sizeof thumb, "%s.thumb", path);
+        remove(thumb);
+    }
+    fprintf(stderr, "[ffmq_settings] deleted %d save states\n", n);
+}
+
+static void AddSaveRows(void)
+{
+    static const char *const kErase[kSaveFiles] = {
+        "ERASE SAVE FILE 1", "ERASE SAVE FILE 2", "ERASE SAVE FILE 3"};
+    SnesSettingItem it;
+    memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Header;
+    it.label = "SAVES";
+    snes_settings_menu_add(&it);
+    for (int i = 0; i < kSaveFiles; i++) {
+        memset(&it, 0, sizeof it);
+        it.kind = kSnesSetting_Action;
+        it.label = kErase[i];
+        it.action = SaveFileErase;
+        it.ud = (void *)(intptr_t)i;
+        it.confirm = 1;
+        it.dimmed = SaveFileEmpty;
+        it.help = "DELETES THIS IN-GAME SAVE FILE FOR GOOD. PRESS A TWICE. DIMMED: ALREADY EMPTY.";
+        snes_settings_menu_add(&it);
+    }
+    memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Action;
+    it.label = "DELETE ALL SAVE STATES";
+    it.action = SaveStatesErase;
+    it.confirm = 1;
+    it.dimmed = SaveStatesNone;
+    it.help = "DELETES EVERY SAVE STATE (THE F1-F10 SLOTS AND QUICK SAVE). IN-GAME SAVE FILES STAY. PRESS A TWICE.";
+    snes_settings_menu_add(&it);
 }

@@ -81,13 +81,17 @@ achievements off for that session and tells you why
 **In-game settings menu** — press **Esc** on the keyboard or **Select+L** on a
 controller, at any point in the game. The game pauses behind it. Change fullscreen, widescreen,
 pixel shape, shader and volume, turn cheats on and off as you play, set up the fixes and gameplay options
-for your next launch, check RetroAchievements, open save states, reset or quit.
+for your next launch, check RetroAchievements, open save states, erase save files or
+delete save states, reset, or quit to the desktop.
 
 <p align="center"><img src="docs/images/settings-menu.png" alt="The in-game settings menu, with display, audio, cheat and bug-fix rows" width="512"></p>
 
 **Companion launcher** (Windows) — one window for the game folder, your ROM,
 display, sound, controllers, mods and cheats, music packs and RetroAchievements
-sign-in ([launcher/README.md](launcher/README.md)).
+sign-in ([launcher/README.md](launcher/README.md)). It also **updates the game**: the
+Update button installs a newer release into the same folder, keeps your saves,
+settings and music, and the next Play rebuilds the game from your ROM once. No more
+re-downloading.
 
 ### Widescreen, side by side
 
@@ -102,12 +106,18 @@ sign-in ([launcher/README.md](launcher/README.md)).
 
 1. Download the latest zip from [Releases](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases)
    and unzip it anywhere you can write to.
-2. Start `FinalFantasyMysticQuestSNESRecomp.exe`. The first time, let it download its
-   portable build tools (one time per PC).
-3. Pick your ROM: **Final Fantasy - Mystic Quest (USA) (Rev 1)**, not the 1.0 release
-   ([which one do I have?](#which-rom)).
-4. Choose **Generate & rebuild**. The game is built into `build\` and starts. From then
-   on, play from `build\FinalFantasyMysticQuestSNESRecomp.exe`.
+2. Start the launcher, `final-fantasy-mystic-quest.Companion.exe`. It needs Microsoft's free
+   [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).
+3. Pick your ROM on the Game page: **Final Fantasy - Mystic Quest (USA) (Rev 1)**, not the
+   1.0 release ([which one do I have?](#which-rom)).
+4. Press **Play**. The first time, the setup screen opens: let it download its portable
+   build tools (one time per PC), then choose **Generate & rebuild**. The game is built
+   into `build\` from your ROM and starts. After that, Play starts the game.
+5. New version out? Press **Update** in the launcher. It installs into the same folder,
+   and the next Play rebuilds the game once.
+
+No launcher? `FinalFantasyMysticQuestSNESRecomp.exe` in the zip is the setup program on its
+own: it does steps 3 and 4, then play from `build\FinalFantasyMysticQuestSNESRecomp.exe`.
 
 Needs Windows 10 or 11 (64-bit) and about 2 GB of free space while it builds.
 

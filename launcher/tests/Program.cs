@@ -48,7 +48,10 @@ internal static class Program
             Test("RetroAchievements sign-in writes retroachievements.token beside the game (fake server)", SignIn);
             Test("music tools run the game's own import_music.ps1", MusicTools);
             Test("hidden launcher window builds every page (never shown)", HiddenWindow);
+            Test("updater: feed, verification, in-place install, rollback, refusals (Gaia's suite)", () => Task.Run(UpdateTests.RunAsync).GetAwaiter().GetResult());
+            Test("release pack: Play rebuilds after an update, then plays build\\; a developer folder is never a pack", SetupPackPlay);
             Test("real ROMs (FFMQ_TEST_ROMS)", RealRoms);
+            Test("the real release zip updates an older copy in place (FFMQ_TEST_RELEASE_ZIP)", RealReleaseZip);
             Test("copy of an installed game (FFMQ_TEST_GAME_COPY)", InstalledCopy);
         }
         finally
@@ -767,6 +770,94 @@ internal static class Program
             if (key == "section:Display") Check(form.Controls.Find("option:video.widescreen-shape", true).Length == 1, "widescreen shape is on Display");
         }
         Check(!form.Visible, "the window was never shown");
+    }
+
+    /// <summary>A release pack's game lives in build\; Play opens the setup program until build\SOURCE_REVISIONS matches.</summary>
+    private static void SetupPackPlay()
+    {
+        var pack = Path.Combine(Scratch, "pack");
+        Directory.CreateDirectory(Path.Combine(pack, "build"));
+        File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "setup");
+        File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 1");
+        Check(SetupPack.IsPack(pack) && SetupPack.NeedsRebuild(pack), "an unbuilt pack needs building");
+        Check(GameAdapter.FindGameFolder(pack, null) == pack, "before the first build the pack itself is the game folder");
+        File.WriteAllText(Path.Combine(pack, "build", GameProcess.ExeName), "game");
+        File.WriteAllText(Path.Combine(pack, "build", SetupPack.Marker), "rev 1");
+        Check(!SetupPack.NeedsRebuild(pack), "built from this source: ready");
+        var build = Path.Combine(pack, "build");
+        Check(GameAdapter.FindGameFolder(pack, null) == build && GameAdapter.FindGameFolder(null, build) == build, "then build\\ holds the settings and saves");
+        Check(SetupPack.PackOf(build) == pack, "build\\ knows its pack");
+        File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 2");
+        Check(SetupPack.NeedsRebuild(pack), "an update changed SOURCE_REVISIONS: rebuild first");
+        var dev = Path.Combine(Scratch, "devcopy");
+        Directory.CreateDirectory(dev);
+        File.WriteAllText(Path.Combine(dev, GameProcess.ExeName), "game");
+        File.WriteAllText(Path.Combine(dev, UpdateService.LauncherName), "launcher");
+        Check(!SetupPack.IsPack(dev) && SetupPack.PackOf(dev) == null && !UpdateService.IsInstalledRelease(dev),
+            "a developer's folder (no SOURCE_REVISIONS) is neither a pack nor updatable");
+    }
+
+
+    /// <summary>
+    /// FFMQ_TEST_RELEASE_ZIP=PATH: the real release zip installed in place over an older copy of itself that holds
+    /// everything a player has (a built game, its saves and settings, generated code, music). Only scratch folders
+    /// are written; nothing is downloaded.
+    /// </summary>
+    private static void RealReleaseZip()
+    {
+        var zip = Environment.GetEnvironmentVariable("FFMQ_TEST_RELEASE_ZIP");
+        if (string.IsNullOrEmpty(zip)) { Console.WriteLine("      (skipped: FFMQ_TEST_RELEASE_ZIP not set)"); return; }
+        var name = Path.GetFileName(zip);
+        var m = Regex.Match(name, @"^finalfantasymysticquest-(.+)-windows-x64\.zip$");
+        Check(m.Success && ReleaseVersion.TryParse(m.Groups[1].Value, out _), "zip is named the way the updater looks for it: " + name);
+        var version = ReleaseVersion.Parse(m.Groups[1].Value);
+        var top = name[..^4];
+        var root = Path.Combine(Scratch, "realzip");
+        var stage = Path.Combine(root, "stage");
+        var files = UpdateService.ExtractVerified(zip, stage, top);
+        Check(files.Contains(UpdateService.LauncherName) && files.Contains(SetupPack.Marker) && files.Contains(GameProcess.ExeName), "the zip carries the launcher, the setup program and SOURCE_REVISIONS");
+        Check(!files.Any(f => f.StartsWith("build/", StringComparison.OrdinalIgnoreCase) || f.StartsWith("src/gen/", StringComparison.OrdinalIgnoreCase)
+                              || f.Equals("config.ini", StringComparison.OrdinalIgnoreCase) || f.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)),
+            "the zip ships nothing the updater keeps for the player (build/, src/gen/, saves/, config.ini)");
+
+        // The "old" install: this same pack, but built from other source, with a player's data in it.
+        var install = Path.Combine(root, "Games", "Final Fantasy Mystic Quest");
+        Directory.CreateDirectory(Path.GetDirectoryName(install)!);
+        Directory.Move(Path.Combine(stage, top), install);
+        void Put(string rel, string text) { var p = Path.Combine(install, rel); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, text); }
+        Put(SetupPack.Marker, "older source");
+        Put("build/" + GameProcess.ExeName, "game built from the older source");
+        Put("build/" + SetupPack.Marker, "older source");
+        Put("build/saves/save.srm", "battery save");
+        Put("build/saves/save0.sav", "save state");
+        Put("build/config.ini", "[Graphics]\r\nWidescreen = 1\r\n");
+        Put("src/gen/bank00.c", "generated from the player's ROM");
+        Put("music/track-1.pcm", "imported track");
+        Put("rom.cfg", @"C:\Games\Mystic Quest.sfc");
+        var before = Directory.EnumerateFiles(install, "*", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(install, f).Replace('\\', '/'))
+            .Where(r => !files.Contains(r, StringComparer.OrdinalIgnoreCase))
+            .ToDictionary(r => r, r => File.ReadAllText(Path.Combine(install, r)));
+        Check(UpdateService.IsInstalledRelease(install), "an extracted pack counts as an installed release");
+        Check(!SetupPack.NeedsRebuild(install), "before the update the built game matches its source");
+
+        var release = new UpdateRelease(version, "v" + version, "v" + version, "", new UpdateAsset(name, new Uri("https://github.com/x/" + name), new FileInfo(zip).Length, null), null, null);
+        var work = Path.Combine(install, ".companion-update-test");
+        Directory.CreateDirectory(work);
+        var result = UpdateService.Install(install, release, zip, work);
+        Check(result.NewDirectory == install && result.Removed.Count == 0, "updated in place, nothing removed");
+        foreach (var (rel, text) in before)
+            Check(File.Exists(Path.Combine(install, rel)) && File.ReadAllText(Path.Combine(install, rel)) == text, "player file untouched: " + rel);
+        var shipped = File.ReadAllBytes(Path.Combine(install, SetupPack.Marker));
+        using (var archive = System.IO.Compression.ZipFile.OpenRead(zip))
+        {
+            using var s = archive.GetEntry(top + "/" + SetupPack.Marker)!.Open();
+            using var copy = new MemoryStream(); s.CopyTo(copy);
+            Check(copy.ToArray().AsSpan().SequenceEqual(shipped), "SOURCE_REVISIONS is the release's");
+        }
+        Check(SetupPack.NeedsRebuild(install), "after the update Play goes to Generate & rebuild");
+        var done = UpdateService.FinishPending(install, TimeSpan.Zero);
+        Check(done.State == "updated", "first start finishes the update: " + done.State + " " + done.Message);
     }
 
     private static void RealRoms()
