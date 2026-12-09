@@ -558,6 +558,10 @@ static int s_force_id = -1;   /* RoomEntry: draw this metatile (past a room edge
  * hop. RowLevels() reads which level each visible row shows, and the margins
  * draw that row the same way: $80 = the other level. */
 static uint8_t s_row_xor[256];
+/* Set by RoomEntry when the metatile drawn is not the map's own (edge and
+ * corner fill, isolation, void fill, the trunk): a deliberate substitution,
+ * which the toolkit's margin audit (SNESRECOMP_WS_AUDIT) must not judge. */
+static int s_substituted;
 static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
 {
     const unsigned w = Src(0x1924), h = Src(0x1925);
@@ -569,6 +573,7 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
     if (!layer && s_fill_voids) flag ^= s_row_xor[my & 0xFF];
     unsigned b = Src(0x18000 + ((my * w + mx + base) & 0x7FFF));
     if ((b ^ flag) & 0x80) b = 0x80;
+    const unsigned own = b & 0x7F;
     if (s_force_id >= 0 && !layer) b = (unsigned)s_force_id;
     else if (s_fill_voids && !layer) {
         if (s_void_fill && !(b & 0x7F)) b = RoomFiller();
@@ -597,6 +602,7 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
     /* Under a blended haze any metatile that draws nothing is a hole. */
     if (!layer && s_fill_voids && s_blend_voids && BlankCached(b & 0x7F)) b = SolidFiller();
     const unsigned id = b & 0x7F;
+    s_substituted = id != own;
     const unsigned corner = ((py >> 3) & 1) * 2 + ((px >> 3) & 1);
     const unsigned tile = Src(0x1CEF4 + 4 * id + corner);
     const unsigned prop = Src(0x1D0F4 + id);
@@ -759,7 +765,8 @@ static WsShadowSource Provide(void *context, uint32_t tx, uint32_t ty, uint16_t 
     *entry = RoomEntry(layer, px, py);
     s_force_id = -1;
     s_fill_voids = 0;
-    return s_band_override ? kWsShadowOverride : kWsShadowExact;
+    if (s_band_override) return kWsShadowOverride;
+    return s_substituted ? kWsShadowMarginOverride : kWsShadowExact;
 }
 
 /* The room pixel at the picture's screen (0,0) for this layer, from WRAM,
@@ -1429,6 +1436,20 @@ void FfmqWideDrawPpuFrame(void)
         return;
     }
     if (s_log < 0) s_log = getenv("FFMQ_WS_LOG") ? atoi(getenv("FFMQ_WS_LOG")) : 0;
+    /* The toolkit's margin audit (SNESRECOMP_WS_AUDIT) keys tiles by room
+     * pixel, so two rooms share keys; it forgets its history only after two
+     * resets between frames. On a room change, give it the second one, or it
+     * judges one room's margins against the next room's picture (2026-12-08:
+     * rooms $06 and $60 against the entrance transition's blank fill). Only
+     * with the audit on: an extra reset changes nothing it does not log. */
+    {
+        static int audit = -1;
+        static unsigned key = ~0u;
+        if (audit < 0) audit = getenv("SNESRECOMP_WS_AUDIT") && atoi(getenv("SNESRECOMP_WS_AUDIT")) > 0;
+        const unsigned k = (unsigned)Ram(0x0E91) << 16 | (unsigned)Src(0x1924) << 8 | Src(0x1925);
+        if (audit && k != key) WsShadowReset();
+        key = k;
+    }
     /* Start every frame pillarboxed with no world history; the observer
      * widens it once the picture is proven. */
     WsShadowReset();
