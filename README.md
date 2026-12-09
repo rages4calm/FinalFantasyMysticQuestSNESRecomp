@@ -152,12 +152,16 @@ only program you start: pick your ROM, Run setup, Play.
 5. New version out? Press **Update** in the launcher. It installs into the same folder,
    and the next Play rebuilds the game once.
 
-No launcher? `FinalFantasyMysticQuestSNESRecomp.exe` in the zip is the setup program on its
-own: it does steps 3 and 4, then play from `build\FinalFantasyMysticQuestSNESRecomp.exe`.
+No launcher? `FinalFantasyMysticQuestSNESRecomp.exe --prepare --rom <your ROM>` in the zip folder
+builds the game with no window, then `FinalFantasyMysticQuestSNESRecomp.exe --no-launcher --rom <your ROM>`
+plays it (the game itself is `build\FinalFantasyMysticQuestSNESRecomp.exe`). Started with no
+arguments it opens the launcher.
 
 **Using [RecompLauncher](https://recomplauncher.com)?** Add the game there instead: it asks
 for your Rev 1 ROM, checks it, builds the game once in the background, and Play starts it.
-Window mode, VSync, widescreen, volume and RetroAchievements are on its settings screen.
+Window mode, VSync, widescreen, volume and RetroAchievements are on its settings screen, saves
+and settings are backed up with the game, and Big Picture mode starts it full screen. The
+launcher's own updater stays off there: RecompLauncher brings each release.
 
 Needs Windows 10 or 11 (64-bit) and about 2 GB of free space while it builds.
 

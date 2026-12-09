@@ -64,7 +64,42 @@
         {
           "path": "{install}/build/config.ini"
         }
-      ]
+      ],
+      "new": {
+        "General/Autosave": "0",
+        "General/DisableFrameDelay": "0",
+        "Graphics/WindowSize": "Auto",
+        "Graphics/Fullscreen": "0",
+        "Graphics/WindowScale": "3",
+        "Graphics/NewRenderer": "1",
+        "Graphics/IgnoreAspectRatio": "0",
+        "Graphics/NoSpriteLimits": "1",
+        "Sound/EnableAudio": "1",
+        "Sound/Volume": "100",
+        "Sound/AudioFreq": "32000",
+        "Sound/AudioChannels": "2",
+        "Sound/AudioSamples": "512",
+        "KeyMap/Fullscreen": "Alt+Return",
+        "KeyMap/Reset": "Ctrl+r",
+        "KeyMap/Pause": "Shift+p",
+        "KeyMap/PauseDimmed": "p",
+        "KeyMap/Turbo": "Tab",
+        "KeyMap/WindowBigger": "Ctrl+Up",
+        "KeyMap/WindowSmaller": "Ctrl+Down",
+        "KeyMap/VolumeUp": "Keypad +",
+        "KeyMap/VolumeDown": "Keypad -",
+        "KeyMap/DisplayPerf": "f",
+        "KeyMap/ToggleRenderer": "r",
+        "KeyMap/SaveStateMenu": "F11",
+        "KeyMap/Rewind": "Backspace",
+        "KeyMap/Screenshot": "PrintScreen",
+        "KeyMap/Load": "F1,     F2,     F3,     F4,     F5,     F6,     F7,     F8,     F9,     F10",
+        "KeyMap/Save": "Shift+F1,Shift+F2,Shift+F3,Shift+F4,Shift+F5,Shift+F6,Shift+F7,Shift+F8,Shift+F9,Shift+F10",
+        "GamepadMap/EnableGamepad1": "true",
+        "GamepadMap/EnableGamepad2": "true",
+        "GamepadMap/Controls": "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb",
+        "GamepadMap/ControlsP2": "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb"
+      }
     }
   ],
   "settings": [
@@ -191,6 +226,11 @@
     "{install}/build/mods/preloaded/state.toml"
   ],
   "folders": {
+    "game": [
+      {
+        "path": "{install}/build"
+      }
+    ],
     "saves": [
       {
         "path": "{install}/build/saves"
@@ -211,8 +251,8 @@
     {
       "id": "retroachievements",
       "label": "RetroAchievements Sign-In",
-      "help": "Opens the game folder. Run final-fantasy-mystic-quest.Companion.exe from it once, press RetroAchievements and sign in. The game remembers you, and Play here then earns achievements.",
-      "open": "install"
+      "help": "Opens the game folder. Run \"RetroAchievements Sign-In.cmd\" there once and sign in with your retroachievements.org account (casual). The game remembers you, and Play here then earns achievements.",
+      "open": "game"
     }
   ],
   "exit_codes": {
