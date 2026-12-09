@@ -1446,7 +1446,10 @@ void FfmqWideDrawPpuFrame(void)
         static unsigned key = ~0u;
         if (audit < 0) audit = getenv("SNESRECOMP_WS_AUDIT") && atoi(getenv("SNESRECOMP_WS_AUDIT")) > 0;
         const unsigned k = (unsigned)Ram(0x0E91) << 16 | (unsigned)Src(0x1924) << 8 | Src(0x1925);
-        if (audit && k != key) WsShadowAuditBreak();
+        /* The mosaic into a battle: the game is already writing the battle's
+         * tilemap over the field, rows the audit would judge as the field. */
+        if (audit && (k != key || (PPU_mosaicSize(g_ppu) > 1 && (g_ppu->mosaic & 3))))
+            WsShadowAuditBreak();
         key = k;
         /* Only the field rows are the game's own picture: below line 176 the
          * status bar hides BG1, and FFMQ leaves those rows blank-filled, so
