@@ -10,7 +10,10 @@
       "formats": [
         {
           "type": "file",
-          "extensions": ["sfc", "smc"]
+          "extensions": [
+            "sfc",
+            "smc"
+          ]
         }
       ],
       "dumps": [
@@ -19,18 +22,39 @@
           "size": 524288,
           "crc32": "2c52c792"
         }
-      ]
+      ],
+      "help": "Setup builds the game on your PC from this ROM, in about a minute. The first time it also downloads the free build tools it needs (about 800 MB), unless another RetComM recomp already did."
     }
   ],
   "prepare": {
-    "program": ["setup/FinalFantasyMysticQuestSNESRecomp.exe"],
-    "args": ["--companion-build", "--rom", "{input:game}"],
-    "label": "Building the game from your ROM (about a minute; the first time also fetches the build tools)",
-    "done": ["{install}/build/FinalFantasyMysticQuestSNESRecomp.exe"]
+    "program": [
+      "FinalFantasyMysticQuestSNESRecomp.exe"
+    ],
+    "args": [
+      "--prepare",
+      "--rom",
+      "{input:game}"
+    ],
+    "label": "Building the game from your ROM",
+    "done": [
+      "{install}/build/FinalFantasyMysticQuestSNESRecomp.exe"
+    ],
+    "env": {
+      "RETCOMM_TOOLCHAIN_CACHE": "{data}/cache/cmake-clang-v1"
+    }
   },
   "start": {
-    "program": ["build/FinalFantasyMysticQuestSNESRecomp.exe"],
-    "args": ["--no-launcher", "--rom", "{input:game}"]
+    "program": [
+      "FinalFantasyMysticQuestSNESRecomp.exe"
+    ],
+    "args": [
+      "--no-launcher",
+      "--rom",
+      "{input:game}"
+    ],
+    "env": {
+      "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS": "0"
+    }
   },
   "config": [
     {
@@ -50,11 +74,28 @@
       "group": "Display",
       "help": "Alt+Enter also switches while playing.",
       "choices": [
-        { "label": "Windowed", "set": { "Graphics/Fullscreen": "0" } },
-        { "label": "Fullscreen", "set": { "Graphics/Fullscreen": "1" } },
-        { "label": "Exclusive Fullscreen", "set": { "Graphics/Fullscreen": "2" } }
+        {
+          "label": "Windowed",
+          "set": {
+            "Graphics/Fullscreen": "0"
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "Graphics/Fullscreen": "1"
+          }
+        },
+        {
+          "label": "Exclusive Fullscreen",
+          "set": {
+            "Graphics/Fullscreen": "2"
+          }
+        }
       ],
-      "defaults": { "Graphics/Fullscreen": "0" }
+      "defaults": {
+        "Graphics/Fullscreen": "0"
+      }
     },
     {
       "id": "vsync",
@@ -62,10 +103,22 @@
       "group": "Display",
       "help": "Stops tearing.",
       "choices": [
-        { "label": "On", "set": { "Graphics/VSync": "1" } },
-        { "label": "Off", "set": { "Graphics/VSync": "0" } }
+        {
+          "label": "On",
+          "set": {
+            "Graphics/VSync": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "Graphics/VSync": "0"
+          }
+        }
       ],
-      "defaults": { "Graphics/VSync": "1" }
+      "defaults": {
+        "Graphics/VSync": "1"
+      }
     },
     {
       "id": "widescreen",
@@ -73,10 +126,22 @@
       "group": "Display",
       "help": "Draws the extra width from the game's own map data. Shape, zoom out and more are in the in-game settings menu (Esc).",
       "choices": [
-        { "label": "Off", "set": { "Graphics/Widescreen": "0" } },
-        { "label": "On", "set": { "Graphics/Widescreen": "1" } }
+        {
+          "label": "Off",
+          "set": {
+            "Graphics/Widescreen": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "Graphics/Widescreen": "1"
+          }
+        }
       ],
-      "defaults": { "Graphics/Widescreen": "0" }
+      "defaults": {
+        "Graphics/Widescreen": "0"
+      }
     },
     {
       "id": "volume",
@@ -89,7 +154,9 @@
         "step": 5,
         "format": "%.0f"
       },
-      "defaults": { "Sound/Volume": "100" }
+      "defaults": {
+        "Sound/Volume": "100"
+      }
     },
     {
       "id": "retroachievements",
@@ -97,10 +164,22 @@
       "group": "RetroAchievements",
       "help": "Sign in once with the RetroAchievements Sign-In button below.",
       "choices": [
-        { "label": "Off", "set": { "General/RetroAchievements": "0" } },
-        { "label": "On", "set": { "General/RetroAchievements": "1" } }
+        {
+          "label": "Off",
+          "set": {
+            "General/RetroAchievements": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "General/RetroAchievements": "1"
+          }
+        }
       ],
-      "defaults": { "General/RetroAchievements": "0" }
+      "defaults": {
+        "General/RetroAchievements": "0"
+      }
     }
   ],
   "saves": [
@@ -112,9 +191,21 @@
     "{install}/build/mods/preloaded/state.toml"
   ],
   "folders": {
-    "saves": [{ "path": "{install}/build/saves" }],
-    "logs": [{ "path": "{install}/build/logs" }],
-    "install": [{ "path": "{install}" }]
+    "saves": [
+      {
+        "path": "{install}/build/saves"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{install}/build/logs"
+      }
+    ],
+    "install": [
+      {
+        "path": "{install}"
+      }
+    ]
   },
   "actions": [
     {
@@ -124,11 +215,18 @@
       "open": "install"
     }
   ],
+  "exit_codes": {
+    "3": "The game is not built yet. Press Set Up to build it from your ROM.",
+    "4": "That ROM is not Final Fantasy Mystic Quest (USA) (Rev 1). Choose your Rev 1 ROM in Set Up.",
+    "5": "A file from the release is missing. Reinstall the game; your saves stay."
+  },
   "retroachievements": true,
   "system": {
     "windows": {
       "version": "10",
-      "graphics": { "opengl": "3.3" }
+      "graphics": {
+        "opengl": "3.3"
+      }
     }
   }
 }

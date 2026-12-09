@@ -20,7 +20,8 @@ internal static class Program
                 : Environment.GetEnvironmentVariable("FFMQ_GAME_DIR");
             var adapter = new GameAdapter(gameFolder: string.IsNullOrWhiteSpace(game) ? null : game);
             if (check) return Report(adapter);
-            SetupPack.RemoveOldSetupExe(SetupPack.Find(adapter.StartupFolder));
+            // RecompLauncher builds and starts the game through that top-level program, so it stays in its installs.
+            if (!UpdateService.ManagedByRecompLauncher) SetupPack.RemoveOldSetupExe(SetupPack.Find(adapter.StartupFolder));
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
