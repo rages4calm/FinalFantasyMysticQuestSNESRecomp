@@ -1438,17 +1438,21 @@ void FfmqWideDrawPpuFrame(void)
     if (s_log < 0) s_log = getenv("FFMQ_WS_LOG") ? atoi(getenv("FFMQ_WS_LOG")) : 0;
     /* The toolkit's margin audit (SNESRECOMP_WS_AUDIT) keys tiles by room
      * pixel, so two rooms share keys; it forgets its history only after two
-     * resets between frames. On a room change, give it the second one, or it
-     * judges one room's margins against the next room's picture (2026-12-08:
-     * rooms $06 and $60 against the entrance transition's blank fill). Only
-     * with the audit on: an extra reset changes nothing it does not log. */
+     * resets between frames. On a room change, break its run, or it
+     * judges one room's margins against the next room's picture. Only with
+     * the audit on: WsShadowAuditBreak changes nothing it does not log. */
     {
         static int audit = -1;
         static unsigned key = ~0u;
         if (audit < 0) audit = getenv("SNESRECOMP_WS_AUDIT") && atoi(getenv("SNESRECOMP_WS_AUDIT")) > 0;
         const unsigned k = (unsigned)Ram(0x0E91) << 16 | (unsigned)Src(0x1924) << 8 | Src(0x1925);
-        if (audit && k != key) WsShadowReset();
+        if (audit && k != key) WsShadowAuditBreak();
         key = k;
+        /* Only the field rows are the game's own picture: below line 176 the
+         * status bar hides BG1, and FFMQ leaves those rows blank-filled, so
+         * judging them flagged right margins (rooms $06, $60). Set every
+         * frame: enabling the audit clears it. */
+        if (audit) { WsShadowAuditSetJudgedRows(0, 0, 176); WsShadowAuditSetJudgedRows(1, 0, 176); }
     }
     /* Start every frame pillarboxed with no world history; the observer
      * widens it once the picture is proven. */
