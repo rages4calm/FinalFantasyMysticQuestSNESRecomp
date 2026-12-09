@@ -663,6 +663,12 @@ static Bias s_bias;
  * (trees, snow, rock) does not. lo/hi: the native view, room pixels; size:
  * the room's. Returns the folded coordinate, or sets *fill (side 0-3). */
 static int s_edge_fill[4];   /* left, right, top, bottom */
+/* Past an edge whose outermost lines repeat (one line: the ship's sea,
+ * Windia's water above its cliffs; two: Foresta's tree border), the margin
+ * continues them line by line instead of one fill: a single metatile put
+ * deck around the ship, ground in Windia's water and grass past Foresta's
+ * trees (2026-12-09 playtest 4, marks 9, 21-23, a3). 0: use the fill. */
+static int s_edge_period[4];
 /* A room whose floor runs across its edge is built to wrap: the volcano's
  * hall at the east edge goes on at the west edge, and the game scrolls right
  * through. Folding there cut the hall off at the room edge and it popped in a
@@ -770,6 +776,36 @@ static void FloorSeams(unsigned w, unsigned h, unsigned flag)
                 s_seam_keep[0][0], s_seam_keep[0][1], s_seam_keep[1][0], s_seam_keep[1][1], id);
 }
 
+/* 1 or 2 when the outermost lines past the trim repeat with that period
+ * (90% of cells), made of metatiles that are a real part of the map. */
+static int EdgePeriod(int side, unsigned w, unsigned h, unsigned flag)
+{
+    const int vert = side >= 2, n = (int)(vert ? h : w), across = (int)(vert ? w : h);
+    const int base = s_trim[side] / 16;
+    if (n - base < 4) return 0;
+    unsigned ids[3][256];
+    for (int k = 0; k < 3; k++) {
+        const int line = side & 1 ? n - 1 - base - k : base + k;
+        for (int i = 0; i < across && i < 256; i++) {
+            unsigned b = Src(0x18000 + (vert ? (unsigned)line * w + (unsigned)i : (unsigned)i * w + (unsigned)line));
+            if ((b ^ flag) & 0x80) b = 0;
+            ids[k][i] = b & 0x7F;
+        }
+    }
+    int same1 = 0, same2 = 0;
+    for (int i = 0; i < across && i < 256; i++) { same1 += ids[0][i] == ids[1][i]; same2 += ids[0][i] == ids[2][i]; }
+    const int period = same1 * 10 >= across * 9 ? 1 : same2 * 10 >= across * 9 ? 2 : 0;
+    if (!period) return 0;
+    /* Every metatile of those lines must be ground the map is made of (5%),
+     * or blank: Aquaria's bar column is not (playtest 3, marks 11, 30). */
+    unsigned count[128] = {0};
+    for (unsigned i = 0; i < w * h; i++) count[Src(0x18000 + i) & 0x7F]++;
+    for (int k = 0; k < period; k++)
+        for (int i = 0; i < across && i < 256; i++)
+            if (!BlankCached(ids[k][i]) && count[ids[k][i]] * 20 < w * h) return 0;
+    return period;
+}
+
 static void EdgeFillers(void)
 {
     const unsigned w = Src(0x1924), h = Src(0x1925);
@@ -846,6 +882,7 @@ static void EdgeFillers(void)
         }
         if (s_blend_voids && BlankCached(best)) best = SolidFiller();
         s_edge_fill[side] = (int)best;
+        s_edge_period[side] = s_wrap_axis[vert] ? 0 : EdgePeriod(side, w, h, flag);
     }
     if (s_log > 1) fprintf(stderr, "[ffmq_ws] edge wrap %d,%d narrow %d,%d fill %02X %02X %02X %02X view %d..%d,%d..%d trim %d %d %d %d\n",
                            s_wrap_axis[0], s_wrap_axis[1], s_narrow[0], s_narrow[1], s_edge_fill[0], s_edge_fill[1],
@@ -972,6 +1009,27 @@ static void FoldPixel(int layer, uint32_t *px, uint32_t *py)
         const int out_y = uy < s_view_lo[1] || uy >= s_view_hi[1];
         if (past_y && out_x && !s_wrap_axis[1]) { s_force_id = CornerFill(1, uy, w, h); return; }
         if (past_x && out_y && !s_wrap_axis[0]) { s_force_id = CornerFill(0, ux, w, h); return; }
+    }
+    if (fill >= 0 && s_edge_period[fill]) {
+        const int ux = (int)*px - s_bias.bias_x, uy = (int)*py - s_bias.bias_y;
+        const int vert = fill >= 2, size = vert ? h : w, u = vert ? uy : ux;
+        if (u < 0 || u >= size) {
+            const int P = s_edge_period[fill], cells = size >> 4, base = s_trim[fill] >> 4;
+            const int first = fill & 1 ? cells - base - P : base;
+            const int c = u >> 4, col = first + (((c - first) % P) + P) % P;
+            const uint32_t v = (uint32_t)((vert ? s_bias.bias_y : s_bias.bias_x) + col * 16 + (u & 15));
+            if (vert) *py = v; else *px = v;
+            /* the other axis past its edge too: that side's own rule */
+            const int o = vert ? ux : uy, osize = vert ? w : h, oside = (vert ? 0 : 2) + (o >= osize);
+            if ((o < 0 || o >= osize) && !s_wrap_axis[!vert]) {
+                if (!s_edge_period[oside]) { s_force_id = s_edge_fill[oside]; return; }
+                const int OP = s_edge_period[oside], ocells = osize >> 4, ob = s_trim[oside] >> 4;
+                const int of = oside & 1 ? ocells - ob - OP : ob, oc = o >> 4, ocol = of + (((oc - of) % OP) + OP) % OP;
+                const uint32_t ov = (uint32_t)((vert ? s_bias.bias_x : s_bias.bias_y) + ocol * 16 + (o & 15));
+                if (vert) *px = ov; else *py = ov;
+            }
+            return;
+        }
     }
     if (fill >= 0) s_force_id = s_edge_fill[fill];
 }
