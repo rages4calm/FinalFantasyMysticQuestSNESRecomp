@@ -25,6 +25,35 @@ conversations before it ships, but this is still a test release. If something lo
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.4.8
+
+Widescreen fixes from a full playthrough at 16:9 with 1.5x zoom, each one checked by
+walking the area:
+
+- **Focus Tower:** the space around every floor is black all the way round, with no
+  stray tiles.
+- **Hill of Destiny:** the opening area and the crumbling scene no longer show a
+  black band or misplaced pieces at the edges.
+- **Mount Gale:** the sky, clouds and distant mountains continue to the screen edges
+  instead of stopping at a slab of rock.
+- **Windia:** the water continues all the way round the town.
+- **Ice Pyramid:** small rooms float on their own; a neighbouring room no longer
+  shows at the side of the screen.
+- **Door and battle transitions with zoom out:** the closing box keeps its shape and
+  covers the whole screen, instead of flattening into a thin strip.
+- Fixes for green strips and black gaps in some dungeon rooms.
+
+### Known issues
+
+- **Widescreen edges are rebuilt from the game's map data, and the original game
+  never drew them.** Most areas have been walked and checked, but some rooms or
+  scripted scenes may still show wrong tiles, strips, or pieces of another room at
+  the sides. Normal 4:3 is unaffected. If you see one, a screenshot and where you
+  were in an [issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
+  is the fastest way to get it fixed.
+- With **zoom out**, the last two frames of a door transition can leave a thin
+  sharp strip above or below the pixelated picture.
+
 <p align="center">
   <img src="docs/images/battle-behemoth.png" alt="Battle with Behemoth in 16:9 widescreen, the command menu open" width="49%">
   <img src="docs/images/world-map.png" alt="The world map near Foresta in 16:9 widescreen" width="49%">
