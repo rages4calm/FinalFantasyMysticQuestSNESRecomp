@@ -10,6 +10,13 @@
  *              Marks are numbered from 1 in each session: "MARK 3" shows on
  *              screen for 1.5 s and the log line ends in "#3", so a note that
  *              says "mark 3" finds its files. Play is not paused.
+ *              It also saves mark-<id>-motion/f000.png ... f089.png: the
+ *              3 s before the mark, every second frame, ending on the
+ *              marked frame (flicker and pop-in do not show in a still).
+ *   N key      after a mark: a one-line note box; the text is saved as
+ *              mark-<id>.txt and a NOTE line goes in the session log.
+ *   P key      "copy for agent": mark-<id>-prompt.md for the latest mark
+ *              (files, where, the note, what to do), also on the clipboard.
  *   session    diagnostics/session-<t>.txt: a header (build: exe size, date
  *              and MD5; run button; the start SRAM; config.ini), then one
  *              line per map change (frame, map id $0E88, x $0E89, y $0E8A,
@@ -435,6 +442,7 @@ static void GapHook(uint32_t pc24, int m, int x) {
 static int s_mark_pending;
 static unsigned s_mark_id;
 static unsigned s_mark_n; /* 1, 2, 3 ... in this session */
+static int s_mark_where[6]; /* frame, map $0E88, x, y, facing, room $0E91 */
 static int s_title_frames;
 static char s_title[256];
 
@@ -672,6 +680,8 @@ void FfmqPlaytestBeforeFrame(void) {
         if (id <= s_mark_id) id = s_mark_id + 1;
         s_mark_id = id;
         s_mark_n++;
+        s_mark_where[0] = snes_frame_counter; s_mark_where[1] = g_ram[0x0E88]; s_mark_where[2] = g_ram[0x0E89];
+        s_mark_where[3] = g_ram[0x0E8A]; s_mark_where[4] = g_ram[0x0E8B]; s_mark_where[5] = g_ram[0x0E91];
         char path[1200], leaf[64];
         snprintf(leaf, sizeof leaf, "mark-%u.sav", id);
         DiagPath(path, sizeof path, leaf);
@@ -692,6 +702,96 @@ void FfmqPlaytestBeforeFrame(void) {
         s_title_frames = 120;
     }
     held = down;
+    /* N after a mark: a one-line note, saved as mark-<id>.txt. A small
+     * Windows box (play goes on behind it). FFMQ_DIAG_NOTE_AT=frame with
+     * FFMQ_DIAG_NOTE_TEXT writes the note without the box (headless tests). */
+    static int note_held;
+    int note = keys && keys[SDL_SCANCODE_N];
+    static const char *note_at;
+    static int note_init;
+    if (!note_init) { note_init = 1; note_at = getenv("FFMQ_DIAG_NOTE_AT"); }
+    const int note_test = note_at && atol(note_at) == snes_frame_counter;
+    if (s_mark_id && ((note && !note_held) || note_test)) {
+        char path[1200], leaf[64];
+        snprintf(leaf, sizeof leaf, "mark-%u.txt", s_mark_id);
+        DiagPath(path, sizeof path, leaf);
+        if (note_test) {
+            FILE *f = fopen(path, "w");
+            if (f) { fputs(getenv("FFMQ_DIAG_NOTE_TEXT") ? getenv("FFMQ_DIAG_NOTE_TEXT") : "", f); fputc('\n', f); fclose(f); }
+        } else {
+#ifdef _WIN32
+            char q[2600], cmd[4000];
+            size_t o = 0;   /* PowerShell single-quoted: ' doubles */
+            for (const char *c = path; *c && o + 2 < sizeof q; c++) { if (*c == '\'') q[o++] = '\''; q[o++] = *c; }
+            q[o] = 0;
+            snprintf(cmd, sizeof cmd,
+                     "powershell.exe -NoProfile -WindowStyle Hidden -Command \"Add-Type -AssemblyName Microsoft.VisualBasic; "
+                     "$t = [Microsoft.VisualBasic.Interaction]::InputBox('What is wrong at MARK %u?', 'FFMQ mark note'); "
+                     "if ($t) { Set-Content -LiteralPath '%s' -Value $t -Encoding UTF8 }\"", s_mark_n, q);
+            STARTUPINFOA si = {sizeof si};
+            PROCESS_INFORMATION pi;
+            if (CreateProcessA(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+                CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+            }
+#endif
+        }
+        if (s_log) { fprintf(s_log, "%d NOTE mark-%u.txt #%u\n", snes_frame_counter, s_mark_id, s_mark_n); fflush(s_log); }
+    }
+    note_held = note;
+    /* P: "copy for agent". Writes mark-<id>-prompt.md for the latest mark
+     * and puts it on the clipboard, ready to paste to the agent: where the
+     * files are, how to replay them, and the note if one was typed. */
+    static int prompt_held;
+    int pk = keys && keys[SDL_SCANCODE_P];
+    static const char *prompt_at;
+    static int prompt_init;
+    if (!prompt_init) { prompt_init = 1; prompt_at = getenv("FFMQ_DIAG_PROMPT_AT"); }
+    if (s_mark_id && ((pk && !prompt_held) || (prompt_at && atol(prompt_at) == snes_frame_counter))) {
+        char dir[1100], leaf[64], path[1200], note_text[600] = "";
+        DiagPath(dir, sizeof dir, "");
+        { size_t dl = strlen(dir); if (dl && (dir[dl - 1] == '/' || dir[dl - 1] == '\\')) dir[dl - 1] = 0; }
+        snprintf(leaf, sizeof leaf, "mark-%u.txt", s_mark_id);
+        DiagPath(path, sizeof path, leaf);
+        FILE *nf = fopen(path, "rb");
+        if (nf) {
+            size_t n = fread(note_text, 1, sizeof note_text - 1, nf);
+            fclose(nf);
+            note_text[n] = 0;
+            char *t = note_text;
+            if ((unsigned char)t[0] == 0xEF && (unsigned char)t[1] == 0xBB && (unsigned char)t[2] == 0xBF) memmove(t, t + 3, strlen(t + 3) + 1);
+            for (char *e = t + strlen(t); e > t && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' '); ) *--e = 0;
+        }
+        char *txt = malloc(8192);
+        if (txt) {
+            const unsigned id = s_mark_id;
+            snprintf(txt, 8192,
+                     "FFMQ recomp bug report: MARK %u (session %lld)\n\n"
+                     "What's wrong: %s\n\n"
+                     "Where: frame %d, map $%02X, room $%02X, x %d, y %d, facing %d\n\n"
+                     "Files (in %s):\n"
+                     "- mark-%u.sav: save state of the moment\n"
+                     "- mark-%u.bmp: screenshot\n"
+                     "- mark-%u-motion/f000.png ... : the 3 s before the mark, every second frame, the last one is the marked frame\n"
+                     "- session-%lld.txt: build, settings and the MARK line (#%u)\n"
+                     "- inputs-%lld.txt (+ inputs-%lld-from-*.txt after loads) with start-%lld.srm: replays the session from power-on\n\n"
+                     "Please: load the save state headless, render it like the screenshot and compare with 4:3 and the clip, find the cause, fix it, and re-render this mark to prove the fix.\n",
+                     s_mark_n, s_session, note_text[0] ? note_text : "(no note: see the screenshot and the clip)",
+                     s_mark_where[0], s_mark_where[1], s_mark_where[5], s_mark_where[2], s_mark_where[3], s_mark_where[4],
+                     dir, id, id, id, s_session, s_mark_n, s_session, s_session, s_session);
+            snprintf(leaf, sizeof leaf, "mark-%u-prompt.md", id);
+            DiagPath(path, sizeof path, leaf);
+            FILE *pf = fopen(path, "w");
+            if (pf) { fputs(txt, pf); fclose(pf); }
+            SDL_SetClipboardText(txt);
+            free(txt);
+            char t[96];
+            snprintf(t, sizeof t, "FFMQ - MARK %u copied for the agent", s_mark_n);
+            SetTitle(t);
+            s_title_frames = 180;
+            if (s_log) { fprintf(s_log, "%d PROMPT mark-%u-prompt.md #%u\n", snes_frame_counter, id, s_mark_n); fflush(s_log); }
+        }
+    }
+    prompt_held = pk;
     if (s_title_frames && --s_title_frames == 0) SetTitle(NULL);
     if (snes_frame_counter - s_last_write >= 1800 || snes_frame_counter < s_last_write) {
         s_last_write = snes_frame_counter;
@@ -745,8 +845,177 @@ static void DrawBanner(void) {
     }
 }
 
+/* Motion: a mark also keeps the 3 s before it. Every second shown frame goes
+ * into a ring (RGB, ~36 MB at 21:9); on a mark the ring is copied and a
+ * background thread writes diagnostics/mark-<id>-motion/fNNN.png, oldest
+ * first, so play does not hitch. A still cannot show flicker, pop-in or a
+ * margin that snaps as the camera moves (2026-12-08: Carl's marks). The PNGs
+ * use a small built-in deflate (fixed Huffman, LZ77): pixel art packs to a
+ * few tens of KB a frame, so a mark's clip is a few MB, not 36. */
+enum { kMotionFrames = 90, kMotionStep = 2 };
+typedef struct { uint8_t *rgb; int w; } MotionFrame;
+static MotionFrame s_motion[kMotionFrames];
+static int s_motion_head, s_motion_count, s_motion_tick;
+
+typedef struct { uint8_t *out; size_t n, cap; uint32_t bits; int nbits; } BitW;
+static void BwPut(BitW *b, uint32_t v, int n) {
+    b->bits |= v << b->nbits; b->nbits += n;
+    while (b->nbits >= 8) {
+        if (b->n < b->cap) b->out[b->n] = (uint8_t)b->bits;
+        b->n++; b->bits >>= 8; b->nbits -= 8;
+    }
+}
+static void BwHuff(BitW *b, uint32_t code, int len) { /* Huffman codes go MSB first */
+    uint32_t r = 0;
+    for (int i = 0; i < len; i++) r |= ((code >> i) & 1u) << (len - 1 - i);
+    BwPut(b, r, len);
+}
+static void BwLit(BitW *b, int v) {
+    if (v < 144) BwHuff(b, 0x30 + v, 8);
+    else if (v < 256) BwHuff(b, 0x190 + v - 144, 9);
+    else if (v < 280) BwHuff(b, v - 256, 7);
+    else BwHuff(b, 0xC0 + v - 280, 8);
+}
+static const uint16_t kLBase[29] = {3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258};
+static const uint8_t kLExt[29] = {0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0};
+static const uint16_t kDBase[30] = {1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577};
+static const uint8_t kDExt[30] = {0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13};
+static void BwMatch(BitW *b, int len, int dist) {
+    int i = 28;
+    while (kLBase[i] > len) i--;
+    BwLit(b, 257 + i);
+    if (kLExt[i]) BwPut(b, (uint32_t)(len - kLBase[i]), kLExt[i]);
+    int d = 29;
+    while (kDBase[d] > dist) d--;
+    BwHuff(b, (uint32_t)d, 5);
+    if (kDExt[d]) BwPut(b, (uint32_t)(dist - kDBase[d]), kDExt[d]);
+}
+/* zlib stream of src into out (cap bytes); returns the length, 0 if it did not fit. */
+static size_t Deflate(const uint8_t *src, size_t n, uint8_t *out, size_t cap) {
+    enum { kHash = 1 << 15, kWin = 32768, kChain = 24 };
+    int32_t *head = malloc(sizeof(int32_t) * kHash), *prev = malloc(sizeof(int32_t) * kWin);
+    if (!head || !prev) { free(head); free(prev); return 0; }
+    for (int i = 0; i < kHash; i++) head[i] = -1;
+    BitW b = {out, 0, cap, 0, 0};
+    BwPut(&b, 0x78, 8); BwPut(&b, 0x01, 8);
+    BwPut(&b, 1, 1); BwPut(&b, 1, 2);   /* final block, fixed Huffman */
+    size_t i = 0;
+    while (i < n) {
+        int best = 0, dist = 0;
+        if (i + 3 <= n) {
+            const unsigned h = ((src[i] << 10) ^ (src[i + 1] << 5) ^ src[i + 2]) & (kHash - 1);
+            int32_t c = head[h];
+            const size_t maxl = n - i < 258 ? n - i : 258;
+            for (int k = 0; k < kChain && c >= 0 && i - (size_t)c <= kWin - 1; k++) {
+                size_t l = 0;
+                while (l < maxl && src[c + l] == src[i + l]) l++;
+                if ((int)l > best) { best = (int)l; dist = (int)(i - (size_t)c); if (l == maxl) break; }
+                c = prev[c & (kWin - 1)];
+            }
+        }
+        const size_t step = best >= 3 ? (size_t)best : 1;
+        if (best >= 3) BwMatch(&b, best, dist); else BwLit(&b, src[i]);
+        for (size_t k = 0; k < step; k++, i++)
+            if (i + 3 <= n) {
+                const unsigned h = ((src[i] << 10) ^ (src[i + 1] << 5) ^ src[i + 2]) & (kHash - 1);
+                prev[i & (kWin - 1)] = head[h]; head[h] = (int32_t)i;
+            }
+    }
+    BwLit(&b, 256);
+    if (b.nbits) BwPut(&b, 0, 8 - b.nbits);
+    uint32_t a = 1, s = 0;
+    for (size_t k = 0; k < n; k++) { a = (a + src[k]) % 65521u; s = (s + a) % 65521u; }
+    const uint32_t ad = s << 16 | a;
+    for (int k = 3; k >= 0; k--) BwPut(&b, (ad >> (8 * k)) & 0xFF, 8);
+    free(head); free(prev);
+    return b.n <= cap ? b.n : 0;
+}
+static uint32_t Crc32(uint32_t crc, const uint8_t *p, size_t n) {
+    crc = ~crc;
+    while (n--) { crc ^= *p++; for (int k = 0; k < 8; k++) crc = crc >> 1 ^ (0xEDB88320u & (0u - (crc & 1))); }
+    return ~crc;
+}
+static void PngChunk(FILE *f, const char *type, const uint8_t *d, size_t n) {
+    uint8_t h[8] = {(uint8_t)(n >> 24), (uint8_t)(n >> 16), (uint8_t)(n >> 8), (uint8_t)n};
+    memcpy(h + 4, type, 4);
+    fwrite(h, 1, 8, f);
+    if (n) fwrite(d, 1, n, f);
+    uint32_t c = Crc32(Crc32(0, (const uint8_t *)type, 4), d, n);
+    const uint8_t t[4] = {(uint8_t)(c >> 24), (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c};
+    fwrite(t, 1, 4, f);
+}
+static void WritePng(const char *path, const uint8_t *rgb, int w, int h) {
+    const size_t row = (size_t)w * 3 + 1, raw_n = row * (size_t)h;
+    uint8_t *raw = malloc(raw_n), *z = malloc(raw_n + raw_n / 2 + 64);
+    FILE *f = raw && z ? fopen(path, "wb") : NULL;
+    if (f) {
+        for (int y = 0; y < h; y++) {   /* filter "Up": unchanged rows become zeros */
+            uint8_t *o = raw + (size_t)y * row;
+            const uint8_t *cur = rgb + (size_t)y * w * 3, *up = y ? cur - (size_t)w * 3 : NULL;
+            o[0] = 2;
+            for (int x = 0; x < w * 3; x++) o[1 + x] = (uint8_t)(cur[x] - (up ? up[x] : 0));
+        }
+        const size_t zn = Deflate(raw, raw_n, z, raw_n + raw_n / 2 + 64);
+        static const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+        uint8_t ih[13] = {(uint8_t)(w >> 24), (uint8_t)(w >> 16), (uint8_t)(w >> 8), (uint8_t)w,
+                          (uint8_t)(h >> 24), (uint8_t)(h >> 16), (uint8_t)(h >> 8), (uint8_t)h, 8, 2, 0, 0, 0};
+        fwrite(sig, 1, 8, f);
+        PngChunk(f, "IHDR", ih, 13);
+        PngChunk(f, "IDAT", z, zn);
+        PngChunk(f, "IEND", NULL, 0);
+        fclose(f);
+    }
+    free(raw); free(z);
+}
+
+static void MotionCapture(int force) {
+    if (++s_motion_tick % kMotionStep && !force) return;
+    const int w = 256 + g_ppu->extraFrameLeft + g_ppu->extraFrameRight;
+    MotionFrame *m = &s_motion[s_motion_head];
+    if (m->w != w) { free(m->rgb); m->rgb = malloc((size_t)w * 224 * 3); m->w = m->rgb ? w : 0; }
+    if (!m->rgb) return;
+    for (int y = 0; y < 224; y++) {
+        const uint8_t *src = g_ppu->renderBuffer + (size_t)y * g_ppu->renderPitch;
+        uint8_t *o = m->rgb + (size_t)y * w * 3;
+        for (int x = 0; x < w; x++) { o[3 * x] = src[4 * x + 2]; o[3 * x + 1] = src[4 * x + 1]; o[3 * x + 2] = src[4 * x]; }
+    }
+    s_motion_head = (s_motion_head + 1) % kMotionFrames;
+    if (s_motion_count < kMotionFrames) s_motion_count++;
+}
+typedef struct { char dir[1200]; int n; MotionFrame f[kMotionFrames]; } MotionJob;
+static int MotionThread(void *p) {
+    MotionJob *j = p;
+    for (int i = 0; i < j->n; i++) {
+        char path[1300];
+        snprintf(path, sizeof path, "%s/f%03d.png", j->dir, i);
+        WritePng(path, j->f[i].rgb, j->f[i].w, 224);
+        free(j->f[i].rgb);
+    }
+    free(j);
+    return 0;
+}
+static void MotionSave(unsigned id) {
+    MotionJob *j = calloc(1, sizeof *j);
+    if (!j) return;
+    char leaf[64];
+    snprintf(leaf, sizeof leaf, "mark-%u-motion", id);
+    DiagPath(j->dir, sizeof j->dir, leaf);
+    ffmq_mkdir(j->dir);
+    for (int i = 0; i < s_motion_count; i++) {
+        const MotionFrame *m = &s_motion[(s_motion_head - s_motion_count + i + kMotionFrames) % kMotionFrames];
+        uint8_t *c = m->rgb ? malloc((size_t)m->w * 224 * 3) : NULL;
+        if (!c) continue;
+        memcpy(c, m->rgb, (size_t)m->w * 224 * 3);
+        j->f[j->n].rgb = c; j->f[j->n].w = m->w; j->n++;
+    }
+    SDL_Thread *t = SDL_CreateThread(MotionThread, "ffmq-motion", j);
+    if (t) SDL_DetachThread(t); else MotionThread(j);
+}
+
 void FfmqPlaytestAfterDraw(void) {
     if (!s_on) return;
+    const int shown = !(snes_runahead_active() && !RtlSpeculativeFrame());
+    if (shown && g_ppu && g_ppu->renderBuffer) MotionCapture(s_mark_pending);
     /* With run-ahead on, the real frame's draw is discarded and the picture
      * is the speculative one drawn next: take the screenshot from that. */
     if (s_mark_pending && !(snes_runahead_active() && !RtlSpeculativeFrame())) {
@@ -755,6 +1024,7 @@ void FfmqPlaytestAfterDraw(void) {
         snprintf(leaf, sizeof leaf, "mark-%u.bmp", s_mark_id);
         DiagPath(path, sizeof path, leaf);
         WriteBmp(path);
+        MotionSave(s_mark_id);
         s_banner = 90;
         s_banner_n = s_mark_n;
     }
