@@ -10,6 +10,10 @@ runs as a PC game rather than inside an emulator, with widescreen, run-ahead,
 achievements, replacement music and a set of optional fixes on top. Built on the
 [snesrecomp](https://github.com/rages4calm/snesrecomp) toolkit.
 
+**Discord:** `chrono.trigger` (project author) · [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP)
+
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 > **You need your own copy of the game.** No ROM data is in this repository or in any
 > release. The setup program builds the game on your PC from the ROM you own.
 
@@ -151,6 +155,10 @@ only program you start: pick your ROM, Run setup, Play.
 No launcher? `FinalFantasyMysticQuestSNESRecomp.exe` in the zip is the setup program on its
 own: it does steps 3 and 4, then play from `build\FinalFantasyMysticQuestSNESRecomp.exe`.
 
+**Using [RecompLauncher](https://recomplauncher.com)?** Add the game there instead: it asks
+for your Rev 1 ROM, checks it, builds the game once in the background, and Play starts it.
+Window mode, VSync, widescreen, volume and RetroAchievements are on its settings screen.
+
 Needs Windows 10 or 11 (64-bit) and about 2 GB of free space while it builds.
 
 ### Which ROM?
@@ -225,6 +233,14 @@ built-in interpreter instead, so an unexplored corner never breaks the game, it 
 runs a little slower. The port's own code (`src/`) drives the frame, widens the
 picture and hooks the optional changes in at fixed addresses, each one checked
 against the bytes it expects so a wrong ROM can never be patched blind.
+
+## Community and contact
+
+Discord: **chrono.trigger**
+
+Join [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP)
+to follow development, share feedback and discuss retro ports, reverse-engineering
+and recompilation. I post all my work there.
 
 ## Credits and license
 

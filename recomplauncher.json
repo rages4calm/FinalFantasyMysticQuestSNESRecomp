@@ -1,0 +1,134 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Final Fantasy Mystic Quest",
+  "repo": "rages4calm/FinalFantasyMysticQuestSNESRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Final Fantasy Mystic Quest (USA) (Rev 1) SNES ROM (.sfc or .smc). The original USA 1.0 is a different program and is not accepted.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": ["sfc", "smc"]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "USA (Rev 1)",
+          "size": 524288,
+          "crc32": "2c52c792"
+        }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": ["setup/FinalFantasyMysticQuestSNESRecomp.exe"],
+    "args": ["--companion-build", "--rom", "{input:game}"],
+    "label": "Building the game from your ROM (about a minute; the first time also fetches the build tools)",
+    "done": ["{install}/build/FinalFantasyMysticQuestSNESRecomp.exe"]
+  },
+  "start": {
+    "program": ["build/FinalFantasyMysticQuestSNESRecomp.exe"],
+    "args": ["--no-launcher", "--rom", "{input:game}"]
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{install}/build/config.ini"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window Mode",
+      "group": "Display",
+      "help": "Alt+Enter also switches while playing.",
+      "choices": [
+        { "label": "Windowed", "set": { "Graphics/Fullscreen": "0" } },
+        { "label": "Fullscreen", "set": { "Graphics/Fullscreen": "1" } },
+        { "label": "Exclusive Fullscreen", "set": { "Graphics/Fullscreen": "2" } }
+      ],
+      "defaults": { "Graphics/Fullscreen": "0" }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "help": "Stops tearing.",
+      "choices": [
+        { "label": "On", "set": { "Graphics/VSync": "1" } },
+        { "label": "Off", "set": { "Graphics/VSync": "0" } }
+      ],
+      "defaults": { "Graphics/VSync": "1" }
+    },
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "group": "Display",
+      "help": "Draws the extra width from the game's own map data. Shape, zoom out and more are in the in-game settings menu (Esc).",
+      "choices": [
+        { "label": "Off", "set": { "Graphics/Widescreen": "0" } },
+        { "label": "On", "set": { "Graphics/Widescreen": "1" } }
+      ],
+      "defaults": { "Graphics/Widescreen": "0" }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Audio",
+      "slider": {
+        "key": "Sound/Volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%.0f"
+      },
+      "defaults": { "Sound/Volume": "100" }
+    },
+    {
+      "id": "retroachievements",
+      "label": "RetroAchievements",
+      "group": "RetroAchievements",
+      "help": "Sign in once with the RetroAchievements Sign-In button below.",
+      "choices": [
+        { "label": "Off", "set": { "General/RetroAchievements": "0" } },
+        { "label": "On", "set": { "General/RetroAchievements": "1" } }
+      ],
+      "defaults": { "General/RetroAchievements": "0" }
+    }
+  ],
+  "saves": [
+    "{install}/build/saves",
+    "{install}/build/config.ini",
+    "{install}/build/keybinds.ini",
+    "{install}/build/widescreen.txt",
+    "{install}/build/run_button.txt",
+    "{install}/build/mods/preloaded/state.toml"
+  ],
+  "folders": {
+    "saves": [{ "path": "{install}/build/saves" }],
+    "logs": [{ "path": "{install}/build/logs" }],
+    "install": [{ "path": "{install}" }]
+  },
+  "actions": [
+    {
+      "id": "retroachievements",
+      "label": "RetroAchievements Sign-In",
+      "help": "Opens the game folder. Run final-fantasy-mystic-quest.Companion.exe from it once, press RetroAchievements and sign in. The game remembers you, and Play here then earns achievements.",
+      "open": "install"
+    }
+  ],
+  "retroachievements": true,
+  "system": {
+    "windows": {
+      "version": "10",
+      "graphics": { "opengl": "3.3" }
+    }
+  }
+}
