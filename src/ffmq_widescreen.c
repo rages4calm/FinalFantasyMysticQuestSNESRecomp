@@ -335,6 +335,21 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
         pass[i] = (uint8_t)!wall;
         if (wall) wall_n[id]++; else npass++;
     }
+    /* One plane where most cells carry the other $19B4 bit: they draw
+     * metatile 0 (the Ice Pyramid's ice), the void its small rooms float
+     * in. They are not floor; walked over, every room joined the next
+     * across the map's wrapping edge and the margins showed a neighbouring
+     * room, people and all (2026-12-09 playtest 4, mark 1796829356). */
+    int fvoid = 0;
+    if (Src(0x1A4C) == 0) {
+        unsigned nfor = 0;
+        for (unsigned i = 0; i < w * h; i++) nfor += ((Src(0x18000 + i) ^ flag) & 0x80) != 0;
+        if (nfor * 2 >= w * h) {
+            fvoid = 1;
+            for (unsigned i = 0; i < w * h; i++)
+                if (((Src(0x18000 + i) ^ flag) & 0x80) && pass[i]) { pass[i] = 0; npass--; }
+        }
+    }
     const unsigned hx = HeroCell(0, w), hy = HeroCell(1, h), h0 = hy * w + hx;
     if (s_log > 2) {
         static unsigned cnt[128]; memset(cnt, 0, sizeof cnt);
@@ -377,6 +392,7 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
         int v = -1;
         for (unsigned k = 0; k < 128; k++)
             if (all_n[k] * 8 >= w * h && (v < 0 || all_n[k] > all_n[v]) && MetatileBlank(k) == 1) v = (int)k;
+        if (v < 0 && fvoid) v = 0x80;   /* the foreign cells: drawn as metatile 0 */
         if (v >= 0) {
             static uint8_t pl[0x1000], rowv[0x1000];
             memset(pl, 0, sizeof pl);
@@ -393,7 +409,8 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
                     const unsigned j = (unsigned)ny[k] * w + (unsigned)nx[k];
                     if (pl[j]) continue;
                     const unsigned c = Src(0x18000 + j);
-                    if (!((c ^ flag) & 0x80) && (int)(c & 0x7F) == v) continue;
+                    if (v == 0x80 ? ((c ^ flag) & 0x80) || !(c & 0x7F)
+                                  : !((c ^ flag) & 0x80) && (int)(c & 0x7F) == v) continue;
                     pl[j] = 1;
                     stack[sp++] = (uint16_t)j;
                 }
