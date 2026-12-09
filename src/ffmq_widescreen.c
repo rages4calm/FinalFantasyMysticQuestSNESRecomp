@@ -298,6 +298,7 @@ static int Metatile0Blank(void) { return MetatileBlank(0); }
  * frozen copy of Aquaria beside the thawed one, the next pool of Falls Basin
  * (2026-12-08 playtest 2, marks 24, 26, 29, 30). Not on the world map, where
  * an island across the sea is scenery. */
+static int FloorAttr(unsigned id);
 static unsigned HeroCell(int axis, unsigned n)
 {
     const int t = Ram(axis ? 0x0E8A : 0x0E89) + s_cam_cell[axis];
@@ -314,8 +315,16 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
         const unsigned b = Src(0x18000 + i), id = b & 0x7F;
         int wall = 0;
         if (!((b ^ flag) & 0x80)) {
-            wall = (Src(0x1D174 + 2 * id) & 7) == 7;
-            if (!wall) {
+            const unsigned attr = Src(0x1D174 + 2 * id) & 7;
+            wall = attr == 7;
+            /* A blank cell is open water or sky only if the game does not
+             * call it floor: where BG2 draws the floor ($1A4C = 4: Aquaria's
+             * streets, the Bone Dungeon, Falls Basin, the Pazuzu shore...),
+             * BG1's floor cells draw nothing (FloorAttr), and counting them
+             * as water walled the hero into one cell, which kept only the
+             * 4:3 view and filled the rest (2026-12-08 playtest 3, marks 3,
+             * 11-13, 16, 24-26). */
+            if (!wall && !FloorAttr(id)) {
                 if (blank[id] == 2) blank[id] = (uint8_t)MetatileBlank(id);
                 wall = blank[id];
             }
@@ -324,6 +333,11 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
         if (wall) wall_n[id]++; else npass++;
     }
     const unsigned hx = HeroCell(0, w), hy = HeroCell(1, h), h0 = hy * w + hx;
+    if (s_log > 2) {
+        static unsigned cnt[128]; memset(cnt, 0, sizeof cnt);
+        for (unsigned i = 0; i < w * h; i++) if (!((Src(0x18000 + i) ^ flag) & 0x80)) cnt[Src(0x18000 + i) & 0x7F]++;
+        for (unsigned id = 0; id < 128; id++) if (cnt[id]) fprintf(stderr, "[iso_attr] %02X n=%u a=%02X %02X blank=%d\n", id, cnt[id], Src(0x1D174 + 2 * id), Src(0x1D175 + 2 * id), blank[id] == 2 ? MetatileBlank(id) : blank[id]);
+    }
     if (!pass[h0]) { pass[h0] = 1; npass++; }
     static uint16_t stack[0x1000];
     memset(s_iso, 0, sizeof s_iso);
@@ -366,12 +380,16 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
      * cut into paths by cliffs shows many (563 on the mountain path, loc
      * $32), and hiding the rest of it left half a plateau, a stray monster
      * and holes of background forest in the margins (2026-12-08 playtest,
-     * marks 1796751511 and 1796771372). */
+     * marks 1796751511 and 1796771372); 146 from a ledge of it, where the
+     * walk reaches 9 cells (playtest 3, mark 3). */
     unsigned foreign = 0;
     for (unsigned i = 0; i < w * h; i++) foreign += keep[i] && pass[i] && !ISO_IN(i);
-    if (s_log > 1) fprintf(stderr, "[ffmq_ws] iso walk seen %u foreign %u hidden %u\n", seen, foreign, hidden);
+    if (s_log > 1) fprintf(stderr, "[ffmq_ws] iso walk seen %u foreign %u hidden %u hero %u,%u ram %u,%u cam %d,%d ids %02X [%02X %02X %02X %02X] pass [%u %u %u %u]\n", seen, foreign, hidden, hx, hy, Ram(0x0E89), Ram(0x0E8A), s_cam_cell[0], s_cam_cell[1],
+        Src(0x18000 + h0) & 0x7F, Src(0x18000 + hy * w + (hx + 1) % w) & 0x7F, Src(0x18000 + hy * w + (hx + w - 1) % w) & 0x7F,
+        Src(0x18000 + ((hy + 1) % h) * w + hx) & 0x7F, Src(0x18000 + ((hy + h - 1) % h) * w + hx) & 0x7F,
+        pass[hy * w + (hx + 1) % w], pass[hy * w + (hx + w - 1) % w], pass[((hy + 1) % h) * w + hx], pass[((hy + h - 1) % h) * w + hx]);
 #undef ISO_IN
-    if (!hidden || (foreign >= 256 && foreign * 2 > seen)) return 0;
+    if (!hidden || (foreign >= 128 && foreign * 2 > seen)) return 0;
     for (unsigned i = 0; i < w * h; i++)
         if (keep[i]) s_iso[i >> 3] |= 1u << (i & 7);
     /* Drawn as the commonest separator (rock, lava, Aquaria's open water);
@@ -480,6 +498,17 @@ static void RoomIsolate(void)
 static void Camera(int layer, int *x, int *y);
 static int s_edge_on, s_view_lo[2], s_view_hi[2];
 static int s_wrap_axis[2];   /* see WrapAxes */
+/* A metatile BG1 draws nothing for that the game still calls floor: BG2 draws
+ * it. Its attribute is $x1 (Aquaria's streets $71, Doom Castle $01 $0B, the
+ * floors of loc $2B's tower $01 $00); open water carries $03, the mountain's forest
+ * void $02. Telling $01 $00 floor from $01 $00 black void by the second byte
+ * cut that tower into small areas that showed only as the hero got
+ * close (2026-12-08 playtest 3, marks 9, 10); black past a place's real
+ * edge is drawn the same either way. */
+static int FloorAttr(unsigned id)
+{
+    return (Src(0x1D174 + 2 * id) & 7) == 1;
+}
 static int EdgeDepth(int over);
 static int IsoHidden(int sx, int sy)
 {
@@ -644,13 +673,19 @@ static int WalkCell(unsigned i, unsigned flag)
 {
     const unsigned b = Src(0x18000 + (i & 0x7FFF));
     if ((b ^ flag) & 0x80) return 0;
-    return (Src(0x1D174 + 2 * (b & 0x7F)) & 7) != 7 && !BlankCached(b & 0x7F);
+    const unsigned attr = Src(0x1D174 + 2 * (b & 0x7F)) & 7;
+    return attr != 7 && (FloorAttr(b & 0x7F) || !BlankCached(b & 0x7F));
 }
+/* A room narrower (or shorter) than the frame never wraps on that axis: the
+ * margins would show its own far side, the same houses at both edges (Windia,
+ * the ship, the ending's sea, 2026-12-08 playtest 3, marks 6, 7, 14, 20, 21). */
+static int s_narrow[2];
 static void WrapAxes(unsigned w, unsigned h, unsigned flag)
 {
     s_wrap_axis[0] = s_wrap_axis[1] = 0;
     if (Ram(0x0E91) == 0) return;   /* the world map: its cells are terrain, not walkability */
     for (int vert = 0; vert < 2; vert++) {
+        if (s_narrow[vert]) continue;
         const unsigned n = vert ? w : h;
         unsigned run = 0, best = 0;
         for (unsigned k = 0; k < n; k++) {
@@ -663,9 +698,16 @@ static void WrapAxes(unsigned w, unsigned h, unsigned flag)
     }
 }
 static int EdgeDepth(int over) { return over <= 0 ? 0 : (over + 7) & ~7; }
+/* Whole lines of nothing at a map's edge (Windia's black bottom rows) are a
+ * border the status bar always covers: past what the picture shows, they are
+ * outside the room, not a black strip under it (2026-12-08 playtest 3,
+ * marks 6, 7). Pixels per side: left, right, top, bottom. */
+static int s_trim[4];
 static int EdgeFold(int u, int lo, int hi, int size, int side, int *fill)
 {
     if (s_wrap_axis[side >> 1]) return u;
+    if (u >= 0 && u < s_trim[side] && u < lo) { *fill = side; return u; }
+    if (u < size && u >= size - s_trim[side + 1] && u >= hi) { *fill = side + 1; return u; }
     if (u < 0 && -u > EdgeDepth(-lo)) *fill = side;
     else if (u >= size && u - size >= EdgeDepth(hi - size)) *fill = side + 1;
     return u;
@@ -673,17 +715,90 @@ static int EdgeFold(int u, int lo, int hi, int size, int side, int *fill)
 
 /* The commonest BG1 metatile of the two map columns (vertical: rows) just
  * inside the true-wrap depth on each side. Once per frame. */
+/* Floors stacked in one map. Pazuzu's tower keeps each floor in its own
+ * band of rows with whole blank rows between them; zoomed out, the band
+ * above the picture showed the bottom of the next floor up, a piece of
+ * tower floating in the clouds (2026-12-08 playtest 3, mark 8). A run of two
+ * or more blank lines across the whole map, between the hero and a cell,
+ * is a seam: the cell is another floor's and draws as the seam line in
+ * its column (row) does. Only
+ * where all of the far side lies outside the native picture, so the margins
+ * never cut off what the picture itself shows. s_seam_keep[axis] = first
+ * and last line kept (-1 / n: no seam that side). */
+static int s_seam_keep[2][2], s_seam_id = -1;
+static void FloorSeams(unsigned w, unsigned h, unsigned flag)
+{
+    s_seam_keep[0][0] = s_seam_keep[1][0] = -1;
+    s_seam_keep[0][1] = (int)w; s_seam_keep[1][1] = (int)h;
+    s_seam_id = -1;
+    if (Ram(0x0E91) == 0 || w > 128 || h > 128) return;
+    uint8_t blank[2][128];
+    int id = -1;
+    for (int vert = 0; vert < 2; vert++) {
+        const unsigned n = vert ? h : w, across = vert ? w : h;
+        for (unsigned line = 0; line < n; line++) {
+            int all = 1;
+            for (unsigned i = 0; i < across && all; i++) {
+                unsigned b = Src(0x18000 + (vert ? line * w + i : i * w + line));
+                if ((b ^ flag) & 0x80) continue;
+                all = BlankCached(b & 0x7F);
+                if (all && id < 0) id = (int)(b & 0x7F);
+            }
+            blank[vert][line] = (uint8_t)all;
+        }
+    }
+    if (id < 0) return;
+    for (int vert = 0; vert < 2; vert++) {
+        const int n = (int)(vert ? h : w), hero = (int)HeroCell(vert, (unsigned)n);
+        for (int dir = -1; dir <= 1; dir += 2) {
+            int run = 0, line = hero + dir;
+            for (; line >= 0 && line < n; line += dir) {
+                if (blank[vert][line]) run++;
+                else if (run >= 2) break;
+                else run = 0;
+            }
+            if (run < 2 || line < 0 || line >= n) continue;
+            /* line: the first non-blank one beyond the seam. */
+            const int far_px = dir < 0 ? (line + 1) * 16 : line * 16;
+            if (dir < 0 ? far_px > s_view_lo[vert] : far_px < s_view_hi[vert]) continue;
+            s_seam_keep[vert][dir > 0] = line - dir;
+        }
+    }
+    s_seam_id = id;
+    if (s_log > 1 && (s_seam_keep[0][0] >= 0 || s_seam_keep[1][0] >= 0 || s_seam_keep[0][1] < (int)w || s_seam_keep[1][1] < (int)h))
+        fprintf(stderr, "[ffmq_ws] seams cols %d..%d rows %d..%d id %02X\n",
+                s_seam_keep[0][0], s_seam_keep[0][1], s_seam_keep[1][0], s_seam_keep[1][1], id);
+}
+
 static void EdgeFillers(void)
 {
     const unsigned w = Src(0x1924), h = Src(0x1925);
     if (!w || !h) return;
     const unsigned flag = (Src(0x19B4) << 4) & 0x80;
     WrapAxes(w, h, flag);
+    FloorSeams(w, h, flag);
+    for (int side = 0; side < 4; side++) {
+        const int vert = side >= 2, n = (int)(vert ? h : w), across = (int)(vert ? w : h);
+        int t = 0;
+        for (; t < 2; t++) {
+            const int line = side & 1 ? n - 1 - t : t;
+            int all = 1;
+            for (int i = 0; i < across && all; i++) {
+                unsigned b = Src(0x18000 + (vert ? line * w + i : i * w + line));
+                if ((b ^ flag) & 0x80) b = 0;
+                all = BlankCached(b & 0x7F);
+            }
+            if (!all) break;
+        }
+        s_trim[side] = 16 * t;
+    }
     for (int side = 0; side < 4; side++) {
         const int vert = side >= 2, size = 16 * (vert ? h : w);
         const int lo = s_view_lo[vert], hi = s_view_hi[vert];
         /* Room pixel of the first of the two lines, then wrapped. */
         int u = side & 1 ? size + EdgeDepth(hi - size) - 32 : -EdgeDepth(-lo);
+        if (!(side & 1) && lo >= s_trim[side]) u = s_trim[side];
+        if ((side & 1) && hi <= size - s_trim[side]) u = size - s_trim[side] - 32;
         unsigned count[128] = {0};
         for (int k = 0; k < 2; k++) {
             const unsigned line = (unsigned)(((u / 16 + k) % (int)(vert ? h : w) + (int)(vert ? h : w)) % (int)(vert ? h : w));
@@ -694,11 +809,48 @@ static void EdgeFillers(void)
                 count[b & 0x7F]++;
             }
         }
-        unsigned best = 0;
+        unsigned best = 0, drawn = 0, total = 0;
         for (unsigned i = 1; i < 128; i++) if (count[i] > count[best]) best = i;
+        /* A metatile that is not a real part of the map (under 5% of it) is
+         * a feature along the edge, not ground: Aquaria's two blank (water)
+         * east columns are trimmed, the lines sampled are the ones inside,
+         * and the bar column there ($1D) repeated across the margin as
+         * stripes (2026-12-08 playtest 3, marks 11, 30). The edge's own
+         * outermost cell continues instead. */
+        if (best) {
+            unsigned n = 0;
+            for (unsigned i = 0; i < w * h; i++) n += (Src(0x18000 + i) & 0x7F) == best;
+            if (n * 20 < w * h) {
+                unsigned e = Src(0x18000 + (vert ? ((side & 1) ? (h - 1) * w : 0) : ((side & 1) ? w - 1 : 0)));
+                if ((e ^ flag) & 0x80) e = 0;
+                best = e & 0x7F;
+            }
+        }
+        for (unsigned i = 0; i < 128; i++) {
+            total += count[i];
+            if (!BlankCached(i) && (BlankCached(drawn) || count[i] > count[drawn])) drawn = i;
+        }
+        /* Blank there is BG2 showing through, which past the edge is BG2's
+         * own far side: the forest under the mountain path drawn below and
+         * above the plateau (2026-12-08 playtest 3, marks 2, 4). The edge's
+         * own ground, when it is a fair part of those lines, continues it.
+         * Not metatile 0: on an interiors map that is the black around the
+         * rooms, and a house's wall continued as a column beside it. */
+        if (best && BlankCached(best) && !BlankCached(drawn) && count[drawn] * 4 >= total) {
+            /* Only ground the map is made of: Aquaria's east edge is one
+             * column of a bar metatile ($1D), and repeating it filled the
+             * margin with stripes (playtest 3, marks 11, 30). */
+            unsigned n = 0;
+            for (unsigned i = 0; i < w * h; i++) n += (Src(0x18000 + i) & 0x7F) == drawn;
+            if (n * 20 >= w * h) best = drawn;
+        }
         if (s_blend_voids && BlankCached(best)) best = SolidFiller();
         s_edge_fill[side] = (int)best;
     }
+    if (s_log > 1) fprintf(stderr, "[ffmq_ws] edge wrap %d,%d narrow %d,%d fill %02X %02X %02X %02X view %d..%d,%d..%d trim %d %d %d %d\n",
+                           s_wrap_axis[0], s_wrap_axis[1], s_narrow[0], s_narrow[1], s_edge_fill[0], s_edge_fill[1],
+                           s_edge_fill[2], s_edge_fill[3], s_view_lo[0], s_view_hi[0], s_view_lo[1], s_view_hi[1],
+                           s_trim[0], s_trim[1], s_trim[2], s_trim[3]);
 }
 
 /* The commonest metatile of one wrapped map row (vert) or column across the
@@ -730,12 +882,50 @@ static int CornerFill(int vert, int u, int w, int h)
     return (int)best;
 }
 
+/* A seam the wrap crosses with nothing on one side: the native picture shows
+ * black above Hill of Destiny's top row where its bottom row carries the
+ * plateau on, so wrapping put pieces of that plateau in the sky (2026-12-08
+ * playtest 3, mark 23). k: the column (vert) or row along the seam. */
+static int SeamVoid(int vert, int k, unsigned w, unsigned h)
+{
+    const unsigned flag = (Src(0x19B4) << 4) & 0x80;
+    const unsigned n = vert ? w : h;
+    const unsigned at = (unsigned)((k % (int)n + (int)n) % (int)n);
+    unsigned a = Src(0x18000 + (vert ? at : at * w)), b = Src(0x18000 + (vert ? (h - 1) * w + at : at * w + w - 1));
+    if ((a ^ flag) & 0x80) a = 0;
+    if ((b ^ flag) & 0x80) b = 0;
+    const int va = BlankCached(a & 0x7F);
+    const int vb = BlankCached(b & 0x7F);
+    return va != vb;
+}
+
 /* A room pixel with its bias (see Bias). Sets s_force_id past a far edge. */
 static void FoldPixel(int layer, uint32_t *px, uint32_t *py)
 {
     s_force_id = -1;
-    if (!s_edge_on || layer) return;
+    if (!s_edge_on) return;
     const int w = 16 * Src(0x1924), h = 16 * Src(0x1925);
+    /* BG2 that scrolls with BG1 (Aquaria's water) is part of the same room:
+     * past an edge that does not wrap, it repeats its edge line instead of
+     * wrapping into the far side of its data, which drew Aquaria's eastern
+     * margin as stripes (2026-12-08 playtest 3, marks 11, 30). */
+    if (layer) {
+        if (g_ppu->hScroll[1] != g_ppu->hScroll[0] || g_ppu->vScroll[1] != g_ppu->vScroll[0]) return;
+        const int ux = (int)*px - s_bias.bias_x, uy = (int)*py - s_bias.bias_y;
+        /* Mac's ship keeps its two layers in two halves of one map: BG1's
+         * deck in columns 0-31, BG2's (offset $1A56 = 32) in 32-63. Past
+         * its half, BG2 wrapped into BG1's and drew the deck a second time
+         * across the sea beside the ship (2026-12-08 playtest 3, mark 15).
+         * In that layout BG2's own half ends there. */
+        const int halves = !(Src(0x1A4A) | Src(0x1A4B));
+        const int lw = halves && Src(0x1A56) && 2 * Src(0x1A56) == Src(0x1924) ? w / 2 : w;
+        const int lh = halves && Src(0x1A57) && 2 * Src(0x1A57) == Src(0x1925) ? h / 2 : h;
+        if (!s_wrap_axis[0] && ux < 0) *px = (uint32_t)(s_bias.bias_x + (ux & 15));
+        if (!s_wrap_axis[0] && ux >= lw) *px = (uint32_t)(s_bias.bias_x + lw - 16 + (ux & 15));
+        if (!s_wrap_axis[1] && uy < 0) *py = (uint32_t)(s_bias.bias_y + (uy & 15));
+        if (!s_wrap_axis[1] && uy >= lh) *py = (uint32_t)(s_bias.bias_y + lh - 16 + (uy & 15));
+        return;
+    }
     int fill = -1;
     EdgeFold((int)*px - s_bias.bias_x, s_view_lo[0], s_view_hi[0], w, 0, &fill);
     EdgeFold((int)*py - s_bias.bias_y, s_view_lo[1], s_view_hi[1], h, 2, &fill);
@@ -748,6 +938,36 @@ static void FoldPixel(int layer, uint32_t *px, uint32_t *py)
     if (fill < 0) {
         const int ux = (int)*px - s_bias.bias_x, uy = (int)*py - s_bias.bias_y;
         const int past_x = ux < 0 || ux >= w, past_y = uy < 0 || uy >= h;
+        if (past_y && s_wrap_axis[1] && SeamVoid(1, (ux >> 4), w >> 4, h >> 4)) {
+            s_force_id = s_edge_fill[uy < 0 ? 2 : 3]; return;
+        }
+        if (past_x && s_wrap_axis[0] && SeamVoid(0, (uy >> 4), w >> 4, h >> 4)) {
+            s_force_id = s_edge_fill[ux < 0 ? 0 : 1]; return;
+        }
+        if (s_seam_id >= 0) {
+            /* Drawn as the seam line draws in that column (row): its cells
+             * may be another level's, which the room shows as its rock. */
+            const int cx = ux >> 4, cy = uy >> 4;
+            if (cx >= 0 && cx < w >> 4) {
+                if (cx < s_seam_keep[0][0]) *px = (uint32_t)(s_bias.bias_x + s_seam_keep[0][0] * 16 + (ux & 15));
+                else if (cx > s_seam_keep[0][1]) *px = (uint32_t)(s_bias.bias_x + s_seam_keep[0][1] * 16 + (ux & 15));
+            }
+            if (cy >= 0 && cy < h >> 4) {
+                if (cy < s_seam_keep[1][0]) *py = (uint32_t)(s_bias.bias_y + s_seam_keep[1][0] * 16 + (uy & 15));
+                else if (cy > s_seam_keep[1][1]) *py = (uint32_t)(s_bias.bias_y + s_seam_keep[1][1] * 16 + (uy & 15));
+            }
+        }
+        /* The Focus Tower packs four floors into one 64x64 map, each
+         * marked by its cells' level bit. Wrapping past the edge of one
+         * landed on a piece of another and put a strip of its wall in the
+         * margin beside this floor (2026-12-08 walk of playtest 3 mark 9). */
+        if ((past_x && s_wrap_axis[0]) || (past_y && s_wrap_axis[1])) {
+            const int W = w >> 4, H = h >> 4;
+            const int cx = (((ux >> 4) % W) + W) % W, cy = (((uy >> 4) % H) + H) % H;
+            if ((Src(0x18000 + cy * W + cx) ^ ((Src(0x19B4) << 4) & 0x80)) & 0x80) {
+                s_force_id = s_edge_fill[past_x ? (ux < 0 ? 0 : 1) : (uy < 0 ? 2 : 3)]; return;
+            }
+        }
         const int out_x = ux < s_view_lo[0] || ux >= s_view_hi[0];
         const int out_y = uy < s_view_lo[1] || uy >= s_view_hi[1];
         if (past_y && out_x && !s_wrap_axis[1]) { s_force_id = CornerFill(1, uy, w, h); return; }
@@ -1124,7 +1344,14 @@ static void FieldPolicy(void)
          * 32:9 frames are wider). The rest stays black, fixed at the frame
          * edges. */
         const int room_budget = (16 * w - 256) / 2;
-        const int side = budget < room_budget ? budget : room_budget;
+        static int edge_wrap0 = -1;
+        if (edge_wrap0 < 0) { const char *e = getenv("FFMQ_WS_EDGE"); edge_wrap0 = e && !strcmp(e, "wrap"); }
+        /* With the edge fill on, a narrow room's margins run past its edges
+         * into that fill instead of stopping at black bars. */
+        s_narrow[0] = 16 * (int)w <= 256 + 2 * budget;
+        s_narrow[1] = 16 * (int)h <= (224 * s_zoom / 100);
+        if (s_log > 1) fprintf(stderr, "[ffmq_ws] narrow budget %d room %dx%d zoom %d frame %d\n", budget, w, h, s_zoom, s_zoom_frame);
+        const int side = budget < room_budget || (!edge_wrap0 && !edge_black) ? budget : room_budget;
         left = edge_black ? Clamp(cam_x, 0, side) : side;
         right = edge_black ? Clamp(16 * w - (cam_x + 256), 0, side) : side;
         /* Everywhere, the world map included (its top edge showed the far
@@ -1134,7 +1361,15 @@ static void FieldPolicy(void)
         if (edge_wrap < 0) { const char *e = getenv("FFMQ_WS_EDGE"); edge_wrap = e && !strcmp(e, "wrap"); }
         s_edge_on = !edge_wrap;
         s_view_lo[0] = cam_x; s_view_hi[0] = cam_x + 256;
-        s_view_lo[1] = cam_y; s_view_hi[1] = cam_y + 224;
+        /* The status bar hides BG1 below line 176: the game never shows
+         * those rows, so they are not the picture's (with them, the zoomed
+         * band under the mountain path drew the map's far side, its forest,
+         * 2026-12-08 playtest 3, marks 2, 4). Nor the first 8 lines, blank
+         * in the field: at the top of the Lava Dome they hold the map's
+         * bottom row wrapped round, its lava, which the zoomed band drew as
+         * an orange line across the whole width (2026-12-08 walk of
+         * playtest 2, marks 19, 20). */
+        s_view_lo[1] = cam_y + 8; s_view_hi[1] = cam_y + 176;
         s_trunk_room = Ram(0x1A4C) == 8;
         if (s_edge_on) EdgeFillers();
         if (!s_frozen) RowLevels(cam_x, cam_y);
@@ -1242,13 +1477,13 @@ static void FieldPolicy(void)
         if (s_log > 1 || active != last_active || !(n++ % 120))
             fprintf(stderr, "[ffmq_ws] f=%d room=%dx%d cam=%d,%d miss=%d/%d second=%d 1a4c=%d "
                     "off=%d,%d streak=%d active=%d L=%d R=%d bgsc=%02X/%02X mode=%d ini=%02X tm=%02X/%02X "
-                    "win=%08X tmw=%02X/%02X w1=%d,%d w2=%d,%d cgw=%02X mos=%02X\n",
+                    "win=%08X tmw=%02X/%02X w1=%d,%d w2=%d,%d cgw=%02X mos=%02X hero=%d,%d\n",
                     snes_frame_counter, w, h, cam_x, cam_y, p0.misses, p1.misses, second, Ram(0x1A4C),
                     ox, oy, s_streak, active, left, right, g_ppu->bgXsc[0], g_ppu->bgXsc[1],
                     g_ppu->bgmode & 7, g_ppu->inidisp, g_ppu->screenEnabled[0], g_ppu->screenEnabled[1],
                     (unsigned)g_ppu->windowsel, g_ppu->screenWindowed[0], g_ppu->screenWindowed[1],
                     g_ppu->window1left, g_ppu->window1right, g_ppu->window2left, g_ppu->window2right,
-                    g_ppu->cgwsel, g_ppu->mosaic);
+                    g_ppu->cgwsel, g_ppu->mosaic, Ram(0x0E89), Ram(0x0E8A));
         last_active = active;
     }
 }
@@ -1257,6 +1492,39 @@ static void FieldPolicy(void)
  * $4800 (32x64), BG3 the menus and status. The backdrop is a 256 px ring
  * drawn as tiled pattern, so it repeats seamlessly into the margins straight
  * from VRAM; the enemies would repeat too, so BG1 stays inside 256. */
+/* The ending (room $05: the ship at sea, the staff roll, "The End") is a
+ * scene, not a room. Its sea and cloud bank are BG1/BG2 maps that wrap and
+ * scroll line by line; as a room, the margins drew the cloud bank from one
+ * camera (a jagged edge), and the zoom kept its bottom lines native-size, a
+ * second "The End" in a 4:3 box (2026-12-08 playtest 3, marks 20-22). Here
+ * the layers fill the margins themselves, like a battle; BG3 (the
+ * staff roll, "The End", the status bar) stays in the native picture, and
+ * the field zoom stays off. */
+static int s_ending;
+static int EndingPolicy(void)
+{
+    if (Ram(0x0E91) != 0x05 || (g_ppu->bgmode & 7) != 1 || (g_ppu->inidisp & 0x80)) return 0;
+    static const uint8_t none[16];
+    s_ending = 1;
+    s_streak = 0;
+    s_frozen = 0;
+    s_obj_left = s_obj_right = 0;
+    const int budget = g_ppu->extraLeftRight;
+    PpuSetExtraSideSpace(g_ppu, budget, budget, 0);
+    /* The scene is 32 metatiles wide and seamless: each line repeats its
+     * own 256 pixels. Past that the layers' maps hold leftovers. */
+    PpuSetWidescreenLayerClamp(g_ppu, 0x04);
+    PpuSetWidescreenLayerRepeat(g_ppu, 0x03);
+    /* No status-bar band: under "The End" the sea runs to the bottom. */
+    PpuSetWidescreenLayerClampBand(g_ppu, 0, 0, 0);
+    PpuSetWidescreenLayerClampBand(g_ppu, 1, 0, 0);
+    PpuWsEnableOamFullX(g_ppu, false);
+    PpuWsSetOamLeftHints(g_ppu, none);
+    PpuWsSetOamRightHints(g_ppu, none);
+    g_ppu->wsOamMotionGraceOn = 0;
+    return 1;
+}
+
 static int BattlePolicy(void)
 {
     const unsigned shown = g_ppu->screenEnabled[0] | g_ppu->screenEnabled[1];
@@ -1312,7 +1580,7 @@ static void Observe(const struct Ppu *ppu, unsigned line, void *context)
                     ppu->screenEnabled[1], ppu->cgwsel, ppu->cgadsub, ppu->mosaic, ppu->inidisp);
     }
     if (line == 224) { memcpy(s_bg3_v, s_bg3_vn, sizeof s_bg3_v); memcpy(s_bg3_h, s_bg3_hn, sizeof s_bg3_h); }
-    if (line == kFirstLine && !BattlePolicy()) FieldPolicy();
+    if (line == kFirstLine && !EndingPolicy() && !BattlePolicy()) FieldPolicy();
 }
 
 /* ---- debug: FFMQ_WS_DUMP=<frame> ------------------------------------------
@@ -1458,6 +1726,7 @@ void FfmqWideDrawPpuFrame(void)
      * widens it once the picture is proven. */
     WsShadowReset();
     PpuSetExtraSideSpace(g_ppu, 0, 0, 0);
+    PpuSetWidescreenLayerRepeat(g_ppu, 0);   /* the ending's (EndingPolicy) */
     const int budget = g_ppu->extraLeftRight;
     /* The renderer writes only each line's live span; clear the rest. */
     if (g_ppu->renderBuffer)
@@ -1467,13 +1736,14 @@ void FfmqWideDrawPpuFrame(void)
             memset(row + budget + 256, 0, sizeof(uint32_t) * (size_t)budget);
         }
     s_zoom_ok = s_zoom_wipe = s_zoom_battle = 0;
+    s_ending = 0;
     s_badge.on = 0;
     snes_beam_frame_driver_draw_ppu_frame_observed(Observe, NULL);
     ZoomDrawBands();
     /* The status band (lines 184-223) is the window system's in the field
      * and in battle: its layers are clamped, but colour math on the backdrop
      * (battle flashes, fades) would still light the margins beside it. */
-    if (g_ppu->renderBuffer && (g_ppu->extraLeftCur || g_ppu->extraRightCur))
+    if (g_ppu->renderBuffer && (g_ppu->extraLeftCur || g_ppu->extraRightCur) && !s_ending)
         for (int y = kHudLine; y < 224; y++) {
             uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)y * g_ppu->renderPitch];
             memset(row, 0, sizeof(uint32_t) * (size_t)budget);
@@ -1560,6 +1830,40 @@ static void ZoomBandMarkers(Ppu *c, int d, int r0, int r1)
     }
 }
 
+/* A BG2 picture that is not a repeating pattern (sky over a forest, mountains
+ * over a plain) ends at its map's top and bottom: past them the band read the
+ * map's other end, the forest above the sky (2026-12-08 playtest 3, mark 5).
+ * A pattern repeats its own rows top to bottom (Pazuzu's clouds, floors), so
+ * this keeps to maps whose top and bottom tile rows share few tiles. The rows
+ * the band would read past an end get that end's row instead. */
+static void ZoomClampBackdrop(Ppu *c, int d, int r0, int r1)
+{
+    const unsigned base = PPU_bgTilemapAdr(c, 1);
+    const int tall = (c->bgXsc[1] & 3) == 3, rows = tall ? 64 : 32;
+#define BG2_AT(cx, cy) (base + (((cx) & 32) << 5) + (((cy) & 32) << 6) + (((cy) & 31) << 5) + ((cx) & 31))
+    if (Ram(0x1A4C) == 3 || Ram(0x1A4C) == 4) return;
+    unsigned shared = 0;
+    for (int cx = 0; cx < 64; cx++) {
+        const uint16_t t = c->vram[BG2_AT(cx, 0) & 0x7FFF] & 0x3FF;
+        int hit = 0;
+        for (int k = 0; k < 64 && !hit; k++) hit = (c->vram[BG2_AT(k, rows - 1) & 0x7FFF] & 0x3FF) == t;
+        shared += hit;
+    }
+    if (shared * 4 >= 64) return;
+    const int H = rows * 8, vm = (int)(s_zcopy_v[1] & 0x3FF) % H;
+    const int top = vm + d + r0, bot = vm + d + r1 + 8;   /* BG2 pixel rows read */
+    for (int y = top & ~7; y < bot; y += 8) {
+        int src;
+        if (y < 0) src = 0;
+        else if (y >= H) src = rows - 1;
+        else continue;
+        const int cy = ((y % H) + H) % H / 8;
+        for (int cx = 0; cx < 64; cx++)
+            c->vram[BG2_AT(cx, cy) & 0x7FFF] = c->vram[BG2_AT(cx, src) & 0x7FFF];
+    }
+#undef BG2_AT
+}
+
 /* One band: native rows [r0, r1) of the copy, BG1/BG2 scrolled by d, so
  * row r shows the room row r + d of the picture. */
 static void ZoomBand(uint8_t *dst, int d, int r0, int r1)
@@ -1600,7 +1904,10 @@ static void ZoomBand(uint8_t *dst, int d, int r0, int r1)
      * below the picture repeated the top of the backdrop (a sky strip under
      * the mountains) and the rows above repeated its top again (2026-12-08
      * playtest 2, marks 8-31). */
-    if (!s_last_second) c->vScroll[1] = (uint16_t)((s_zcopy_v[1] + d) & 0x3FF);
+    if (!s_last_second) {
+        c->vScroll[1] = (uint16_t)((s_zcopy_v[1] + d) & 0x3FF);
+        ZoomClampBackdrop(c, d, r0, r1);
+    }
     /* Sprites move with the room; whatever would wrap or leave is parked
      * (Y $E0 never reaches the band's rows). */
     for (unsigned sl = 0; sl < 128; sl++) {

@@ -15,7 +15,7 @@
  *              marked frame (flicker and pop-in do not show in a still).
  *   N key      after a mark: a one-line note box; the text is saved as
  *              mark-<id>.txt and a NOTE line goes in the session log.
- *   P key      "copy for agent": mark-<id>-prompt.md for the latest mark
+ *   M key      "copy for agent": mark-<id>-prompt.md for the latest mark
  *              (files, where, the note, what to do), also on the clipboard.
  *   session    diagnostics/session-<t>.txt: a header (build: exe size, date
  *              and MD5; run button; the start SRAM; config.ini), then one
@@ -738,11 +738,11 @@ void FfmqPlaytestBeforeFrame(void) {
         if (s_log) { fprintf(s_log, "%d NOTE mark-%u.txt #%u\n", snes_frame_counter, s_mark_id, s_mark_n); fflush(s_log); }
     }
     note_held = note;
-    /* P: "copy for agent". Writes mark-<id>-prompt.md for the latest mark
+    /* M: "copy for agent" (P is the pause key). Writes mark-<id>-prompt.md for the latest mark
      * and puts it on the clipboard, ready to paste to the agent: where the
      * files are, how to replay them, and the note if one was typed. */
     static int prompt_held;
-    int pk = keys && keys[SDL_SCANCODE_P];
+    int pk = keys && keys[SDL_SCANCODE_M];
     static const char *prompt_at;
     static int prompt_init;
     if (!prompt_init) { prompt_init = 1; prompt_at = getenv("FFMQ_DIAG_PROMPT_AT"); }
