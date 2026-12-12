@@ -49,6 +49,8 @@ and say where you were.
   frozen Aquaria cave entry no longer wraps a copy of the town into the margin, and Doom Castle 4F no longer
   leaves strips of neighbouring rooms at the sides after a door.
 
+Every earlier release is in the [changelog](CHANGELOG.md).
+
 ### Known issues
 
 - **Widescreen edges are rebuilt from the game's map data, and the original game
@@ -154,6 +156,10 @@ mod that changes the game's rules for that seed. Full instructions: [docs/RANDOM
   <img src="docs/images/randomizer-window.png" alt="The Companion's Randomizer window" width="49%">
   <img src="docs/images/randomizer-seed.png" alt="A randomizer seed in 16:9: the old man in Level Forest asks Benjamin to shove a boulder" width="49%">
 </p>
+<p align="center">
+  <img src="docs/images/randomizer-flags.png" alt="The Randomizer's flag editor: item placement, logic, consumables and enemy scaling, the same options as the website" width="70%">
+</p>
+<p align="center"><sub>The Randomizer window, a seed in 16:9, and the flag editor with every option from the website.</sub></p>
 
 ### Widescreen, side by side
 
