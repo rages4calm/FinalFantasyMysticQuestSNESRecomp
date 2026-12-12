@@ -257,6 +257,25 @@ static int s_iso_on;
 static int s_iso_void = -1;   /* one-plane map: hidden cells draw this blank id */
 static int s_bg2_wide;   /* BG2 drawn in the margins this frame (second map layer or backdrop) */
 static unsigned s_iso_fill;
+/* The isolation each level last had in this room ($19B4's bit). After a
+ * level change the game leaves rows drawn with the old level until the
+ * camera streams them again, and the margins carry such a row on (see
+ * s_row_xor); it is the old level's place, so it is cut by the old level's
+ * isolation. With the current one (often none: entering the little cave
+ * above frozen Aquaria, the town is the other level) the old rows ran across
+ * the whole map and showed its hidden summer half beside the town for the
+ * frames of the camera pan (2026-12-12 report). */
+typedef struct { uint8_t bits[0x1000 / 8]; int on, vd, valid; unsigned fill; } IsoSet;
+static IsoSet s_iso_lvl[2];
+static unsigned s_iso_key = ~0u;
+static void IsoRemember(unsigned flag)
+{
+    const unsigned key = Src(0x1924) | Src(0x1925) << 8 | (unsigned)Ram(0x0E91) << 16;
+    if (key != s_iso_key) { s_iso_lvl[0].valid = s_iso_lvl[1].valid = 0; s_iso_key = key; }
+    IsoSet *t = &s_iso_lvl[flag ? 1 : 0];
+    memcpy(t->bits, s_iso, sizeof t->bits);
+    t->on = s_iso_on; t->vd = s_iso_void; t->fill = s_iso_fill; t->valid = 1;
+}
 static unsigned RoomFiller(void);
 /* Whether metatile 0's four tiles are empty in BG1's character data: black
  * on screen, as between the houses of an interiors map. */
@@ -440,6 +459,51 @@ static int RoomIsolateWalk(unsigned w, unsigned h, unsigned flag)
                         }
                         if (on) s_iso[(y * w + x) >> 3] |= 1u << ((y * w + x) & 7);
                     }
+                /* A plate that range reaches shows whole. Cut at the range,
+                 * the next room on Doom Castle's ice floor left one row of
+                 * its floor above the picture and one of its wall below,
+                 * floating in the void beside the room the hero had just
+                 * walked back into (2026-12-12 report: "the wall strip
+                 * remains"). Plates are this level's cells that are not the
+                 * void, joined side to side. */
+                static uint8_t done[0x1000];
+                memset(done, 0, sizeof done);
+                for (unsigned s0 = 0; s0 < w * h; s0++) {
+                    const unsigned c0 = Src(0x18000 + s0);
+                    if (done[s0] || ((c0 ^ flag) & 0x80) || (int)(c0 & 0x7F) == v || (v == 0x80 && !(c0 & 0x7F))) continue;
+                    unsigned lit = 0;
+                    sp = 0; stack[sp++] = (uint16_t)s0; done[s0] = 1;
+                    while (sp) {
+                        const unsigned i = stack[--sp], x = i % w, y = i / w;
+                        lit |= (s_iso[i >> 3] >> (i & 7)) & 1;
+                        const int nx[4] = {(int)x + 1, (int)x - 1, (int)x, (int)x};
+                        const int ny[4] = {(int)y, (int)y, (int)y + 1, (int)y - 1};
+                        for (int k = 0; k < 4; k++) {
+                            if (nx[k] < 0 || ny[k] < 0 || nx[k] >= (int)w || ny[k] >= (int)h) continue;
+                            const unsigned j = (unsigned)ny[k] * w + (unsigned)nx[k];
+                            const unsigned c = Src(0x18000 + j);
+                            if (done[j] || ((c ^ flag) & 0x80) || (int)(c & 0x7F) == v || (v == 0x80 && !(c & 0x7F))) continue;
+                            done[j] = 1;
+                            stack[sp++] = (uint16_t)j;
+                        }
+                    }
+                    if (!lit) continue;
+                    /* Second pass over the same plate to light it. */
+                    sp = 0; stack[sp++] = (uint16_t)s0; done[s0] = 2;
+                    while (sp) {
+                        const unsigned i = stack[--sp], x = i % w, y = i / w;
+                        s_iso[i >> 3] |= 1u << (i & 7);
+                        const int nx[4] = {(int)x + 1, (int)x - 1, (int)x, (int)x};
+                        const int ny[4] = {(int)y, (int)y, (int)y + 1, (int)y - 1};
+                        for (int k = 0; k < 4; k++) {
+                            if (nx[k] < 0 || ny[k] < 0 || nx[k] >= (int)w || ny[k] >= (int)h) continue;
+                            const unsigned j = (unsigned)ny[k] * w + (unsigned)nx[k];
+                            if (done[j] != 1) continue;
+                            done[j] = 2;
+                            stack[sp++] = (uint16_t)j;
+                        }
+                    }
+                }
                 s_iso_void = v; s_iso_on = 1; return 1;
             }
         }
@@ -691,14 +755,21 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
     mx %= w; my %= h;
     const unsigned base = layer ? (Src(0x1A4A) | Src(0x1A4B) << 8) : 0;
     unsigned flag = layer ? 0 : ((Src(0x19B4) << 4) & 0x80) ^ s_flag_xor;
-    if (!layer && s_fill_voids) flag ^= s_row_xor[my & 0xFF];
+    const uint8_t *iso = s_iso;
+    int iso_on = s_iso_on, iso_void = s_iso_void;
+    unsigned iso_fill = s_iso_fill;
+    if (!layer && s_fill_voids && s_row_xor[my & 0xFF]) {
+        flag ^= 0x80;
+        const IsoSet *o = &s_iso_lvl[flag ? 1 : 0];
+        if (o->valid) { iso = o->bits; iso_on = o->on; iso_void = o->vd; iso_fill = o->fill; }
+    }
     unsigned b = Src(0x18000 + ((my * w + mx + base) & 0x7FFF));
     if ((b ^ flag) & 0x80) b = 0x80;
     const unsigned own = b & 0x7F;
     if (s_force_id >= 0 && !layer) b = (unsigned)s_force_id;
-    else if (!layer && s_iso_on && s_iso_void >= 0 &&
-             !(s_iso[(my * w + mx) >> 3] & (1u << ((my * w + mx) & 7))))
-        b = (unsigned)s_iso_void;
+    else if (!layer && iso_on && iso_void >= 0 &&
+             !(iso[(my * w + mx) >> 3] & (1u << ((my * w + mx) & 7))))
+        b = (unsigned)iso_void;
     else if (s_fill_voids && !layer) {
         if (s_void_fill && !(b & 0x7F)) b = RoomFiller();
         else if (s_blend_voids && !(b & 0x7F)) b = SolidFiller();
@@ -722,9 +793,9 @@ static uint16_t RoomEntry(int layer, uint32_t px, uint32_t py)
         /* ... except open sky over a backdrop drawn in the margins: Mount
          * Gale's sky became rock beside the picture (2026-12-09 playtest 4,
          * marks 17, 18). */
-        else if (s_iso_on && !(s_iso[(my * w + mx) >> 3] & (1u << ((my * w + mx) & 7))) &&
-                 (b & 0x7F) != s_iso_fill && !(s_bg2_wide && BlankCached(b & 0x7F)))
-            b = s_iso_fill;
+        else if (iso_on && !(iso[(my * w + mx) >> 3] & (1u << ((my * w + mx) & 7))) &&
+                 (b & 0x7F) != iso_fill && !(s_bg2_wide && BlankCached(b & 0x7F)))
+            b = iso_fill;
     }
     /* Under a blended haze any metatile that draws nothing is a hole. */
     if (!layer && s_fill_voids && s_blend_voids && BlankCached(b & 0x7F)) b = SolidFiller();
@@ -1519,6 +1590,7 @@ static void FieldPolicy(void)
         if (!s_frozen) {
             s_cam_cell[0] = (ox + 8) >> 4; s_cam_cell[1] = (oy + 8) >> 4;
             Snapshot(); RoomIsolate();
+            IsoRemember((Src(0x19B4) << 4) & 0x80);
         }
     }
     const int budget = g_ppu->extraLeftRight;
