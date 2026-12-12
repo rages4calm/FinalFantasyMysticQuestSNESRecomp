@@ -3,7 +3,7 @@ id = "ffmq.gameplay"
 version = "1.0.0"
 name = "Gameplay"
 author = "FFMQ recomp"
-description = "Battle rewards, difficulty and speed settings. Off by default; save files are shared with the stock game."
+description = "Battle rewards, difficulty, companion and speed settings. Smarter allies and smooth song changes are on by default, the rest off; save files are shared with the stock game."
 license = "PolyForm-Noncommercial-1.0.0"
 resolver = "declarative"
 save_compatibility = "shared"
@@ -105,3 +105,25 @@ default_enabled = true
 [[plugin]]
 feature = "weapon_switch_walking"
 id = "ffmq.weapon_switch_walking"
+
+[[feature]]
+id = "smart_allies"
+name = "Smarter allies"
+description = "Companions on AUTO fight like an experienced player, using the game's own damage numbers. They hit weaknesses from the first fight (the original only learns a monster's weakness after you have beaten one), cast their strongest spell for the situation (Kaeli uses Aero on the undead, not Cure; Phoebe opens with White), aim at the enemy they can finish, cast on every enemy only when it pays, and never cast a spell an enemy resists or a Cure that would heal it. White magic is kept for healing. Healing, curing and reviving are unchanged, and it only does what you could do yourself with the companion on manual control."
+group = "Gameplay"
+default_enabled = true
+
+[[plugin]]
+feature = "smart_allies"
+id = "ffmq.smart_allies"
+
+[[feature]]
+id = "smooth_songs"
+name = "Smooth song changes"
+description = "The original game freezes for about a tenth of a second whenever it loads a new song, most noticeably on the killing blow of a battle as the victory theme loads. This skips the frozen frames so the fight flows straight into the victory screen. The game itself runs exactly the same, and the music's own short pause is shortened with it."
+group = "Gameplay"
+default_enabled = true
+
+[[plugin]]
+feature = "smooth_songs"
+id = "ffmq.smooth_songs"

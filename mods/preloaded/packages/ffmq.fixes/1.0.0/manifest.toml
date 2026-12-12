@@ -3,7 +3,7 @@ id = "ffmq.fixes"
 version = "1.0.0"
 name = "Bug fixes"
 author = "FFMQ recomp"
-description = "Fixes for bugs in the original game. Each one is off by default, so the stock game is unchanged until you turn it on."
+description = "Fixes for bugs in the original game. Most are off by default, so the stock game is unchanged until you turn them on; the companion stats fix is on, since saving and reloading gives the same result."
 license = "PolyForm-Noncommercial-1.0.0"
 resolver = "declarative"
 save_compatibility = "shared"
@@ -44,3 +44,14 @@ default_enabled = false
 [[plugin]]
 feature = "pazuzu_floor6"
 id = "ffmq.fix.pazuzu_floor6"
+
+[[feature]]
+id = "companion_gear"
+name = "New companions keep their own resistances"
+description = "In the original, a companion who joins takes over the previous partner's element and status resistances (for example a status immunity) until you save and reload. With this on, the new companion's own armor counts from the moment they join, the same as after a reload. The official randomizer makes the same fix."
+group = "Bug fixes"
+default_enabled = true
+
+[[plugin]]
+feature = "companion_gear"
+id = "ffmq.fix.companion_gear"

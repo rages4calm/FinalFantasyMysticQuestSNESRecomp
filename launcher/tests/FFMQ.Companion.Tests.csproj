@@ -23,5 +23,9 @@
     <Compile Include="../RomBrowse.cs" Link="RomBrowse.cs" />
     <Compile Include="../SetupPack.cs" Link="SetupPack.cs" />
     <Compile Include="../UpdateService.cs" Link="UpdateService.cs" />
+    <Compile Include="../Randomizer/*.cs" Link="Randomizer/%(Filename)%(Extension)" />
+    <Compile Include="../Program.cs" Link="LauncherProgram.cs" Condition="false" />
+    <ProjectReference Include="../../third_party/FFMQRando/FFMQRandoLib.csproj" />
+    <EmbeddedResource Include="../../third_party/FFMQRando/presets/*.yaml" LogicalName="randomizer-preset.%(Filename).yaml" />
   </ItemGroup>
 </Project>

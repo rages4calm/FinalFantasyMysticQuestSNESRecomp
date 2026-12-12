@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The official Final Fantasy Mystic Quest Randomizer library (FFMQRLib), built for the Companion.
+    FFMQRLib/ is upstream https://github.com/wildham0/FFMQRando at the commit in PIN.txt, unchanged; upstream's own
+    FFMQLib.csproj targets net9.0, the Companion is net8.0, and the sources compile unchanged for either (verified:
+    identical ROMs). This file replaces it and is the only difference. Update with tools/update_randomizer.sh.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>FFMQLib</AssemblyName>
+    <RootNamespace>FFMQLib</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);CS0168;CS0219;CS0162;CS0414;CS0649;CS0169;CS8632;CS0108;CS0114;CS1998;SYSLIB0021;SYSLIB0023</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="FFMQRLib/**/*.cs" />
+    <!-- Upstream reads these by name suffix (GetManifestResourceNames().Single(n => n.EndsWith(...))). -->
+    <EmbeddedResource Include="FFMQRLib/datafiles/*.yaml;FFMQRLib/datafiles/*.json;FFMQRLib/datafiles/template.bmp;FFMQRLib/sprites/*.png;FFMQRLib/sprites/*.zip" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BigGustave" Version="1.0.6" />
+    <PackageReference Include="RomUtilities" Version="3.1.0" />
+    <PackageReference Include="YamlDotNet" Version="12.0.0" />
+  </ItemGroup>
+</Project>

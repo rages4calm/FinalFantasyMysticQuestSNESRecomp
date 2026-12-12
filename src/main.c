@@ -48,6 +48,11 @@
 /* Both USA printings, so a player holding the other one is told which one it
  * is instead of "not a known dump". Only the dump in rom_identity.txt runs. */
 static const SnesRomRevision kRomRevisions[] = {
+#ifdef FFMQ_RANDOMIZER
+    /* A seed build runs only the seed ROM the Companion made for it. */
+    { "Final Fantasy Mystic Quest Randomizer seed",
+      SNESRECOMP_ROM_EXPECTED_SHA256, NULL, SNESRECOMP_ROM_EXPECTED_CRC32, NULL },
+#else
     { "Final Fantasy - Mystic Quest (USA) (Rev 1)",
       SNESRECOMP_ROM_EXPECTED_SHA256, NULL, SNESRECOMP_ROM_EXPECTED_CRC32, NULL },
     { "Final Fantasy - Mystic Quest (USA), the first 1992 printing (v1.0)",
@@ -55,6 +60,7 @@ static const SnesRomRevision kRomRevisions[] = {
       "787c535aaca7b57f6b85fc02ceef106f7fe5ea59", "6b19a2c6",
       "This port is built on the later Rev 1 printing (v1.1), the one "
       "RetroAchievements supports; see the README for getting it." },
+#endif
 };
 
 static const SnesDesktopHostGame kGameHost = {
@@ -90,6 +96,8 @@ static const SnesDesktopHostGame kGameHost = {
     .shader_supported    = 1,
     .blur_borders_supported = 1,
     .on_machine_ready    = FfmqSettingsInstall,
+    /* The song-upload stall (src/ffmq_qol.c, Smooth song changes). */
+    .guest_stall         = FfmqGuestStall,
 };
 
 #ifndef __ANDROID__

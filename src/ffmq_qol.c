@@ -179,6 +179,12 @@ uint32 FfmqPazuzuFloor6(CpuState *cpu, uint32 pc24)
 
 static void ActivatePazuzu(void)
 {
+#ifdef FFMQ_RANDOMIZER
+    /* The randomizer replaces Pazuzu's warp with its own seeded floors (the
+     * bytes checked below survive, so the check alone would arm it). */
+    fprintf(stderr, "[ffmq_qol] Pazuzu fix: not used in randomizer seeds\n");
+    return;
+#endif
     static const uint8_t first[5] = { 0x23, 0x40, 0x0A, 0xEC, 0xFC };   /* $03:FC92 (1.0: $FCE3, ... $3D $FD) */
     static const uint8_t last[5]  = { 0x23, 0x45, 0x0A, 0xEC, 0xFC };   /* $03:FCE7 (1.0: $FD38) */
     const uint8_t *rom = g_snes && g_snes->cart ? g_snes->cart->rom : NULL;
@@ -467,6 +473,13 @@ static void ActivateMusic(void)
 #endif
     }
     msu1_init();
+#ifdef FFMQ_RANDOMIZER
+    /* The randomizer ships its own MSU-1 driver (same track numbers as the
+     * packs: 24 = title), so the chip only has to be there. */
+    fprintf(stderr, "[ffmq_qol] music: %s; the randomizer's own MSU-1 driver plays the tracks\n",
+            msu1_enabled() ? "track folder ready" : "no track folder");
+    return;
+#endif
     int found = 0;
     memset(s_track_present, 0, sizeof s_track_present);
     if (msu1_enabled()) {
@@ -490,6 +503,305 @@ static void ActivateMusic(void)
     fprintf(stderr, "[ffmq_qol] music: %d of %d songs replaced from track files\n", found, kSongIds - 1);
 }
 
+/* ---- companion gear ---------------------------------------------------- *
+ * The gear bonuses (resists, stats) live in a work table at $7E:3669, five
+ * 16-byte rows per character, rebuilt from equipped gear by $00:9014 and
+ * copied into the records by $00:91D4. Loading a game runs both; a
+ * companion joining (event command $1D, $00:A236) only copies the new
+ * companion's record, so the next $91D4 hands them the previous partner's
+ * rows: their element and status resists until the game is saved and
+ * reloaded. Same fix as the official randomizer ("Fix Companion Armor Bug",
+ * FFMQRLib Hacks.cs): spare script subcommand 05 08 calls $9014
+ * ($00:9E7E, the empty slot 8 of the table at $9E6E, read through
+ * JMP ($9E6E,X) at $00:A388), and the add-companion script at $03:8606
+ * makes a GOSUB to free space at $03:FFC0 that runs it and then the command
+ * it displaced. Data only: the event interpreter reads both at run time. */
+typedef struct { uint32_t off; uint8_t len; uint8_t stock[8]; uint8_t fix[8]; } RomPatch;
+static const RomPatch kGearPatches[] = {
+    { 0x01E7E, 2, { 0x00, 0x00 }, { 0x14, 0x90 } },                                   /* $00:9E7E */
+    { 0x18606, 4, { 0x05, 0x1E, 0xD0, 0x00 }, { 0x08, 0xC0, 0xFF, 0x00 } },             /* $03:8606 */
+    { 0x1FFC0, 8, { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF },
+                  { 0x05, 0x08, 0x05, 0x1E, 0xD0, 0x00, 0x01, 0x00 } },                  /* $03:FFC0 */
+};
+static int s_gear_patched;
+
+static void ActivateCompanionGear(void)
+{
+    uint8_t *rom = g_snes && g_snes->cart ? g_snes->cart->rom : NULL;
+    if (!rom || g_snes->cart->romSize < 0x20000) return;
+    for (unsigned i = 0; i < sizeof kGearPatches / sizeof *kGearPatches; i++)
+        if (memcmp(rom + kGearPatches[i].off, kGearPatches[i].stock, kGearPatches[i].len)) {
+            fprintf(stderr, "[ffmq_qol] companion gear fix: ROM bytes differ at $%05X; fix off\n",
+                    (unsigned)kGearPatches[i].off);
+            return;
+        }
+    for (unsigned i = 0; i < sizeof kGearPatches / sizeof *kGearPatches; i++)
+        memcpy(rom + kGearPatches[i].off, kGearPatches[i].fix, kGearPatches[i].len);
+    s_gear_patched = 1;
+    fprintf(stderr, "[ffmq_qol] companion gear fix on: a new companion gets their own resistances\n");
+}
+
+static void ResetCompanionGear(void)
+{
+    uint8_t *rom = g_snes && g_snes->cart ? g_snes->cart->rom : NULL;
+    if (s_gear_patched && rom)
+        for (unsigned i = 0; i < sizeof kGearPatches / sizeof *kGearPatches; i++)
+            memcpy(rom + kGearPatches[i].off, kGearPatches[i].stock, kGearPatches[i].len);
+    s_gear_patched = 0;
+}
+
+/* ---- smarter allies ---------------------------------------------------- *
+ * The companion's AUTO turn ($02:8423) picks an attack, then $02:A28C may
+ * replace it with healing (Cure, Heal, Life, items), which is left alone.
+ * The attack choice scans the living enemies ($04A4, count $B3) at $02:A71C
+ * for a weakness and looks the first one up in a per-companion table
+ * ($02:A82E/$A856) that only ever names Fire, Blizzard, Thunder or Cure:
+ * Kaeli casts Cure on the undead and never Aero, Phoebe never Aero or White.
+ * Without a weakness, $02:A85E rolls the record's attack/magic odds and
+ * picks a spell by its odds, whatever the enemies resist.
+ *
+ * This plays the turn the way an experienced player would, with the game's
+ * own numbers (randomizer battle simulator, FFMQRLib battlesim, matches the
+ * code at $02:9A77/$9BD9):
+ *   damage = (caster magic + spell power) x 3 (Blizzard, Fire, Aero,
+ *   Thunder, Cure) or x 9 (Quake, White, Meteor, Flare), divided by the
+ *   number of targets, halved on a resist, doubled on a weakness, minus
+ *   magic defence (armour + magic, at most 255), at least 1.
+ * Every spell the companion knows and can pay for is tried on each single
+ * enemy and on all of them (the seals only on all). A choice is refused if
+ * any enemy it hits resists it, is not undead for Cure, or would be healed.
+ * The rest are worth the damage they do, capped at each enemy's HP (no
+ * credit for overkill), plus half the HP of every enemy they finish: a
+ * kill stops that enemy's attacks. $A71C casts the best spell whenever some
+ * known spell can hit a weakness (so Kaeli's Aero beats Cure on the undead
+ * when it does more); otherwise the game's own habit (weapon or magic
+ * odds) runs on. White charges are kept for healing: Cure as an attack
+ * counts three quarters.
+ * $A8CA: the odds roll chose magic; its spell (A) becomes the best spell
+ * nobody resists, or the weapon if every spell is resisted. */
+enum { kAllyScanHook = 0x02A71C, kAllyRts = 0xA789, kAllyOddsHook = 0x02A8CA, kAllyWeapon = 0xA881,
+       kCombatants = 0x10F4A, kAttackTable = 0x13C78 };
+enum { kSpCure = 0x15, kSpQuake = 0x18 };
+static const uint8_t kSpellElem[12] = { 0, 0x08, 0, 0x08, 0x80, 0x40, 0x20, 0x10, 0x50, 0, 0x80, 0x20 };
+
+static int SpellKnown(const uint8_t *ram, unsigned sp)
+{
+    const unsigned bit = sp - 0x14;   /* $10B8 bit 7 = Exit ... $10B9 bit 4 = Flare */
+    return bit < 8 ? (ram[0x10B8] >> (7 - bit)) & 1 : (ram[0x10B9] >> (15 - bit)) & 1;
+}
+
+static int SpellCharges(const uint8_t *ram, unsigned sp)
+{
+    return ram[sp <= 0x17 ? 0x1098 : sp <= 0x1B ? 0x1099 : 0x109A];
+}
+
+static unsigned SpellPower(unsigned sp)
+{
+    const uint8_t *rom = Rom();
+    return rom ? rom[kAttackTable + (sp + 0x89) * 7 + 2] : 0;
+}
+
+static int IsSeal(unsigned sp) { return sp == kSpQuake || sp >= 0x1D; }
+
+static int ElemHits(unsigned elem, unsigned bits)
+{
+    return elem == 0x50 ? (bits & 0x50) == 0x50 : (bits & elem) != 0;
+}
+
+static unsigned EnemyBattler(unsigned id)
+{
+    const uint8_t *rom = Rom();
+    if (!rom || id < 2 || id > 4) return 0;
+    return rom[kCombatants + id * 2] | rom[kCombatants + id * 2 + 1] << 8;
+}
+
+static unsigned Hp(const uint8_t *ram, unsigned b) { return ram[b + 0x14] | ram[b + 0x15] << 8; }
+
+/* Damage of one cast on battler b with n targets; -1 = refused (resisted,
+ * immune, or it would heal). *weak is set when it hits a weakness. */
+static int SpellDamage(const uint8_t *ram, unsigned sp, unsigned b, unsigned n, int *weak)
+{
+    const unsigned elem = kSpellElem[sp - 0x14], w = ram[b + 0x56], r = ram[b + 0x3C];
+    long d = (long)(ram[0x10A5] + SpellPower(sp)) * (IsSeal(sp) ? 9 : 3) / n;
+    *weak = 0;
+    if (sp == kSpCure) {
+        if (!(w & 0x08) || (ram[b + 0x2E] & 0x04) || (r & 0x08)) return -1;
+    } else if (elem && ElemHits(elem, r)) {
+        return -1;
+    }
+    if (elem && ElemHits(elem, w)) { *weak = 1; d *= 2; }
+    unsigned mdef = ram[b + 0x3E] + ram[b + 0x25];
+    if (mdef > 255) mdef = 255;
+    d -= mdef;
+    return d < 1 ? 1 : (int)d;
+}
+
+static unsigned LivingEnemies(const uint8_t *ram, unsigned d, uint8_t *ids)
+{
+    unsigned n = ram[(d + 0xB3) & 0xFFFF], k = 0;
+    if (n > 3) n = 3;
+    for (unsigned i = 0; i < n; i++) {
+        const unsigned id = ram[0x04A4 + i];
+        if (EnemyBattler(id) && Hp(ram, EnemyBattler(id))) ids[k++] = (uint8_t)id;
+    }
+    return k;
+}
+
+/* Worth of casting sp on the targets in ids (n of them); 0 = refused. */
+static long CastValue(const uint8_t *ram, unsigned sp, const uint8_t *ids, unsigned n, int *weak)
+{
+    long v = 0;
+    *weak = 0;
+    for (unsigned i = 0; i < n; i++) {
+        const unsigned b = EnemyBattler(ids[i]), hp = Hp(ram, b);
+        int w;
+        const int dmg = SpellDamage(ram, sp, b, n, &w);
+        if (dmg < 0) return 0;
+        *weak |= w;
+        v += (unsigned)dmg >= hp ? hp + hp / 2 : (unsigned)dmg;
+    }
+    return v;
+}
+
+static const char *SpellName(unsigned sp)
+{
+    static const char *n[12] = { "Exit", "Cure", "Heal", "Life", "Quake", "Blizzard", "Fire",
+                                 "Aero", "Thunder", "White", "Meteor", "Flare" };
+    return sp >= 0x14 && sp <= 0x1F ? n[sp - 0x14] : "?";
+}
+
+typedef struct { unsigned sp, target, weak; long value; } AllyCast;
+
+/* Best attack spell for this turn; sp = 0 when there is none. */
+static AllyCast BestCast(const uint8_t *ram, const uint8_t *ids, unsigned n, int *any_weak)
+{
+    AllyCast best = { 0, 0, 0, 0 };
+    *any_weak = 0;
+    for (unsigned sp = kSpCure; sp <= 0x1F; sp++) {
+        if (sp == 0x16 || sp == 0x17) continue;           /* Heal, Life: not attacks */
+        if (!SpellKnown(ram, sp) || !SpellCharges(ram, sp)) continue;
+        /* White charges are the party's healing: Cure attacks only when it
+         * clearly beats everything else. */
+        const long keep = sp == kSpCure ? 3 : 4;
+        int weak;
+        long v = CastValue(ram, sp, ids, n, &weak) * keep / 4;   /* on all */
+        *any_weak |= v > 0 && weak;
+        if (v > best.value) best = (AllyCast){ sp, 0x81, (unsigned)weak, v };
+        if (IsSeal(sp) || n == 1) continue;
+        for (unsigned i = 0; i < n; i++) {
+            v = CastValue(ram, sp, &ids[i], 1, &weak) * keep / 4;
+            *any_weak |= v > 0 && weak;
+            if (v > best.value) best = (AllyCast){ sp, ids[i], (unsigned)weak, v };
+        }
+    }
+    if (n == 1 && best.sp) best.target = ids[0];
+    return best;
+}
+
+uint32 FfmqAllyWeaknessScan(CpuState *cpu, uint32 pc24)
+{
+    uint8_t *ram = cpu->ram;
+    const unsigned d = cpu->D;
+    /* The game scans only when the last target's monster type was beaten
+     * before (bit $75 of the defeated-types list $0F18, set at $02:8685):
+     * a companion "learns" weaknesses. An experienced player knows them,
+     * so the scan always runs. */
+    uint8_t ids[3];
+    const unsigned n = LivingEnemies(ram, d, ids);
+    if (!n) return 0;
+    int any_weak = 0;
+    const AllyCast c = BestCast(ram, ids, n, &any_weak);
+    if (!c.sp || !any_weak) {
+        if (Log()) fprintf(stderr, "[ffmq_qol] f=%d ally: no weakness to hit, own habit\n", snes_frame_counter);
+        return 0;
+    }
+    ram[(d + 0x3A) & 0xFFFF] = (uint8_t)c.sp;
+    ram[0x10D2] = (uint8_t)c.sp;
+    ram[(d + 0x38) & 0xFFFF] = 0x20;
+    ram[0x10D0] = 0x20;
+    ram[0x10D1] = (uint8_t)c.target;
+    ram[(d + 0x8D) & 0xFFFF] = (uint8_t)(c.target == 0x81 ? ids[0] : c.target);
+    if (Log()) fprintf(stderr, "[ffmq_qol] f=%d ally casts %s on %s (worth %ld)\n", snes_frame_counter,
+                       SpellName(c.sp), c.target == 0x81 ? "all enemies" : "one enemy", c.value);
+    return (pc24 & 0xFF0000u) | kAllyRts;
+}
+
+uint32 FfmqAllyOddsSpell(CpuState *cpu, uint32 pc24)
+{
+    uint8_t *ram = cpu->ram;
+    const unsigned chosen = cpu->A & 0xFF;
+    if (chosen < kSpQuake || chosen > 0x1F) return 0;
+    uint8_t ids[3];
+    const unsigned n = LivingEnemies(ram, cpu->D, ids);
+    if (!n) return 0;
+    /* The game picks the target after this (all or one at random), so a
+     * spell is only fine when nobody resists it. */
+    unsigned best_sp = 0;
+    long best = 0;
+    for (unsigned sp = kSpQuake; sp <= 0x1F; sp++) {
+        if (!SpellKnown(ram, sp) || !SpellCharges(ram, sp)) continue;
+        int weak;
+        const long v = CastValue(ram, sp, ids, n, &weak);
+        if (v > best) { best = v; best_sp = sp; }
+    }
+    if (!best_sp) {
+        if (Log()) fprintf(stderr, "[ffmq_qol] f=%d ally: every spell is resisted, weapon instead\n", snes_frame_counter);
+        return (pc24 & 0xFF0000u) | kAllyWeapon;
+    }
+    if (best_sp != chosen && Log())
+        fprintf(stderr, "[ffmq_qol] f=%d ally: %s instead of %s\n", snes_frame_counter,
+                SpellName(best_sp), SpellName(chosen));
+    cpu->A = (cpu->A & 0xFF00) | best_sp;
+    return 0;
+}
+
+static void ActivateSmartAllies(void)
+{
+    Arm(kAllyScanHook, 1, "smarter allies");
+    Arm(kAllyOddsHook, 1, "smarter allies");
+    fprintf(stderr, "[ffmq_qol] smarter allies: companions cast at weaknesses, never at resists\n");
+}
+
+/* ---- smooth song changes ---------------------------------------------- *
+ * A new song is sent to the SPC byte by byte ($0D:81ED on, from $0D:8004
+ * command 01/03) with interrupts off: nothing is drawn and the screen holds
+ * for about 5.6 frames, most visibly on a battle's killing blow (the victory
+ * theme; measured on bsnes too, so the original does it). The flag below
+ * tells the desktop host which frames are that stall (guest_stall in
+ * host_main.h); in real-time play it runs them back to back without
+ * presenting them and trims the queued sound, which is silent there. The
+ * guest runs exactly the same frames. */
+enum { kSongUploadHook = 0x0D81ED, kSoundExitHook = 0x0D8178 };
+static int s_song_upload;
+
+uint32 FfmqSongUploadStart(CpuState *cpu, uint32 pc24)
+{
+    (void)cpu; (void)pc24;
+    s_song_upload = 1;
+    if (Log()) fprintf(stderr, "[ffmq_qol] f=%d song upload starts\n", snes_frame_counter);
+    return 0;
+}
+
+uint32 FfmqSoundExit(CpuState *cpu, uint32 pc24)
+{
+    (void)cpu; (void)pc24;
+    if (s_song_upload && Log()) fprintf(stderr, "[ffmq_qol] f=%d song upload done\n", snes_frame_counter);
+    s_song_upload = 0;
+    return 0;
+}
+
+int FfmqGuestStall(void)
+{
+    return s_song_upload;
+}
+
+static void ActivateSmoothSongs(void)
+{
+    Arm(kSongUploadHook, 1, "smooth song changes");
+    Arm(kSoundExitHook, 1, "smooth song changes");
+    fprintf(stderr, "[ffmq_qol] smooth song changes: the song-upload stall is not shown\n");
+}
+
 /* ---- every launch: back to stock before the active plugins run --------- */
 
 static void ResetAll(void)
@@ -505,6 +817,11 @@ static void ResetAll(void)
     snes_mod_hook_arm(kMusicStartHook, false);
     snes_mod_hook_arm(kMusicKeepHook, false);
     snes_mod_hook_arm(kMusicCmdHook, false);
+    snes_mod_hook_arm(kAllyScanHook, false);
+    snes_mod_hook_arm(kSongUploadHook, false);
+    snes_mod_hook_arm(kSoundExitHook, false);
+    s_song_upload = 0;
+    snes_mod_hook_arm(kAllyOddsHook, false);
     memset(s_track_present, 0, sizeof s_track_present);
     s_xp_mult = s_gp_mult = 1;
     uint8_t *rom = Rom();
@@ -515,6 +832,7 @@ static void ResetAll(void)
         for (int i = 0; i < kWhiteCount; i++)
             rom[kTargetByte + (kWhiteFirst + i) * 7] = s_stock_target[i];
     s_target_patched = 0;
+    ResetCompanionGear();
 }
 
 SNES_MOD_CONSTRUCTOR(ffmq_qol_register)
@@ -522,11 +840,14 @@ SNES_MOD_CONSTRUCTOR(ffmq_qol_register)
     snes_mod_register_reset_callback(ResetAll);
     snes_mod_register_activation_plugin("ffmq.fix.life_undead", ActivateLife);
     snes_mod_register_activation_plugin("ffmq.fix.silence", ActivateSilence);
+    snes_mod_register_activation_plugin("ffmq.fix.companion_gear", ActivateCompanionGear);
     snes_mod_register_activation_plugin("ffmq.fix.pazuzu_floor6", ActivatePazuzu);
     snes_mod_register_activation_plugin("ffmq.rewards", ActivateRewards);
     snes_mod_register_activation_plugin("ffmq.battle_speed", ActivateBattleSpeed);
     snes_mod_register_activation_plugin("ffmq.weapon_switch_walking", ActivateWeaponSwap);
     snes_mod_register_activation_plugin("ffmq.music", ActivateMusic);
     snes_mod_register_activation_plugin("ffmq.difficulty", ActivateDifficulty);
+    snes_mod_register_activation_plugin("ffmq.smart_allies", ActivateSmartAllies);
+    snes_mod_register_activation_plugin("ffmq.smooth_songs", ActivateSmoothSongs);
     snes_mod_register_activation_plugin("ffmq.no_white_on_enemies", ActivateNoWhiteOnEnemies);
 }

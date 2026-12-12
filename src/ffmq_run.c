@@ -103,6 +103,12 @@ void FfmqRunInitialize(void) {
 const char *FfmqRunButtonName(void) { return s_name; }
 
 void FfmqRunBeforeFrame(void) {
+#ifdef FFMQ_RANDOMIZER
+    /* A randomizer seed walks at its own speed (the randomizer's movement
+     * hack makes every step 8 frames), and the run's step detection never
+     * fires there; keep it fully out of the way. */
+    return;
+#endif
     if (!g_snes) return;
     /* Run-ahead rewinds WRAM after its speculative frames but not this file,
      * so they work on a copy of s_run taken at the first one; a real frame

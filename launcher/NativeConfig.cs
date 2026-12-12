@@ -38,7 +38,7 @@ public static class NativeConfig
             "4:3 stretches the picture the way a TV did. 8:7 keeps every pixel square.",
             ("4:3", "4:3 (as on a TV)"), ("8:7", "8:7 (square pixels)"), ("1:1", "1:1 (square frame)")),
         Choice("video.shader", "Display", "Shader", "Graphics", "Shader", "",
-            "A picture filter from the game's assets\\shaders folder. Needs OpenGL output. The in-game settings menu (Esc) switches it while you play.",
+            "A picture filter from the game's assets\\shaders folder. The game starts with its OpenGL renderer when a shader is chosen; works with widescreen and blurred borders. The in-game settings menu (Esc) switches it while you play (a first pick there applies after a restart).",
             ("", "None"), ("assets/shaders/sharp.glslp", "Sharp pixels"), ("assets/shaders/crt-soft.glslp", "CRT (soft)"),
             ("assets/shaders/lcd-grid.glslp", "LCD grid"), ("assets/shaders/warm-composite.glslp", "Warm composite"),
             ("assets/shaders/xBRZ.glslp", "xBRZ (smooth upscale)"), ("assets/shaders/HQ2x.glslp", "HQ2x"),

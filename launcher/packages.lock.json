@@ -38,10 +38,33 @@
           "Companion.Launcher.Updates": "0.4.0"
         }
       },
+      "BigGustave": {
+        "type": "Transitive",
+        "resolved": "1.0.6",
+        "contentHash": "/ytynq7BNctafL1XeMIKBbNWapuR0m8ULvCeRzCDGtM/VewZwni3RhlOiCLSa0CqWXFV1qNpUdVcI8B46QPtrg=="
+      },
       "Companion.Launcher.Updates": {
         "type": "Transitive",
         "resolved": "0.4.0",
         "contentHash": "NTUSXotgznWrkL/A0OEULeOnUmxou7sMjpyX5+4vI95tbhPzi/HSpA2CIqzYSrjy0uJ6OEaBEpvIo2KGgaPtKg=="
+      },
+      "RomUtilities": {
+        "type": "Transitive",
+        "resolved": "3.1.0",
+        "contentHash": "nN1uXNt1afuvPGztitph3NK3ZMcDNMBf3RrsnkdvaaRAUs29RxRMtqBmzeHBCHutKDnza6mg3RywaDC4EnwFjA=="
+      },
+      "YamlDotNet": {
+        "type": "Transitive",
+        "resolved": "12.0.0",
+        "contentHash": "sMp20zI63j7xVoor98vGeDxteLeyuAlM330L7XbXxMMPjLdP1mwoK/5Nn/8Vldc9hUMN5otkg88bVLEtQnPdaw=="
+      },
+      "FFMQLib": {
+        "type": "Project",
+        "dependencies": {
+          "BigGustave": "[1.0.6, )",
+          "RomUtilities": "[3.1.0, )",
+          "YamlDotNet": "[12.0.0, )"
+        }
       }
     }
   }

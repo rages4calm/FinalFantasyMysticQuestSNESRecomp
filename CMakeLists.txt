@@ -36,6 +36,19 @@ set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Mod package loader + trusted plugins (required for every title)" FORCE)
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
+# Randomizer seeds (launcher/Randomizer, docs/RANDOMIZER.md). The Companion
+# makes a seed ROM with the official FFMQ Randomizer and builds it in a build
+# tree of its own (build-rando/) with these four values; the defaults are the
+# original game. A seed build verifies its ROM against the seed's own identity
+# file, which the Companion writes from the bytes it just generated.
+set(FFMQ_ROM_IDENTITY "${CMAKE_SOURCE_DIR}/rom_identity.txt" CACHE FILEPATH
+    "ROM identity the game is built for")
+set(FFMQ_GEN_DIR "${CMAKE_SOURCE_DIR}/src/gen" CACHE PATH
+    "Generated code to build")
+set(FFMQ_MOD_CATALOG "${CMAKE_SOURCE_DIR}/mods/preloaded" CACHE PATH
+    "Mod catalog to stage beside the game")
+option(FFMQ_RANDOMIZER "Build a randomizer seed (no achievements, seed-safe options only)" OFF)
+
 add_executable(FinalFantasyMysticQuestSNESRecomp
     ${SNESRECOMP_RUNNER_SOURCES}
     src/main.c
@@ -68,7 +81,7 @@ endif()
 # turns it into snesrecomp_rom_identity.h (SNESRECOMP_ROM_EXPECTED_SHA256 and
 # friends) for src/main.c, and tools/regen.sh, scripts/package_release.sh and
 # the release workflow read the same file. A revision bump is one edit there.
-snesrecomp_rom_identity(FinalFantasyMysticQuestSNESRecomp ${CMAKE_SOURCE_DIR}/rom_identity.txt)
+snesrecomp_rom_identity(FinalFantasyMysticQuestSNESRecomp ${FFMQ_ROM_IDENTITY})
 
 # Generated recompiler output. Not committed: it is derived from a copyrighted
 # ROM, so every developer regenerates it locally from their own copy -- and a
@@ -78,7 +91,7 @@ snesrecomp_rom_identity(FinalFantasyMysticQuestSNESRecomp ${CMAKE_SOURCE_DIR}/ro
 # That is what release zips contain; the player's machine produces the
 # playable binary from their own ROM. Without the option an empty src/gen/ is
 # still a hard error (the framework owns the message).
-snesrecomp_target_generated_code(FinalFantasyMysticQuestSNESRecomp ${CMAKE_SOURCE_DIR}/src/gen)
+snesrecomp_target_generated_code(FinalFantasyMysticQuestSNESRecomp ${FFMQ_GEN_DIR})
 
 # The mod catalog. This names WHERE the packages are; the framework owns the
 # layout they are staged into beside the executable, and stages them on every
@@ -93,7 +106,10 @@ snesrecomp_target_generated_code(FinalFantasyMysticQuestSNESRecomp ${CMAKE_SOURC
 # workspace ended up shipping an empty Mods page and nothing said so. Declaring
 # it is now also enforced: a project with packages that never calls this fails
 # to configure.
-snesrecomp_target_mod_catalog(FinalFantasyMysticQuestSNESRecomp ${CMAKE_SOURCE_DIR}/mods/preloaded)
+snesrecomp_target_mod_catalog(FinalFantasyMysticQuestSNESRecomp ${FFMQ_MOD_CATALOG})
+if(FFMQ_RANDOMIZER)
+    target_compile_definitions(FinalFantasyMysticQuestSNESRecomp PRIVATE FFMQ_RANDOMIZER=1)
+endif()
 # The toolkit's GLSL presets (CRT, LCD, sharp pixels, xBRZ, HQx) beside the exe
 # in assets/shaders, with their licenses. Picked in the settings menu.
 snesrecomp_target_shader_presets(FinalFantasyMysticQuestSNESRecomp)

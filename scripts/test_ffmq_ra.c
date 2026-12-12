@@ -132,7 +132,7 @@ int main(int argc, char **argv)
                 allowed++;
             }
         }
-        CHECK(blocking == 9 && allowed == 5);
+        CHECK(blocking == 9 && allowed == 8);
         /* The default table, row by row. */
         FfmqRaFeature f;
 #define BLOCKS(p, ft) (f = (FfmqRaFeature){p, ft}, FfmqRaBlockReason(&f, 1, buf, sizeof buf) != NULL)
@@ -141,6 +141,9 @@ int main(int argc, char **argv)
         CHECK(BLOCKS("ffmq.gameplay", "no_white_on_enemies"));
         CHECK(!BLOCKS("ffmq.gameplay", "battle_speed"));
         CHECK(!BLOCKS("ffmq.gameplay", "weapon_switch_walking"));
+        CHECK(!BLOCKS("ffmq.gameplay", "smart_allies"));
+        CHECK(!BLOCKS("ffmq.gameplay", "smooth_songs"));
+        CHECK(!BLOCKS("ffmq.fixes", "companion_gear"));
         CHECK(BLOCKS("ffmq.fixes", "life_undead"));
         CHECK(BLOCKS("ffmq.fixes", "silence"));
         CHECK(BLOCKS("ffmq.fixes", "pazuzu_floor6"));

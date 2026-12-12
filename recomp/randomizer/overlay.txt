@@ -1,0 +1,39 @@
+# Randomizer cfg overlay (launcher/Randomizer/RandoBuilder.cs, docs/RANDOMIZER.md).
+#
+# A seed is generated from a copy of recomp/ with the lines below commented
+# out. The official randomizer rewrites code these lines describe, in every
+# seed alike (checked against seeds of every website preset by
+# tools/rando_check.py); everything else in recomp/ matches a randomized ROM
+# byte for byte and stays.
+#
+#   drop <file> <tokens...>   comment out every line of <file> that starts
+#                             with these whitespace-separated tokens. A rule
+#                             that matches nothing fails the build: the cfg
+#                             moved, and this file must be checked again.
+#
+# The randomizer version this overlay was checked against. A seed records the
+# version it was made with; the Companion makes seeds only with this one.
+randomizer 1.7.3
+
+# Life on undead: the randomizer applies the same fix itself ($02:9238).
+drop bank02.cfg mod_hook 923d
+drop bank02.cfg mod_hook_target 923d
+drop bank02.cfg expect_bytes 923d
+
+# Music replacement: the randomizer carries its own MSU-1 driver at these
+# addresses, and plays track packs through it.
+drop bank0d.cfg mod_hook 81fc
+drop bank0d.cfg expect_bytes 81fc
+drop bank0d.cfg mod_hook 8201
+drop bank0d.cfg expect_bytes 8201
+drop bank0d.cfg mod_hook 85d5
+drop bank0d.cfg expect_bytes 85d5
+
+# Field menu: the randomizer moves the dispatcher 6 bytes and adds its
+# GAMEINFO entry. Without these hints that code runs in the interpreter,
+# which is exact; the menu is not time-critical.
+drop bank00.cfg indirect_dispatch be50
+drop bank00.cfg indirect_dispatch be4f
+drop bank00.cfg indirect_dispatch be4b
+drop bank00.cfg indirect_dispatch be28
+drop bank00.cfg indirect_dispatch be24

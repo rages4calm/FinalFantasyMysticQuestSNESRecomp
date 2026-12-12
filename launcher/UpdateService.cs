@@ -398,7 +398,9 @@ public static class UpdateService
         // The setup program sits at the top; the game the player built runs from build\.
         return RunningImage.IsRunning(Path.Combine(installDirectory, EngineName))
             || RunningImage.IsRunning(Path.Combine(installDirectory, "setup", EngineName))
-            || RunningImage.IsRunning(Path.Combine(installDirectory, "build", EngineName));
+            || RunningImage.IsRunning(Path.Combine(installDirectory, "build", EngineName))
+            // Game setup or a randomizer seed being built (they hold SetupPack.BuildLockFile).
+            || (Directory.Exists(installDirectory) && File.Exists(Path.Combine(installDirectory, SetupPack.BuildLockFile)) && SetupPack.IsBuilding(installDirectory));
     }
 
     private sealed record PackageManifest(string Version, List<string> Files);

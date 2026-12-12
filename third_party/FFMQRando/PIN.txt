@@ -1,0 +1,16 @@
+Final Fantasy Mystic Quest Randomizer, vendored for the Companion's built-in randomizer.
+
+Upstream:   https://github.com/wildham0/FFMQRando  (website: https://www.ffmqrando.net)
+Commit:     94be51ff8f79ff42693611f3d6e026ed873b9a32  (branch master, 2026-08-17)
+Version:    1.7.3 build 05 (FFMQRLib/Randomize.cs Metadata) - the version www.ffmqrando.net serves
+License:    MIT, Copyright (c) 2022 wildham (LICENSE); dependencies in LICENSE-THIRD-PARTY
+            (YamlDotNet MIT, RomUtilities Unlicense, BigGustave Unlicense)
+
+Contents, all byte-for-byte from that commit:
+  FFMQRLib/    the library sources and data (upstream's FFMQLib.csproj left out; FFMQRandoLib.csproj builds it)
+  presets/     the website's presets, FFMQWebAsm/wwwroot/presets/*.yaml
+  LICENSE, LICENSE-THIRD-PARTY
+
+Seeds made with this copy are byte-identical to the website's for the same seed, flags and default cosmetics
+(checked against the live site; docs/RANDOMIZER.md). To move to a new version: tools/update_randomizer.sh <commit>,
+then the checks in docs/RANDOMIZER.md, "Updating the randomizer".

@@ -55,6 +55,14 @@ internal static class Program
             Test("the real release zip updates an older copy in place (FFMQ_TEST_RELEASE_ZIP)", RealReleaseZip);
             Test("copy of an installed game (FFMQ_TEST_GAME_COPY)", InstalledCopy);
             Test("Game setup builds an unzipped release from a ROM, with no window (FFMQ_TEST_SETUP_PACK)", RealSetupBuild);
+            Test("randomizer window, flag editor and cosmetics build (never shown; FFMQ_TEST_SCREENSHOTS saves pictures)", RandoWindows);
+            Test("randomizer: links, flag strings and seed file names are read like the website", RandoTests.Links);
+            Test("randomizer: title hash, flags, presets (also on a Turkish Windows)", RandoTests.HashAndFlags);
+            Test("randomizer: the cfg overlay applies to recomp\\ and refuses stale rules", () => RandoTests.Overlay(Repo, Scratch));
+            Test("randomizer: seed mods target the seed ROM; conflicting mods are always off", () => RandoTests.Mods(Repo, Scratch));
+            Test("one build per game folder: setup and seeds never overlap; updates wait", () => RandoTests.BuildLock(Scratch));
+            Test("randomizer: seeds are the website's, byte for byte (FFMQ_TEST_ROMS)", RandoTests.RealSeeds);
+            Test("randomizer: a seed's game builds beside the release, which stays untouched (FFMQ_TEST_SETUP_PACK)", () => RandoTests.RealSeedBuild(Scratch));
         }
         finally
         {
@@ -69,6 +77,7 @@ internal static class Program
     private static void Test(string name, Action body)
     {
         try { body(); passes++; Console.WriteLine("ok    " + name); }
+        catch (RandoTests.SkipException skip) { passes++; Console.WriteLine("skip  " + name + " (" + skip.Message + ")"); }
         catch (SkipException skip) { passes++; Console.WriteLine("skip  " + name + " (" + skip.Message + ")"); }
         catch (Exception error) { failures++; Console.WriteLine("FAIL  " + name + "\n      " + error.ToString().Replace("\n", "\n      ")); }
     }
@@ -744,7 +753,7 @@ internal static class Program
         var game = MakeGame("music", Config, repoMods: false);
         var adapter = Adapter(game);
         var tools = ((IGameTools)adapter).Tools;
-        Equal("music.import,music.remove,music.guide", string.Join(",", tools.Select(tool => tool.Id)), "tools");
+        Equal("music.import,music.remove,music.guide,randomizer.open", string.Join(",", tools.Select(tool => tool.Id)), "tools");
         var plan = MusicPack.Plan(game, new[] { "C:\\packs\\pack.zip" });
         Check(plan.Executable.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase), "Windows PowerShell runs it");
         Equal(game, plan.WorkingDirectory, "in the game folder");
@@ -770,6 +779,7 @@ internal static class Program
         Check(form.RetroAchievements is not null, "the SDK's RetroAchievements page is there");
         RomBrowse.Attach(form);
         SetupButton.Attach(form, () => true);
+        RandomizerButton.Attach(form, () => (game, ""));
         _ = form.Handle;   // a handle without showing the window, so queued UI work runs
         var keys = new List<string> { "play", "section:Game", "section:Display", "section:Audio", "section:Mods", "section:Cheats", "controller", "retroachievements", "saves", "tools" };
         // The shell catches a page that throws and shows the error instead; read it so a broken page fails the test.
@@ -792,6 +802,8 @@ internal static class Program
                 Application.DoEvents();
                 var setup = form.Controls.Find("setup.beside-play", true);
                 Check(setup.Length == 1 && setup[0].Parent!.Controls.Cast<Control>().Any(c => c is Button { Text: "Play" }), "Run setup sits beside Play when the game needs building");
+                var rando = form.Controls.Find("randomizer.beside-play", true);
+                Check(rando.Length == 1 && rando[0].Parent == setup[0].Parent, "Randomizer sits beside Play");
             }
             if (key == "section:Game")
             {
@@ -930,6 +942,45 @@ internal static class Program
     /// FFMQ_TEST_SETUP_PACK=DIR (an unzipped release) + FFMQ_TEST_ROM_FILE=PATH: Game setup's real build, through the
     /// same code the Setup page runs. Takes minutes; writes only inside DIRuild.
     /// </summary>
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+
+    private static void RandoWindows()
+    {
+        var pack = Environment.GetEnvironmentVariable("FFMQ_TEST_SETUP_PACK");
+        var folder = string.IsNullOrEmpty(pack) ? MakeGame("rando-window", Config) : pack;
+        var adapter = Adapter(MakeGame("rando-owner", Config));
+        using var owner = new LauncherForm(new LauncherController(adapter), null, new SimulatedControllerBackend());
+        _ = owner.Handle;
+        var shots = Environment.GetEnvironmentVariable("FFMQ_TEST_SCREENSHOTS");
+        void Shot(Form f, string name)
+        {
+            _ = f.Handle;
+            f.PerformLayout();
+            Application.DoEvents();
+            if (string.IsNullOrEmpty(shots)) return;
+            // Only for pictures: shown far off every screen, fully transparent, out of the taskbar and never
+            // activated, so nothing appears or takes focus on the desktop. WM_PRINT needs visible child windows.
+            f.StartPosition = FormStartPosition.Manual;
+            f.Location = new System.Drawing.Point(-20000, -20000);
+            f.ShowInTaskbar = false;
+            f.Opacity = 0;
+            ShowWindow(f.Handle, 4 /* SW_SHOWNOACTIVATE */);
+            foreach (Control c in f.Controls) c.Visible = true;
+            f.PerformLayout();
+            for (var i = 0; i < 5; i++) { Application.DoEvents(); Thread.Sleep(30); }
+            Directory.CreateDirectory(shots);
+            using var bitmap = new System.Drawing.Bitmap(f.Width, f.Height);
+            f.DrawToBitmap(bitmap, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
+            bitmap.Save(Path.Combine(shots, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
+        }
+        using (var window = new RandomizerForm(() => (folder, ""), owner)) Shot(window, "randomizer");
+        using (var flags = new RandoOptionsForm(RandoGenerator.ReadFlags("OIwwGolut0gJ"), owner)) Shot(flags, "randomizer-flags");
+        using (var cosmetics = new RandoCosmeticsForm(new Dictionary<string, string>(), owner)) Shot(cosmetics, "randomizer-cosmetics");
+        owner.Navigate("play");
+        Application.DoEvents();
+        Shot(owner, "companion-play");
+    }
+
     private static void RealSetupBuild()
     {
         var pack = Environment.GetEnvironmentVariable("FFMQ_TEST_SETUP_PACK");

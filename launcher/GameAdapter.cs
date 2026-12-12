@@ -432,5 +432,10 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     public string BackupDirectory(ProfileDescriptor profile) => Path.Combine(DataRoot, GameId, "save-backups");
     public string? LogDirectory(ProfileDescriptor profile) => Path.Combine(CurrentFolder(profile), "diagnostics");
 
-    public IReadOnlyList<LauncherTool> Tools => MusicPack.Tools(this);
+    public IReadOnlyList<LauncherTool> Tools => MusicPack.Tools(this).Append(RandomizerButton.Tool(() =>
+    {
+        var values = ReadSettings(Original).Values;
+        string Get(string id) => values.TryGetValue(id, out var v) ? v.GetString() ?? "" : "";
+        return (Get(FolderId), Get(RomId));
+    })).ToList();
 }

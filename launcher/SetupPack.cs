@@ -93,8 +93,49 @@ public static class SetupPack
     /// It prints "progress &lt;0..1 or -&gt; &lt;text&gt;" lines; on failure the reason is the last lines it wrote to
     /// stderr, and the whole build is in build\snesrecomp_rebuild.log. Cancelling stops the whole process tree.
     /// </summary>
-    public static async Task BuildAsync(string pack, string rom, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+    public static Task BuildAsync(string pack, string rom, IProgress<OperationProgress>? progress, CancellationToken cancellationToken) =>
+        BuildAsync(pack, rom, progress, cancellationToken, null, null);
+
+    /// <summary>
+    /// The same build for a content variant (a randomizer seed, RandoBuilder): <paramref name="variant"/> sets the
+    /// setup program's SNESRECOMP_* variant variables, and <paramref name="buildFolder"/> is the variant's own build
+    /// tree. The pack's own build\ is not touched.
+    /// </summary>
+    public static async Task BuildAsync(string pack, string rom, IProgress<OperationProgress>? progress, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? variant, string? buildFolder)
     {
+        // One build per game folder at a time: Game setup and every randomizer seed generate through the same
+        // recomp\funcs.h, so two at once (two windows, or setup during a seed) could mix their code.
+        using var buildLock = TakeBuildLock(pack);
+        await BuildLockedAsync(pack, rom, progress, cancellationToken, variant, buildFolder).ConfigureAwait(false);
+    }
+
+    /// <summary>The file a running build holds open in the game folder; see <see cref="BuildAsync(string, string, IProgress{OperationProgress}?, CancellationToken, IReadOnlyDictionary{string, string}?, string?)"/>.</summary>
+    public const string BuildLockFile = ".companion-build.lock";
+
+    /// <summary>True while a build of this game folder is running (in this or another Companion).</summary>
+    public static bool IsBuilding(string pack)
+    {
+        try { using var probe = TakeBuildLock(pack); return false; }
+        catch (InvalidOperationException) { return true; }
+    }
+
+    private static FileStream TakeBuildLock(string pack)
+    {
+        try
+        {
+            return new FileStream(Path.Combine(pack, BuildLockFile), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        }
+        catch (IOException)
+        {
+            throw new InvalidOperationException("The game is already being built (Game setup or a randomizer seed). Wait until that build has finished, then try again.");
+        }
+    }
+
+    private static async Task BuildLockedAsync(string pack, string rom, IProgress<OperationProgress>? progress, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? variant, string? buildFolder)
+    {
+        var outputFolder = buildFolder ?? Path.Combine(pack, BuildFolder);
         var exe = SetupExe(pack) ?? throw new InvalidOperationException(
             "This folder is missing its setup program (setup\\" + GameProcess.ExeName + "). Extract the whole release zip again into the same folder; your saves stay.");
         var info = new ProcessStartInfo(exe)
@@ -110,7 +151,7 @@ public static class SetupPack
         };
         // The setup program is a narrow-character (ANSI) program: a ROM path with characters outside the system code
         // page would reach it mangled. Such a ROM is read from a plain-named copy in build\ instead, removed after.
-        var romCopy = IsAscii(rom) ? null : Path.Combine(pack, BuildFolder, "companion-rom-input.sfc");
+        var romCopy = IsAscii(rom) ? null : Path.Combine(outputFolder, "companion-rom-input.sfc");
         if (romCopy is not null) { Directory.CreateDirectory(Path.GetDirectoryName(romCopy)!); File.Copy(rom, romCopy, true); }
         info.ArgumentList.Add("--companion-build");
         info.ArgumentList.Add("--rom");
@@ -125,6 +166,13 @@ public static class SetupPack
         // The setup program finds the source tree from its own folder; never from a stale override.
         info.Environment.Remove("SNESRECOMP_PROJECT_ROOT");
         info.Environment.Remove("SNESRECOMP_BUILD_DIR");
+        foreach (var name in new[] { "SNESRECOMP_ROM_IDENTITY_FILE", "SNESRECOMP_CFG_DIR", "SNESRECOMP_GEN_DIR", "SNESRECOMP_CMAKE_ARGS" })
+            info.Environment.Remove(name);
+        if (variant is not null)
+        {
+            foreach (var (name, value) in variant) info.Environment[name] = value;
+            info.Environment["SNESRECOMP_BUILD_DIR"] = outputFolder;
+        }
         var errors = new Queue<string>();
         using var process = new Process { StartInfo = info, EnableRaisingEvents = true };
         process.OutputDataReceived += (_, e) =>
@@ -166,11 +214,17 @@ public static class SetupPack
         {
             string tail;
             lock (errors) tail = string.Join(Environment.NewLine, errors.Where(l => !l.StartsWith("snesrecomp-codegen: ====", StringComparison.Ordinal)).TakeLast(6));
-            var log = Path.Combine(pack, BuildFolder, "snesrecomp_rebuild.log");
+            var log = Path.Combine(outputFolder, "snesrecomp_rebuild.log");
             throw new InvalidOperationException("Building the game failed (exit " + process.ExitCode + ")."
                 + (tail.Length > 0 ? Environment.NewLine + tail : "")
                 + FolderHint(pack)
                 + (File.Exists(log) ? Environment.NewLine + "Full log: " + log : ""));
+        }
+        if (variant is not null)
+        {
+            if (!File.Exists(Path.Combine(outputFolder, GameProcess.ExeName)))
+                throw new InvalidOperationException("The build finished but " + Path.Combine(outputFolder, GameProcess.ExeName) + " is missing.");
+            return;
         }
         if (NeedsRebuild(pack))
             throw new InvalidOperationException("The build finished but " + Path.Combine(pack, BuildFolder, Marker)

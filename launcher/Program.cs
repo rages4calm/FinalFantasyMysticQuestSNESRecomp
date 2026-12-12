@@ -38,6 +38,8 @@ internal static class Program
                 var folder = controller.Snapshot.Values.TryGetValue(GameAdapter.FolderId, out var f) ? f.GetString() : null;
                 return SetupPack.Find(folder) is { } pack && SetupPack.NeedsRebuild(pack);
             });
+            // The Randomizer window, beside Play.
+            RandomizerButton.Attach(form, () => CurrentGame(controller));
             // A release pack's first Play builds the game into build\, where its settings and saves then live. When
             // the player comes back to the launcher after that, it starts again on build\ (nothing unapplied is lost:
             // with changes pending it waits).
@@ -70,6 +72,14 @@ internal static class Program
             if (!check) MessageBox.Show(error.Message, "The launcher could not start", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
+    }
+
+    /// <summary>The game folder and ROM the launcher has now (what the Randomizer builds seeds from).</summary>
+    internal static (string Folder, string Rom) CurrentGame(LauncherController controller)
+    {
+        var values = controller.Snapshot.Values;
+        string Get(string id) => values.TryGetValue(id, out var v) ? v.GetString() ?? "" : "";
+        return (Get(GameAdapter.FolderId), Get(GameAdapter.RomId));
     }
 
     /// <summary>The --check report. Reads only; writes nothing.</summary>

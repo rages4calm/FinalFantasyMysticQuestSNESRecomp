@@ -28,9 +28,12 @@ const FfmqRaRule kFfmqRaRules[] = {
     {"ffmq.gameplay", "no_white_on_enemies",  1, "No white magic on enemies is on"},
     {"ffmq.gameplay", "battle_speed",         0, NULL},   /* message timing only */
     {"ffmq.gameplay", "weapon_switch_walking", 0, NULL},  /* controls only: the same switch, also while walking */
+    {"ffmq.gameplay", "smart_allies",         0, NULL},   /* the same spells a player could pick on manual control */
+    {"ffmq.gameplay", "smooth_songs",         0, NULL},   /* presentation only: the same frames run */
     {"ffmq.fixes",    "life_undead",          1, "Life kills undead is on"},
     {"ffmq.fixes",    "silence",              1, "Silence works is on"},
     {"ffmq.fixes",    "pazuzu_floor6",        1, "Pazuzu stays on floor 6 is on"},
+    {"ffmq.fixes",    "companion_gear",       0, NULL},   /* what saving and reloading already gives */
     {"ffmq.cheats",   "hp",                   1, "A cheat is on"},
     {"ffmq.cheats",   "charges",              1, "A cheat is on"},
     {"ffmq.cheats",   "gold",                 1, "A cheat is on"},

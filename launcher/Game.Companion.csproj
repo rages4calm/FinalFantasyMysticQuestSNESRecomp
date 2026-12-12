@@ -21,4 +21,11 @@
     <PackageReference Include="Companion.Launcher.Input" Version="[0.4.0]" />
     <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.4.0]" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The official FFMQ Randomizer (third_party/FFMQRando/PIN.txt), for the Randomizer window. -->
+    <ProjectReference Include="../third_party/FFMQRando/FFMQRandoLib.csproj" />
+    <EmbeddedResource Include="../third_party/FFMQRando/presets/*.yaml" LogicalName="randomizer-preset.%(Filename).yaml" />
+    <None Include="../third_party/FFMQRando/LICENSE" Link="randomizer-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../third_party/FFMQRando/LICENSE-THIRD-PARTY" Link="randomizer-LICENSE-THIRD-PARTY.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
