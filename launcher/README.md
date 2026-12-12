@@ -18,9 +18,12 @@ You need the .NET 8 SDK, and the Companion Launcher checkout beside the FFMQ fol
 `launcher\.packages\`, not the machine-wide NuGet cache. If the SDK's 0.4.0 packages are rebuilt, delete both
 `packages.lock.json` files and `.packages\`, then build again.
 
-The tests open no window, play no sound, touch no controller and contact nothing online. Two optional extras:
-`FFMQ_TEST_ROMS=<folder with your ROMs>` checks your real Rev 1 and v1.0 ROMs (read only), and
-`FFMQ_TEST_GAME_COPY=<a copy of a game folder>` reads that copy and changes it (never point it at the real install).
+The tests open no window, play no sound, touch no controller and contact nothing online. Optional extras:
+`FFMQ_TEST_ROMS=<folder with your ROMs>` checks your real Rev 1 and v1.0 ROMs (read only) and that randomizer seeds
+are byte for byte the website's; `FFMQ_TEST_GAME_COPY=<a copy of a game folder>` reads that copy and changes it
+(never point it at the real install); `FFMQ_TEST_SETUP_PACK=<an unzipped release>` with
+`FFMQ_TEST_ROM_FILE=<Rev 1 ROM>` builds the game and a randomizer seed for real; `FFMQ_TEST_SCREENSHOTS=<folder>`
+saves pictures of the Randomizer windows (drawn far off screen, transparent and never focused).
 
 ## Run
 
@@ -60,6 +63,11 @@ found and exits 0 if Play would work.
 - **Saves**: backs up the game's `saves` folder before each session.
 - **Tools**: import a music pack or put the original music back (runs the game's own `import_music.ps1`), and open
   `music\README.txt`.
+- **Randomizer** (a button beside Play, and under Tools): the official FFMQ Randomizer (`third_party/FFMQRando`,
+  version 1.7.3). It makes website-identical seeds into `seeds\`, builds each seed's game in `build-rando\` through
+  the release's setup program, and plays a seed with the mods `Randomizer\SeedRules.cs` allows (fixes the
+  randomizer already has are always off; Race seed turns off every rule-changing mod). Code: `Randomizer\`. Player
+  guide and maintainer notes: [docs/RANDOMIZER.md](../docs/RANDOMIZER.md).
 
 The launcher does not change the game's files while the game is running. Its own settings and the controller and
 save backups live in the shared Companion folder (`COMPANION_DATA_ROOT` moves it).

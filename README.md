@@ -29,23 +29,25 @@ conversations before it ships, but this is still a test release. If something lo
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
-### What's new in 0.4.8
+### What's new in 0.5.0
 
-Widescreen fixes from a full playthrough at 16:9 with 1.5x zoom, each one checked by
-walking the area:
-
-- **Focus Tower:** the space around every floor is black all the way round, with no
-  stray tiles.
-- **Hill of Destiny:** the opening area and the crumbling scene no longer show a
-  black band or misplaced pieces at the edges.
-- **Mount Gale:** the sky, clouds and distant mountains continue to the screen edges
-  instead of stopping at a slab of rock.
-- **Windia:** the water continues all the way round the town.
-- **Ice Pyramid:** small rooms float on their own; a neighbouring room no longer
-  shows at the side of the screen.
-- **Door and battle transitions with zoom out:** the closing box keeps its shape and
-  covers the whole screen, instead of flattening into a thin strip.
-- Fixes for green strips and black gaps in some dungeon rooms.
+- **The Randomizer is built in.** The official
+  [FFMQ Randomizer](https://www.ffmqrando.net/) (version 1.7.3) now runs inside the Companion: paste a link or
+  pick a preset, press one button, and play the seed natively, with widescreen and everything else. Seeds are
+  **byte for byte the website's**, so you can race and share them with anyone.
+  See [The Randomizer](#the-randomizer).
+- **Smarter allies** (on by default): companions on AUTO hit weaknesses from the first fight, use their strongest
+  spell for the situation (Kaeli casts Aero on the undead instead of Cure), finish off weakened enemies, and never
+  cast a spell an enemy resists or a Cure that would heal it.
+- **Smooth song changes** (on by default): the original game freezes for a moment whenever it loads a new song,
+  most noticeably on the killing blow of a battle. That freeze is gone; the game itself runs exactly the same.
+- **Fix: new companions keep their own resistances** (on by default): in the original, a companion who joins
+  borrows the previous partner's resistances until you save and reload.
+- **Shaders now work at 4:3 and with blurred borders.** Choosing a shader starts the game with the OpenGL
+  renderer, and the blurred sides stay blurred under every shader.
+- **Widescreen:** the Spencer's Place zoom-in (and other mosaic zooms) no longer show a bar at the right edge, the
+  frozen Aquaria cave entry no longer wraps a copy of the town into the margin, and Doom Castle 4F no longer
+  leaves strips of neighbouring rooms at the sides after a door.
 
 ### Known issues
 
@@ -89,18 +91,21 @@ walking the area:
 - Save states (10 slots plus a menu), rewind, turbo and screenshots.
 - Keyboard and up to two controllers, rebindable.
 
-**Optional fixes and settings** — all off by default, so the stock game is unchanged
-until you turn something on:
+**Optional fixes and settings** — off by default unless marked *on*, so the stock game is
+unchanged until you turn something on:
 
 | Package | Option | What it does |
 |---|---|---|
 | Bug fixes | Life kills undead | Life on a monster destroys the undead, as in the Japanese and European releases, instead of the living. |
 | Bug fixes | Silence works | Muffle and Silence Song actually silence, as intended. |
 | Bug fixes | Pazuzu stays on floor 6 | No more chasing Pazuzu up and down his tower. |
+| Bug fixes | New companions keep their resistances (*on*) | A companion who joins uses their own armor's resistances at once, instead of the previous partner's until you save and reload. |
 | Gameplay | Battle rewards | Multiply experience and GP (0×–8×), including 0 for low-level runs. |
 | Gameplay | Difficulty | Easy (monster HP 60%, attack 75%) or Hard (HP 150%, attack 125%). |
 | Gameplay | No white magic on enemies | Removes the trick of curing undead monsters and the Dark King to death. |
 | Gameplay | Faster battle messages | Battle text and damage numbers clear quicker. |
+| Gameplay | Smarter allies (*on*) | Companions on AUTO play like an experienced player: weaknesses first, the right spell for the fight, never a spell the enemy resists. |
+| Gameplay | Smooth song changes (*on*) | Skips the original's short freeze whenever a new song loads, such as on a battle's killing blow. |
 | Cheats | Refill HP, Refill spell charges, Gold | Classic cheats, for a relaxed run. |
 
 **Music** — play an MSU-1 replacement soundtrack in place of the SNES music. Drop the
@@ -128,6 +133,27 @@ sign-in ([launcher/README.md](launcher/README.md)). It also **updates the game**
 Update button installs a newer release into the same folder and keeps your saves,
 settings and music; Game setup then rebuilds the game from your ROM once. It is the
 only program you start: pick your ROM, Run setup, Play.
+
+### The Randomizer
+
+The Companion includes the official **Final Fantasy Mystic Quest Randomizer** by wildham
+([ffmqrando.net](https://www.ffmqrando.net/), version 1.7.3). Shuffled items, enemies and maps, made on your PC from
+your own ROM, and played natively with everything above.
+
+1. Press **Randomizer** beside **Play**.
+2. Paste a link from ffmqrando.net (or a flag string), or pick a preset, or set every flag yourself.
+3. Press **Make seed and build its game**, wait a minute or two, then **Play**.
+
+Seeds are byte for byte the website's: the title screen shows the same hash as the website and as every other
+player of that seed, so you can race and share them. Each seed keeps its own saves and its spoiler log, and the
+Companion keeps away anything that would clash with the randomizer (it already has the Life and companion fixes,
+brings its own music player and its own faster walking, and has no achievements). **Race seed** turns off every
+mod that changes the game's rules for that seed. Full instructions: [docs/RANDOMIZER.md](docs/RANDOMIZER.md).
+
+<p align="center">
+  <img src="docs/images/randomizer-window.png" alt="The Companion's Randomizer window" width="49%">
+  <img src="docs/images/randomizer-seed.png" alt="A randomizer seed in 16:9: the old man in Level Forest asks Benjamin to shove a boulder" width="49%">
+</p>
 
 ### Widescreen, side by side
 
@@ -250,6 +276,8 @@ and recompilation. I post all my work there.
 
 - The [snesrecomp](https://github.com/rages4calm/snesrecomp) toolkit and its
   contributors.
+- The [Final Fantasy Mystic Quest Randomizer](https://github.com/wildham0/FFMQRando) by wildham and
+  contributors (MIT), built into the Companion; its source and licences are in `third_party/FFMQRando`.
 - Key art and logo for this page made by a friend of the project.
 - Final Fantasy Mystic Quest © Square Enix. This is an unofficial fan project, not
   affiliated with or endorsed by Square Enix.
@@ -257,5 +285,6 @@ and recompilation. I post all my work there.
 This project's own source is under the PolyForm Noncommercial 1.0.0 license in [`LICENSE`](LICENSE). The toolkit
 carries its own terms (`snesrecomp/LICENSE`, `snesrecomp/THIRD_PARTY_ATTRIBUTION.md`).
 Neither covers the game itself, which is not distributed here.
+The randomizer in `third_party/FFMQRando` keeps its MIT license (`third_party/FFMQRando/LICENSE`).
 The shader presets in `assets/shaders` keep their own licenses, listed in `assets/shaders/_licenses`
 (Sharp, CRT, LCD and warm composite are CC0; xBRZ is GPL-3; HQx is LGPL-2.1).
