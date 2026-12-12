@@ -34,11 +34,14 @@ public sealed class RandomizerForm : Form
         presets = RandoGenerator.Presets().ToList();
         Text = "Randomizer - Final Fantasy Mystic Quest";
         StartPosition = owner is null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
-        ClientSize = new Size(940, 860);
-        MinimumSize = new Size(820, 640);
+        // Sizes are written at 100% and scaled to the screen (D): the launcher is per-monitor DPI aware, so text
+        // grows at 125-150% while fixed pixel sizes would not.
+        ClientSize = new Size(D(940), D(860));
+        MinimumSize = new Size(D(820), D(560));
         Font = owner?.Font ?? new Font("Segoe UI", 9.5f);
         if (owner is not null) { BackColor = owner.BackColor; ForeColor = owner.ForeColor; Icon = owner.Icon; }
         Build();
+        RandoLayout.FitToScreen(this, owner);
         Theme(this);
         LoadNew();
         RefreshList();
@@ -55,64 +58,68 @@ public sealed class RandomizerForm : Form
 
     private void Build()
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(18, 14, 18, 12), AutoScroll = true };
-        Controls.Add(root);
+        // One column in a scrolling panel: the scroll range is exactly the column's height, so the bottom of the
+        // window is always reachable on small or scaled screens.
+        var scroller = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(D(18), D(14), D(18), 0) };
+        var root = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Padding = new Padding(0, 0, 0, D(14)) };
+        scroller.Controls.Add(root);
+        Controls.Add(scroller);
+        Body = root;
 
         root.Controls.Add(Heading("New seed"));
         root.Controls.Add(Note("The official randomizer from ffmqrando.net, version " + RandoGenerator.Version + ". A seed made here is the same as the website's: you can race it, share it and compare its hash with players on the website or on emulators."));
 
         pasteNote.Text = "Paste a link from www.ffmqrando.net, a flag string, or a seed's file name (FFMQR_" + RandoGenerator.Version + "_SEED_FLAGS.sfc):";
-        pasteNote.AutoSize = true; pasteNote.Margin = new Padding(0, 8, 0, 2);
+        pasteNote.AutoSize = true; pasteNote.Margin = new Padding(0, D(8), 0, D(2));
         root.Controls.Add(pasteNote);
-        paste.Width = 860; paste.PlaceholderText = "https://www.ffmqrando.net/?s=1A2B3C4D&f=…";
+        paste.Width = D(860); paste.PlaceholderText = "https://www.ffmqrando.net/?s=1A2B3C4D&f=…";
         paste.TextChanged += (_, _) => FromPaste();
         root.Controls.Add(paste);
 
-        var grid = new TableLayoutPanel { ColumnCount = 3, AutoSize = true, Margin = new Padding(0, 10, 0, 0) };
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
-        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 560));
+        var grid = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Margin = new Padding(0, D(10), 0, 0) };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        seedBox.Width = 120; seedBox.MaxLength = 8; seedBox.CharacterCasing = CharacterCasing.Upper;
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        seedBox.Width = D(120); seedBox.MaxLength = 8; seedBox.CharacterCasing = CharacterCasing.Upper;
         seedBox.TextChanged += (_, _) => { if (!updating) SeedChanged(); };
         Setup(roll, "Roll", (_, _) => { seedBox.Text = RandoLink.Roll(); });
         AddRow(grid, "Seed", Flow(seedBox, roll), null);
-        presetBox.Width = 300;
+        presetBox.Width = D(300);
         presetBox.Items.AddRange(presets.Select(p => (object)p.Name).Append(CustomFlags).ToArray());
         presetBox.SelectedIndexChanged += (_, _) => { if (!updating) PresetChanged(); };
         AddRow(grid, "Flags from", presetBox, null);
-        flagsBox.Width = 420; flagsBox.Font = new Font(FontFamily.GenericMonospace, Font.Size);
+        flagsBox.Width = D(420); flagsBox.Font = new Font(FontFamily.GenericMonospace, Font.Size);
         flagsBox.TextChanged += (_, _) => { if (!updating) FlagsTyped(); };
         Setup(editFlags, "Edit flags…", (_, _) => EditFlags());
         AddRow(grid, "Flags", Flow(flagsBox, editFlags), null);
         hashLabel.AutoSize = true; hashLabel.Font = new Font(Font.FontFamily, Font.Size + 3, FontStyle.Bold);
         AddRow(grid, "Title hash", hashLabel, null);
         Setup(cosmeticsButton, "Cosmetics…", (_, _) => EditCosmetics());
-        cosmeticsLabel.AutoSize = true; cosmeticsLabel.Margin = new Padding(10, 7, 0, 0);
+        cosmeticsLabel.AutoSize = true; cosmeticsLabel.Margin = new Padding(D(10), D(7), 0, 0);
         AddRow(grid, "Cosmetics", Flow(cosmeticsButton, cosmeticsLabel), null);
         root.Controls.Add(grid);
         tips.SetToolTip(hashLabel, "The 8 letters on the game's title screen, made from the seed and flags. Everyone in a race must see the same.");
         tips.SetToolTip(presetBox, "The website's presets. Weighted presets pick their flags from the seed, as on the website.");
 
-        raceBox.Margin = new Padding(0, 8, 0, 0);
+        raceBox.Margin = new Padding(0, D(8), 0, 0);
         raceBox.CheckedChanged += (_, _) => ShowEffects();
         tips.SetToolTip(raceBox, "Turns off, for this seed, the mods that change the game's rules: cheats, rewards, difficulty, faster battles, smarter allies, Silence works, and the spell-targeting change. Widescreen, music packs and display settings stay.");
         root.Controls.Add(raceBox);
-        effectsLabel.AutoSize = true; effectsLabel.MaximumSize = new Size(860, 0); effectsLabel.Margin = new Padding(0, 4, 0, 0);
+        effectsLabel.AutoSize = true; effectsLabel.MaximumSize = new Size(D(860), 0); effectsLabel.Margin = new Padding(0, D(4), 0, 0);
         root.Controls.Add(effectsLabel);
 
         Setup(make, "Make seed and build its game", (_, _) => _ = MakeAsync());
-        make.Font = new Font(Font, FontStyle.Bold); make.Padding = new Padding(10, 4, 10, 4); make.Margin = new Padding(0, 12, 0, 6);
+        make.Font = new Font(Font, FontStyle.Bold); make.Padding = new Padding(D(10), D(4), D(10), D(4)); make.Margin = new Padding(0, D(12), 0, D(6));
         root.Controls.Add(make);
-        progressBar.Width = 860; progressBar.Visible = false;
+        progressBar.Width = D(860); progressBar.Height = D(14); progressBar.Visible = false;
         root.Controls.Add(progressBar);
-        statusLabel.AutoSize = true; statusLabel.MaximumSize = new Size(860, 0);
+        statusLabel.AutoSize = true; statusLabel.MaximumSize = new Size(D(860), 0);
         root.Controls.Add(statusLabel);
 
         root.Controls.Add(Heading("Your seeds"));
         root.Controls.Add(Note("Each seed is its own game with its own saves. Your display, controls and widescreen settings come from the Companion; your mods do too, except those shown above as off for seeds."));
-        list.Width = 860; list.Height = 150;
-        list.Columns.Add("Hash", 100); list.Columns.Add("Seed", 90); list.Columns.Add("Flags from", 190);
-        list.Columns.Add("Made", 130); list.Columns.Add("Last played", 130); list.Columns.Add("Status", 200);
+        list.Width = D(860); list.Height = D(170);
+        list.Columns.Add("Hash", D(100)); list.Columns.Add("Seed", D(90)); list.Columns.Add("Flags from", D(190));
+        list.Columns.Add("Made", D(130)); list.Columns.Add("Last played", D(130)); list.Columns.Add("Status", D(200));
         list.SelectedIndexChanged += (_, _) => UpdateButtons();
         list.DoubleClick += (_, _) => { if (play.Enabled) _ = PlayAsync(); };
         root.Controls.Add(list);
@@ -128,7 +135,7 @@ public sealed class RandomizerForm : Form
         var credit = new LinkLabel
         {
             Text = "Randomizer: Final Fantasy Mystic Quest Randomizer by wildham and contributors (MIT). www.ffmqrando.net · github.com/wildham0/FFMQRando",
-            AutoSize = true, MaximumSize = new Size(860, 0), Margin = new Padding(0, 14, 0, 0),
+            AutoSize = true, MaximumSize = new Size(D(860), 0), Margin = new Padding(0, D(14), 0, 0),
         };
         credit.Links.Add(credit.Text.IndexOf("www.ffmqrando.net", StringComparison.Ordinal), "www.ffmqrando.net".Length, "https://www.ffmqrando.net/");
         credit.Links.Add(credit.Text.IndexOf("github.com", StringComparison.Ordinal), "github.com/wildham0/FFMQRando".Length, "https://github.com/wildham0/FFMQRando");
@@ -136,8 +143,13 @@ public sealed class RandomizerForm : Form
         root.Controls.Add(credit);
     }
 
-    private static Label Heading(string text) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI Semibold", 13f), Margin = new Padding(0, 10, 0, 4) };
-    private static Label Note(string text) => new() { Text = text, AutoSize = true, MaximumSize = new Size(860, 0), Margin = new Padding(0, 0, 0, 2) };
+    /// <summary>A size written at 100% scaling, in this screen's pixels.</summary>
+    private int D(int pixels) => LogicalToDeviceUnits(pixels);
+    /// <summary>The window's one column (tests scroll it to the end).</summary>
+    internal TableLayoutPanel Body { get; private set; } = null!;
+
+    private Label Heading(string text) => new() { Text = text, AutoSize = true, Font = new Font(Font.FontFamily, Font.Size * 1.35f, FontStyle.Bold), Margin = new Padding(0, D(10), 0, D(4)) };
+    private Label Note(string text) => new() { Text = text, AutoSize = true, MaximumSize = new Size(D(860), 0), Margin = new Padding(0, 0, 0, D(2)) };
 
     private static FlowLayoutPanel Flow(params Control[] controls)
     {
@@ -146,17 +158,18 @@ public sealed class RandomizerForm : Form
         return flow;
     }
 
-    private static void AddRow(TableLayoutPanel grid, string label, Control control, string? tip)
+    private void AddRow(TableLayoutPanel grid, string label, Control control, string? tip)
     {
         var row = grid.RowCount++;
-        grid.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(0, 7, 8, 0) }, 0, row);
+        grid.Controls.Add(new Label { Text = label, AutoSize = true, MinimumSize = new Size(D(110), 0), Margin = new Padding(0, D(3), D(8), D(3)), Anchor = AnchorStyles.Left }, 0, row);
+        control.Anchor = AnchorStyles.Left;
         grid.Controls.Add(control, 1, row);
     }
 
-    private static void Setup(Button button, string text, EventHandler click)
+    private void Setup(Button button, string text, EventHandler click)
     {
         button.Text = text; button.AutoSize = true; button.FlatStyle = FlatStyle.Flat; button.Cursor = Cursors.Hand;
-        button.Margin = new Padding(0, 3, 8, 3);
+        button.Margin = new Padding(0, D(3), D(8), D(3));
         button.Click += click;
     }
 

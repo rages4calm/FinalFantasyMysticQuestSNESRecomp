@@ -33,17 +33,18 @@ internal sealed class UpdateForm : Form
         this.installDirectory = installDirectory; result = known;
         Text = "Final Fantasy Mystic Quest · Update";
         BackColor = Background; ForeColor = TextColor; Font = new Font("Segoe UI", 11);
-        AutoScaleMode = AutoScaleMode.Dpi; ClientSize = new Size(780, 640); MinimumSize = new Size(700, 560);
+        // Pixel sizes are written at 100% and scaled to the screen (D): fonts grow at 125-150%, fixed rows would not.
+        ClientSize = new Size(D(780), D(640)); MinimumSize = new Size(D(700), D(560));
         StartPosition = FormStartPosition.CenterParent;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(30, 24, 30, 22) };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7, Padding = new Padding(D(30), D(24), D(30), D(22)) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        foreach (var height in new[] { 74f, 70f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+        foreach (var height in new[] { 74, 70 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, D(height)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        foreach (var height in new[] { 30f, 52f, 36f, 54f }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
+        foreach (var height in new[] { 30, 52, 36, 54 }) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, D(height)));
         Controls.Add(layout);
 
         var heading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
-        heading.RowStyles.Add(new RowStyle(SizeType.Absolute, 43)); heading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        heading.RowStyles.Add(new RowStyle(SizeType.Absolute, D(43))); heading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         heading.Controls.Add(Label("Updates", 23, Accent, FontStyle.Bold), 0, 0);
         var current = UpdateService.CurrentVersion(installDirectory);
         var where = Label($"This build: {current?.ToString() ?? "unknown"} · {installDirectory}", 10, Muted); where.AutoEllipsis = true;
@@ -54,24 +55,24 @@ internal sealed class UpdateForm : Form
 
         notes.Dock = DockStyle.Fill; notes.Multiline = true; notes.ReadOnly = true; notes.ScrollBars = ScrollBars.Vertical; notes.WordWrap = true;
         notes.BackColor = Surface; notes.ForeColor = TextColor; notes.BorderStyle = BorderStyle.None; notes.Font = new Font("Segoe UI", 10);
-        notes.AccessibleName = "What's new in this release"; notes.Margin = new Padding(0, 0, 0, 10);
+        notes.AccessibleName = "What's new in this release"; notes.Margin = new Padding(0, 0, 0, D(10));
         layout.Controls.Add(notes, 0, 2);
 
-        progress.Dock = DockStyle.Fill; progress.Margin = new Padding(0, 4, 0, 4); progress.AccessibleName = "Update progress"; layout.Controls.Add(progress, 0, 3);
+        progress.Dock = DockStyle.Fill; progress.Margin = new Padding(0, D(4), 0, D(4)); progress.AccessibleName = "Update progress"; layout.Controls.Add(progress, 0, 3);
         status.Dock = DockStyle.Fill; status.ForeColor = Muted; status.Font = new Font("Segoe UI", 10); status.UseMnemonic = false; status.Margin = Padding.Empty;
         status.Text = "Updates install beside this folder. Your saves, settings, screenshots and soundtrack come along; this build stays usable until the new one is ready.";
         layout.Controls.Add(status, 0, 4);
 
         checkOnStart.Text = "Check for updates when the launcher starts"; checkOnStart.AutoSize = true; checkOnStart.ForeColor = Muted;
-        checkOnStart.Checked = UpdateService.ReadCheckOnStart(installDirectory); checkOnStart.Margin = new Padding(0, 6, 0, 0);
+        checkOnStart.Checked = UpdateService.ReadCheckOnStart(installDirectory); checkOnStart.Margin = new Padding(0, D(6), 0, 0);
         checkOnStart.CheckedChanged += (_, _) => { try { UpdateService.WriteCheckOnStart(installDirectory, checkOnStart.Checked); } catch (Exception ex) { Report("Could not save that choice: " + ex.Message, true); } };
         layout.Controls.Add(checkOnStart, 0, 5);
 
         var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Margin = Padding.Empty };
-        close = Button("Close", Close, 100); close.Margin = new Padding(12, 0, 0, 0);
-        cancel = Button("Cancel", () => operation?.Cancel(), 110); cancel.Margin = new Padding(12, 0, 0, 0);
-        update = Button("Update", StartUpdate, 150, true); update.Margin = new Padding(12, 0, 0, 0);
-        check = Button("Check again", () => _ = CheckAsync(), 150); check.Margin = Padding.Empty;
+        close = Button("Close", Close, D(100)); close.Margin = new Padding(D(12), 0, 0, 0);
+        cancel = Button("Cancel", () => operation?.Cancel(), D(110)); cancel.Margin = new Padding(D(12), 0, 0, 0);
+        update = Button("Update", StartUpdate, D(150), true); update.Margin = new Padding(D(12), 0, 0, 0);
+        check = Button("Check again", () => _ = CheckAsync(), D(150)); check.Margin = Padding.Empty;
         close.Name = "update.close"; cancel.Name = "update.cancel"; update.Name = "update.install"; check.Name = "update.check";
         footer.Controls.AddRange(new Control[] { close, cancel, update, check }); layout.Controls.Add(footer, 0, 6);
         AcceptButton = update;
@@ -84,9 +85,10 @@ internal sealed class UpdateForm : Form
     private static Label Label(string text, float size, Color color, FontStyle style = FontStyle.Regular) => new() {
         Text = text, Font = new Font("Segoe UI", size, style), ForeColor = color, Dock = DockStyle.Fill, AutoSize = false, UseMnemonic = false, Margin = Padding.Empty
     };
-    private static Button Button(string text, Action action, int width, bool primary = false)
+    private int D(int pixels) => LogicalToDeviceUnits(pixels);
+    private Button Button(string text, Action action, int width, bool primary = false)
     {
-        var button = new Button { Text = text, Width = width, Height = 43, FlatStyle = FlatStyle.Flat, BackColor = primary ? Accent : Surface,
+        var button = new Button { Text = text, Width = width, Height = D(43), FlatStyle = FlatStyle.Flat, BackColor = primary ? Accent : Surface,
             ForeColor = primary ? Background : TextColor, Font = new Font("Segoe UI", 10, FontStyle.Bold), Cursor = Cursors.Hand, UseMnemonic = false };
         button.FlatAppearance.BorderColor = primary ? Accent : Color.FromArgb(64, 81, 92);
         button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(227, 194, 121) : Color.FromArgb(38, 57, 70);

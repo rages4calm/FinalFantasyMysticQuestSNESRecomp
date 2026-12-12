@@ -72,6 +72,8 @@ extern int snes_frame_counter;
 
 static int s_aspect = SNES_WIDESCREEN_FIT;
 static int s_log = -1;
+/* The one-plane map's void metatile this frame (-1: none); see WrapAxes. */
+static int s_map_void = -1;
 /* World zoom out, percent (100, 125, 150): see "zoomed-out field" below. */
 static int s_zoom = 100;
 static int s_zoom_frame;      /* the frame size asked for is zoomed */
@@ -857,19 +859,38 @@ static int WalkCell(unsigned i, unsigned flag)
 static int s_narrow[2];
 static void WrapAxes(unsigned w, unsigned h, unsigned flag)
 {
-    s_wrap_axis[0] = s_wrap_axis[1] = 0;
+    s_wrap_axis[0] = s_wrap_axis[1] = 0; s_map_void = -1;
     if (Ram(0x0E91) == 0) return;   /* the world map: its cells are terrain, not walkability */
+    /* One plane ($1A4C = 0): the blank metatile much of the map is made of is
+     * the void around the place, even where its attribute says floor. Doom
+     * Castle 7F's map has two columns of it at each side; counted as floor
+     * across the seam, the room wrapped and its own east wall stood in the
+     * west margin at 16:9, a slab beside black (2026-12-12, issue #3). */
+    int v = -1;
+    if (Src(0x1A4C) == 0) {
+        static unsigned all_n[128];
+        memset(all_n, 0, sizeof all_n);
+        for (unsigned k = 0; k < w * h; k++) {
+            const unsigned c = Src(0x18000 + k);
+            if (!((c ^ flag) & 0x80)) all_n[c & 0x7F]++;
+        }
+        for (unsigned k = 0; k < 128; k++)
+            if (all_n[k] * 8 >= w * h && (v < 0 || all_n[k] > all_n[v]) && MetatileBlank(k) == 1) v = (int)k;
+    }
+    s_map_void = v;
+#define WRAP_WALK(i) (WalkCell((i), flag) && (v < 0 || (int)(Src(0x18000 + ((i) & 0x7FFF)) & 0x7F) != v))
     for (int vert = 0; vert < 2; vert++) {
         if (s_narrow[vert]) continue;
         const unsigned n = vert ? w : h;
         unsigned run = 0, best = 0;
         for (unsigned k = 0; k < n; k++) {
-            const int both = vert ? WalkCell(k, flag) && WalkCell((h - 1) * w + k, flag)
-                                  : WalkCell(k * w, flag) && WalkCell(k * w + w - 1, flag);
+            const int both = vert ? WRAP_WALK(k) && WRAP_WALK((h - 1) * w + k)
+                                  : WRAP_WALK(k * w) && WRAP_WALK(k * w + w - 1);
             run = both ? run + 1 : 0;
             if (run > best) best = run;
         }
         s_wrap_axis[vert] = best >= 2;
+#undef WRAP_WALK
     }
 }
 static int EdgeDepth(int over) { return over <= 0 ? 0 : (over + 7) & ~7; }
@@ -1177,7 +1198,11 @@ static void FoldPixel(int layer, uint32_t *px, uint32_t *py)
             /* Drawn as the seam line draws in that column (row): its cells
              * may be another level's, which the room shows as its rock. */
             const int cx = ux >> 4, cy = uy >> 4;
-            const int (*to)[2] = s_bg2_wide ? s_seam_keep : s_seam_inner;
+            /* Not on a one-plane map with a void metatile: blank there is
+             * the void, and repeating the last solid column put a column of
+             * Doom Castle 7F's wall in the black beside the picture at 16:9
+             * (2026-12-12, issue #3). */
+            const int (*to)[2] = s_bg2_wide || s_map_void >= 0 ? s_seam_keep : s_seam_inner;
             if ((cx >= 0 || s_seam_edge[0][0]) && (cx < w >> 4 || s_seam_edge[0][1])) {
                 if (cx < to[0][0]) *px = (uint32_t)(s_bias.bias_x + to[0][0] * 16 + (ux & 15));
                 else if (cx > to[0][1]) *px = (uint32_t)(s_bias.bias_x + to[0][1] * 16 + (ux & 15));
@@ -1634,7 +1659,7 @@ static void FieldPolicy(void)
          * playtest 2, marks 19, 20). */
         s_view_lo[1] = cam_y + 8; s_view_hi[1] = cam_y + 176;
         s_trunk_room = Ram(0x1A4C) == 8;
-        if (s_edge_on) EdgeFillers();
+        if (s_edge_on) EdgeFillers(); else s_map_void = -1;
         if (!s_frozen) RowLevels(cam_x, cam_y);
         for (int layer = 0; layer < 1 + second; layer++) {
             const int x = layer ? cam1_x : cam_x, y = layer ? cam1_y : cam_y;

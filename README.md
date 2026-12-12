@@ -29,6 +29,11 @@ conversations before it ships, but this is still a test release. If something lo
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.5.1
+
+- **Randomizer flags window fixed:** every flag can be scrolled into view again, at any Windows display scaling.
+- **Widescreen:** no more wall floating in the margin in Doom Castle 7F at 16:9.
+
 ### What's new in 0.5.0
 
 - **The Randomizer is built in.** The official

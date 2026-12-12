@@ -973,12 +973,53 @@ internal static class Program
             f.DrawToBitmap(bitmap, new System.Drawing.Rectangle(0, 0, f.Width, f.Height));
             bitmap.Save(Path.Combine(shots, name + ".png"), System.Drawing.Imaging.ImageFormat.Png);
         }
-        using (var window = new RandomizerForm(() => (folder, ""), owner)) Shot(window, "randomizer");
-        using (var flags = new RandoOptionsForm(RandoGenerator.ReadFlags("OIwwGolut0gJ"), owner)) Shot(flags, "randomizer-flags");
-        using (var cosmetics = new RandoCosmeticsForm(new Dictionary<string, string>(), owner)) Shot(cosmetics, "randomizer-cosmetics");
+        using (var window = new RandomizerForm(() => (folder, ""), owner)) { Shot(window, "randomizer"); Reachable(window, window.Body, "randomizer window"); }
+        using (var flags = new RandoOptionsForm(RandoGenerator.ReadFlags("OIwwGolut0gJ"), owner)) { Shot(flags, "randomizer-flags"); Reachable(flags, flags.Body, "flag editor"); }
+        using (var cosmetics = new RandoCosmeticsForm(new Dictionary<string, string>(), owner)) { Shot(cosmetics, "randomizer-cosmetics"); Reachable(cosmetics, cosmetics.Body, "cosmetics"); }
+        // A streamer at 125-150% display scaling could not scroll to the last flags: text grows there while fixed
+        // pixel sizes did not. The same windows with 1.5x text must still reach every row.
+        var normal = owner.Font;
+        owner.Font = new System.Drawing.Font(normal.FontFamily, normal.Size * 1.5f);
+        using (var window = new RandomizerForm(() => (folder, ""), owner)) Reachable(window, window.Body, "randomizer window, 1.5x text");
+        using (var flags = new RandoOptionsForm(RandoGenerator.ReadFlags("OIwwGolut0gJ"), owner)) { Shot(flags, "randomizer-flags-150"); Reachable(flags, flags.Body, "flag editor, 1.5x text"); }
+        using (var cosmetics = new RandoCosmeticsForm(new Dictionary<string, string>(), owner)) Reachable(cosmetics, cosmetics.Body, "cosmetics, 1.5x text");
+        owner.Font = normal;
         owner.Navigate("play");
         Application.DoEvents();
         Shot(owner, "companion-play");
+    }
+
+    /// <summary>Scrolled to the end, every visible row of a scrolling window is inside the view, which ends above
+    /// the window's button bar; and no label runs into the control beside it.</summary>
+    private static void Reachable(Form f, TableLayoutPanel body, string what)
+    {
+        f.StartPosition = FormStartPosition.Manual;
+        f.Location = new System.Drawing.Point(-20000, -20000);
+        f.ShowInTaskbar = false;
+        f.Opacity = 0;
+        ShowWindow(f.Handle, 4 /* SW_SHOWNOACTIVATE */);
+        f.PerformLayout();
+        for (var i = 0; i < 3; i++) Application.DoEvents();
+        var screen = Screen.PrimaryScreen!.WorkingArea;
+        Check(f.Width <= screen.Width && f.Height <= screen.Height, $"{what}: fits the screen ({f.Size} in {screen.Size})");
+        var scroller = (ScrollableControl)body.Parent!;
+        scroller.AutoScrollPosition = new System.Drawing.Point(0, body.Height + 1000);
+        for (var i = 0; i < 3; i++) Application.DoEvents();
+        var view = scroller.ClientRectangle;
+        var rows = body.Controls.Cast<Control>().Where(c => c.Visible).ToList();
+        Check(rows.Count > 0, what + ": has rows");
+        var lowest = rows.Max(c => scroller.PointToClient(body.PointToScreen(new System.Drawing.Point(0, c.Bottom))).Y);
+        Check(lowest <= view.Bottom, $"{what}: the last row ends at {lowest}, inside the view ({view.Bottom}) when scrolled to the end");
+        foreach (Control other in f.Controls)
+            if (other != scroller && other.Visible && other.Dock == DockStyle.Bottom)
+                Check(scroller.Bottom <= other.Top, $"{what}: the list ends above the button bar ({scroller.Bottom} > {other.Top})");
+        for (var row = 0; row < body.RowCount; row++)
+        {
+            var left = body.GetControlFromPosition(0, row); var right = body.GetControlFromPosition(1, row);
+            if (left is null || right is null || left == right || !left.Visible || !right.Visible) continue;
+            Check(left.Right <= right.Left, $"{what}: '{left.Text}' does not run into its control");
+        }
+        f.Hide();
     }
 
     private static void RealSetupBuild()

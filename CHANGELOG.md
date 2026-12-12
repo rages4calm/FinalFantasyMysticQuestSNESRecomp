@@ -4,6 +4,12 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## [0.5.1](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.1) — 2026-12-12 — fixes for the Randomizer flags window and Doom Castle widescreen
+
+- **Randomizer flags window: the last flags can be reached again.** The flag list scrolled underneath the OK / Cancel bar, so the bottom rows (such as Mystery Flags) were cut off, worst with Windows display scaling at 125% or 150%. Every Randomizer window, and the Update window, now scales with the screen, fits on it, and scrolls all the way to its last row.
+- **Widescreen: no wall floating in the margin in Doom Castle 7F** ([#3](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/3)). At 16:9 the room's own east wall was drawn again as a slab in the west margin, with black between. The black around Doom Castle's floors now stays black.
+- **Doom Castle 4F** ([#4](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/4)): rechecked door by door at 16:9 from a real save. The bar left after a door was already fixed in 0.5.0 and stays fixed.
+
 ## [0.5.0](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.0) — 2026-12-12 — the Randomizer, smarter allies, smooth songs
 
 #### The Randomizer is built in
