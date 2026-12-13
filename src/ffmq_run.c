@@ -79,9 +79,10 @@ extern Snes *g_snes;
 enum { kRunSpeed = 2 };
 static uint16_t s_mask = 0x004; /* runner pad order: B=1 Y=2 SELECT=4 ... */
 static int s_trigger = 1;      /* -1 none, 0 L2, 1 R2 (player 1's controller) */
-/* $1928 holds our speed; the counter seen at the previous frame. */
-typedef struct { int ours; int prev; int armed; uint16_t prev_pad; int comp; } RunState;
-static RunState s_run = {0, -1, 0, 0, 0};
+/* $1928 holds our speed; the counter seen at the previous frame; the doorway
+ * redraw's row counter $1991 at the previous frame. */
+typedef struct { int ours; int prev; int armed; uint16_t prev_pad; int comp; uint16_t prev_rows; } RunState;
+static RunState s_run = {0, -1, 0, 0, 0, 0};
 static const char *s_name = "R2";
 
 void FfmqRunInitialize(void) {
@@ -136,8 +137,10 @@ void FfmqRunBeforeFrame(void) {
     uint8_t speed = g_ram[0x1928], counter = g_ram[0x1926];
     const int prev = st->prev;
     const uint16_t prev_pad = st->prev_pad;
+    const uint16_t rows = (uint16_t)(g_ram[0x1991] | g_ram[0x1992] << 8), prev_rows = st->prev_rows;
     st->prev = counter;
     st->prev_pad = pad;
+    st->prev_rows = rows;
     if (st->comp) {
         /* The frame after a make-up frame (below): back to walking speed. */
         if (speed == 0) g_ram[0x1928] = 1;
@@ -168,6 +171,13 @@ void FfmqRunBeforeFrame(void) {
          * before (the one that started the step), so that frame's buttons
          * count too: a press that ends as the step begins still arms it. */
         st->armed = g_ram[0x1929] == 0 && facing < 4 && ((pad | prev_pad) & kFacingBit[facing]);
+        /* A doorway that redraws the screen (the step loop at $01:93C8, e.g.
+         * Doom Castle 4F's guard room): the step sets $1991 = 10 and draws
+         * one 16-pixel row a frame, counting it down, while $1926 falls by
+         * the speed. Walking gives it 16 frames for its 11 rows; a run step
+         * has 9, so the last rows were never drawn and stayed from the view
+         * before, a band across the room (issue #4). That step walks. */
+        if (prev_rows == 0x000A && rows == 0x0009) st->armed = 0;
     } else if (st->armed && (g_ram[0x1929] != 0 || counter > 0x0E || prev - counter < 1 || prev - counter > 2)) {
         st->armed = 0;   /* the step ended, or something else owns $1926 now */
     }

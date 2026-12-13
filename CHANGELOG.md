@@ -4,6 +4,10 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## [0.5.2](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.2) — 2026-12-13 — running through Doom Castle's doors
+
+- **No more band across the room after running through a door** ([#4](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/4)). Some doors, such as the ones into Doom Castle 4F's small rooms, redraw the screen one row per frame while you step through them. A running step was too short for every row to be drawn, so a band of the previous view stayed across the room. It happened at every aspect ratio, not only widescreen. Steps through those doors now go at walking speed, and running picks up again on the next step. All fourteen doors on 4F were walked running at 16:9 and 4:3 to check.
+
 ## [0.5.1](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.1) — 2026-12-12 — fixes for the Randomizer flags window and Doom Castle widescreen
 
 - **Randomizer flags window: the last flags can be reached again.** The flag list scrolled underneath the OK / Cancel bar, so the bottom rows (such as Mystery Flags) were cut off, worst with Windows display scaling at 125% or 150%. Every Randomizer window, and the Update window, now scales with the screen, fits on it, and scrolls all the way to its last row.
