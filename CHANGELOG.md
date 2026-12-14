@@ -4,6 +4,12 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## [0.5.3](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.3) — 2026-12-14 — jukebox
+
+- **Jukebox** ([#5](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/5)). The in-game settings menu (Esc, or Select+L on a controller) has a new MUSIC section. Its JUKEBOX row shows the song that is playing; pick any of the game's 26 songs and it plays when you close the menu. It goes through the game's own music player, so with a music pack installed you hear the pack's version, and without one the original. The song plays until the game changes the music itself, in a new area or a battle.
+- **Controller shortcuts listed in the README:** Select+L for settings, Select+R for the save state menu, hold R2 to run.
+- **MUSIC.md:** the zeldix.net link to the music packs points at the thread's current address.
+
 ## [0.5.2](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.2) — 2026-12-13 — running through Doom Castle's doors
 
 - **No more band across the room after running through a door** ([#4](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/4)). Some doors, such as the ones into Doom Castle 4F's small rooms, redraw the screen one row per frame while you step through them. A running step was too short for every row to be drawn, so a band of the previous view stayed across the room. It happened at every aspect ratio, not only widescreen. Steps through those doors now go at walking speed, and running picks up again on the next step. All fourteen doors on 4F were walked running at 16:9 and 4:3 to check.

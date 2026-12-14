@@ -29,6 +29,11 @@ conversations before it ships, but this is still a test release. If something lo
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.5.3
+
+- **Jukebox:** a new MUSIC row in the in-game settings menu (Esc, or Select+L on a controller) plays any of the game's 26 songs, from your music pack if one is installed.
+- **Controller shortcuts** are now listed next to the keyboard keys below.
+
 ### What's new in 0.5.2
 
 - **Running through doors:** the band of the previous view left across a room after running through some doors (Doom Castle 4F) is gone.
@@ -228,17 +233,17 @@ follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
 
 ### Default keys
 
-| Key | Action |
-|---|---|
-| Esc | Settings menu (Select+L on a controller) |
-| Hold Right Shift | Run (hold R2 on a controller) |
-| Alt+Enter | Fullscreen |
-| F1–F10 / Shift+F1–F10 | Load / save state |
-| F11 | Save state menu |
-| Backspace | Rewind |
-| Tab | Turbo |
-| Ctrl+R | Reset |
-| Print Screen | Screenshot |
+| Key | Controller | Action |
+|---|---|---|
+| Esc | Select+L | Settings menu (mods, cheats, view, jukebox) |
+| Hold Right Shift | Hold R2 | Run |
+| Alt+Enter | | Fullscreen |
+| F1–F10 / Shift+F1–F10 | | Load / save state |
+| F11 | Select+R | Save state menu |
+| Backspace | | Rewind |
+| Tab | | Turbo |
+| Ctrl+R | | Reset |
+| Print Screen | | Screenshot |
 
 ## Build from source
 

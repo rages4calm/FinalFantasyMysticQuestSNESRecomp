@@ -11,7 +11,7 @@ you import a pack.
 ## 1. Get a pack
 
 FFMQ packs are listed in the zeldix.net forum thread
-**"Final Fantasy - Mystic Quest"** (<https://www.zeldix.net/t2045>), under
+**"Final Fantasy - Mystic Quest"** (<https://www.zeldix.net/t2045-final-fantasy-mystic-quest>), under
 "PCM Packs" in the first post:
 
 | Pack | Download | Notes |
@@ -83,6 +83,13 @@ plays once; the others loop.
 | 11 | Middle tower | 24 | Title screen |
 | 12 | Doom Castle | 25 | Ending |
 | 13 | Forest | 26 | Crystal restored |
+
+## Jukebox
+
+To listen to any song, open the in-game settings menu (Esc, or Select+L on a
+controller) and pick it on the MUSIC section's JUKEBOX row. It plays when you
+close the menu: the pack's track if one is installed, the original otherwise,
+until the game changes the music in a new area or a battle.
 
 ## Notes
 

@@ -45,6 +45,7 @@
 
 static void AddSaveRows(void);
 static void AddViewRows(void);
+static void AddMusicRows(void);
 
 enum { kMaxPackages = 16, kMaxFeatures = 48, kMaxOptions = 48, kMaxChoices = 12 };
 
@@ -307,6 +308,7 @@ void FfmqSettingsInstall(void)
         snes_settings_menu_add(&it);
         AddOptions(fi, &info);
     }
+    AddMusicRows();
     AddViewRows();
     AddSaveRows();
     fprintf(stderr, "[ffmq_settings] %d mod features, %d options in the settings menu\n",
@@ -445,5 +447,59 @@ static void AddViewRows(void)
     it.dimmed = ZoomDimmed;
     it.help = "SHOWS MORE OF THE MAP AROUND YOU IN TOWNS, DUNGEONS AND ON THE WORLD MAP. "
               "NEEDS WIDESCREEN. MENUS AND BATTLES STAY THEIR NORMAL SIZE.";
+    snes_settings_menu_add(&it);
+}
+
+/* ---- jukebox ---------------------------------------------------------------
+ * The game polls a sound mailbox every frame ($00:9273, D = $0500): a song id
+ * in $0500 ($FF = empty) is sent to the sound driver ($0D:8004 command 01),
+ * which keeps the playing song in $0605. Picking a song here puts its id in
+ * the mailbox, so it starts when the menu closes and the game runs again,
+ * through the game's own path: a music pack's track if one is installed
+ * (src/ffmq_qol.c), the original SPC song otherwise. It plays until the game
+ * changes the music itself (a new area, a battle). Song ids and names as in
+ * docs/MUSIC.md. */
+static const char *const kSongNames[] = {
+    "BATTLE 1", "BATTLE 2", "BATTLE 3", "VICTORY", "WORLD MAP", "FOSSIL LABYRINTH",
+    "ICE DUNGEON", "LAVA DOME", "PAZUZU'S TOWER", "WATERFALL AND DUNGEONS", "MIDDLE TOWER",
+    "DOOM CASTLE", "FOREST", "PHOEBE'S CUTSCENE", "FORESTA", "FORESTA (2)", "FAERIA TOWN",
+    "WINDARIA TOWN", "ROCK 'N' ROLL", "ROCK THEME", "PARTY MEMBER JOINS", "PARTY DEFEATED",
+    "HURRY UP", "TITLE SCREEN", "ENDING", "CRYSTAL RESTORED",
+};
+enum { kSongCount = sizeof kSongNames / sizeof kSongNames[0],
+       kSongMailbox = 0x0500, kSongPlaying = 0x0605 };
+
+static int JukeboxGet(void *ud)
+{
+    (void)ud;
+    const unsigned pending = g_ram[kSongMailbox], playing = g_ram[kSongPlaying];
+    const unsigned song = pending >= 1 && pending <= kSongCount ? pending : playing;
+    return song >= 1 && song <= kSongCount ? (int)song - 1 : 0;
+}
+
+static void JukeboxSet(void *ud, int value)
+{
+    (void)ud;
+    if (value < 0 || value >= kSongCount) return;
+    g_ram[kSongMailbox] = (uint8_t)(value + 1);
+}
+
+static void AddMusicRows(void)
+{
+    SnesSettingItem it;
+    memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Header;
+    it.label = "MUSIC";
+    snes_settings_menu_add(&it);
+    memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Choice;
+    it.label = "JUKEBOX";
+    it.get = JukeboxGet;
+    it.set = JukeboxSet;
+    it.choices = kSongNames;
+    it.count = kSongCount;
+    it.help = "SHOWS THE SONG THAT IS PLAYING. PICK ANOTHER AND IT PLAYS WHEN YOU CLOSE THIS MENU, "
+              "FROM YOUR MUSIC PACK IF ONE IS INSTALLED. IT PLAYS UNTIL THE GAME CHANGES THE MUSIC "
+              "(A NEW AREA OR A BATTLE).";
     snes_settings_menu_add(&it);
 }
