@@ -29,6 +29,11 @@ conversations before it ships, but this is still a test release. If something lo
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.5.4
+
+- **Music player:** settings menu → MUSIC → MUSIC PLAYER opens a screen with the whole soundtrack, like the Pixel Remasters' music player. Play any song, or all of them in order; close it and the game carries on exactly where it was.
+- **Widescreen:** the one-pixel step at the top of both side areas at 16:9 (world zoom off) is gone.
+
 ### What's new in 0.5.3
 
 - **Jukebox:** a new MUSIC row in the in-game settings menu (Esc, or Select+L on a controller) plays any of the game's 26 songs, from your music pack if one is installed.
@@ -235,7 +240,7 @@ follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
 
 | Key | Controller | Action |
 |---|---|---|
-| Esc | Select+L | Settings menu (mods, cheats, view, jukebox) |
+| Esc | Select+L | Settings menu (mods, cheats, view, music player) |
 | Hold Right Shift | Hold R2 | Run |
 | Alt+Enter | | Fullscreen |
 | F1–F10 / Shift+F1–F10 | | Load / save state |

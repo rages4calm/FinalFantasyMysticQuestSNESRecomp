@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include "host_main.h"
 #include "game_rtl.h"
+#include "ffmq_jukebox.h"
 #include "ffmq_settings.h"
 #include "ffmq_widescreen.h"
 #include "snesrecomp_rom_identity.h"  /* generated from rom_identity.txt */
@@ -83,7 +84,7 @@ static const SnesDesktopHostGame kGameHost = {
     .native_widescreen   = 1,
     .widescreen_mod      = FfmqWideMod,
     .prepare_frame       = FfmqWidePrepareFrame,
-    .draw_frame          = FfmqWideDrawFrame,
+    .draw_frame          = FfmqDrawFrame,   /* widescreen, then the music player */
     .after_config        = FfmqWideAfterConfig,
     /* In-game settings over the frozen game: Escape, or Select+L on a pad
      * (src/ffmq_settings.c lists the mods and cheats there). */

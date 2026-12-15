@@ -2052,6 +2052,18 @@ void FfmqWideDrawPpuFrame(void)
             memset(row, 0, sizeof(uint32_t) * (size_t)budget);
             memset(row + budget + 256, 0, sizeof(uint32_t) * (size_t)budget);
         }
+    /* Line 7: FFMQ force-blanks lines 0-7 and its IRQ at VTIME 7 turns the
+     * display on partway into line 7, so the native picture has a row 7 but
+     * the margins (widened from line 8, where the picture is proven) do not.
+     * That left a one-pixel step at the top of both margins (#6). Blank the
+     * native span of that row too while the margins beside it are blank. */
+    if (g_ppu->renderBuffer && (g_ppu->extraLeftCur || g_ppu->extraRightCur) && !s_ending) {
+        const int cut = kFirstLine - 1;
+        uint32_t *row = (uint32_t *)&g_ppu->renderBuffer[(size_t)cut * g_ppu->renderPitch];
+        int blank = 1;
+        for (int x = 0; x < budget && blank; x++) blank = !(row[x] & 0xFFFFFF) && !(row[budget + 256 + x] & 0xFFFFFF);
+        if (blank) memset(row + budget, 0, sizeof(uint32_t) * 256);
+    }
 }
 
 /* ---- zoomed-out field (prototype) ----------------------------------------

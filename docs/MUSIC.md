@@ -84,12 +84,31 @@ plays once; the others loop.
 | 12 | Doom Castle | 25 | Ending |
 | 13 | Forest | 26 | Crystal restored |
 
-## Jukebox
+## Music player
 
-To listen to any song, open the in-game settings menu (Esc, or Select+L on a
-controller) and pick it on the MUSIC section's JUKEBOX row. It plays when you
-close the menu: the pack's track if one is installed, the original otherwise,
-until the game changes the music in a new area or a battle.
+To listen to the soundtrack, open the in-game settings menu (Esc, or Select+L on
+a controller) and pick **MUSIC PLAYER** in the MUSIC section.
+
+| Button | What it does |
+|---|---|
+| Up / Down | choose a song (Left / Right, L / R: a page) |
+| A | play it (A again on the playing song stops it) |
+| Y | Play All: every song in order, then round again |
+| B | back to the game |
+
+The list shows each song's length: what Play All plays of it, the intro and two
+passes of its loop (one pass of the world map's long loop). The playing song is
+marked in gold with its time. With a pack installed you hear its tracks; songs
+without a file play the original.
+
+Closing the player puts the game back exactly where it was, the area's song
+included, so it is safe to open anywhere, even in a battle. (The game keeps
+running underneath while it is open, because the game's own sound driver plays
+the songs; that time is simply undone.)
+
+**AREA SONG**, the row under it, changes the song playing in the game itself.
+It plays when you close the settings menu, until the game changes the music in a
+new area or a battle.
 
 ## Notes
 

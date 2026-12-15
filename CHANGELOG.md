@@ -4,6 +4,12 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## [0.5.4](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.4) — 2026-12-15 — music player
+
+- **Music player** ([#6](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/6)). In the in-game settings menu (Esc, or Select+L on a controller), MUSIC → MUSIC PLAYER opens a screen modelled on the Final Fantasy Pixel Remasters' music player: all 26 songs with their numbers and lengths, the one playing marked with its time, and a strip of the live game around the hero. A plays a song (A again stops it), Y turns Play All on, which plays every song in order, the intro and two passes of each loop, and B goes back to the game. With a music pack installed you hear the pack's tracks. Closing the player puts the game back exactly where it was, the area's song included, so it can be opened anywhere, even in a battle.
+- **AREA SONG:** 0.5.3's JUKEBOX row, which changes the song playing in the game itself, is now called AREA SONG so the two are not confused.
+- **Widescreen: straight top edge at 16:9** ([#6](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/6)). With World zoom out off, the top row of the picture started one pixel higher in the middle than in the two side areas. The game turns the screen on partway through that row, and the side areas are only drawn from the next one; the middle's partial row is now left dark like the side areas, so the top edge is straight across. At 125% and 150% zoom it already was.
+
 ## [0.5.3](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.3) — 2026-12-14 — jukebox
 
 - **Jukebox** ([#5](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/5)). The in-game settings menu (Esc, or Select+L on a controller) has a new MUSIC section. Its JUKEBOX row shows the song that is playing; pick any of the game's 26 songs and it plays when you close the menu. It goes through the game's own music player, so with a music pack installed you hear the pack's version, and without one the original. The song plays until the game changes the music itself, in a new area or a battle.

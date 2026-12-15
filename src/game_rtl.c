@@ -37,6 +37,7 @@
 #include "beam_frame_driver.h"
 #include "common_rtl.h"
 #include "ffmq_bridge.h"
+#include "ffmq_jukebox.h"
 #include "ffmq_playtest.h"
 #include "ffmq_run.h"
 #include "ffmq_widescreen.h"
@@ -220,4 +221,6 @@ const RtlGameInfo kGameInfo = {
     .on_state_loaded = &snes_beam_frame_driver_state_loaded,
     .snapshot_guard_identity = &snes_beam_frame_driver_state_identity,
     .snapshot_preflight = &snes_beam_frame_driver_state_preflight,
+    /* The music player (src/ffmq_jukebox.c) takes the controller while open. */
+    .frame_begin = &FfmqJukeboxFrameBegin,
 };

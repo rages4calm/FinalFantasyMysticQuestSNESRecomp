@@ -33,6 +33,7 @@
 #include <string.h>
 
 #include "ffmq_cheats.h"
+#include "ffmq_jukebox.h"
 #include "ffmq_ra.h"
 #include "ffmq_settings.h"
 #include "mod_runtime.h"
@@ -459,15 +460,8 @@ static void AddViewRows(void)
  * (src/ffmq_qol.c), the original SPC song otherwise. It plays until the game
  * changes the music itself (a new area, a battle). Song ids and names as in
  * docs/MUSIC.md. */
-static const char *const kSongNames[] = {
-    "BATTLE 1", "BATTLE 2", "BATTLE 3", "VICTORY", "WORLD MAP", "FOSSIL LABYRINTH",
-    "ICE DUNGEON", "LAVA DOME", "PAZUZU'S TOWER", "WATERFALL AND DUNGEONS", "MIDDLE TOWER",
-    "DOOM CASTLE", "FOREST", "PHOEBE'S CUTSCENE", "FORESTA", "FORESTA (2)", "FAERIA TOWN",
-    "WINDARIA TOWN", "ROCK 'N' ROLL", "ROCK THEME", "PARTY MEMBER JOINS", "PARTY DEFEATED",
-    "HURRY UP", "TITLE SCREEN", "ENDING", "CRYSTAL RESTORED",
-};
-enum { kSongCount = sizeof kSongNames / sizeof kSongNames[0],
-       kSongMailbox = 0x0500, kSongPlaying = 0x0605 };
+#define kSongNames g_ffmq_song_names
+enum { kSongCount = kFfmqSongCount, kSongMailbox = 0x0500, kSongPlaying = 0x0605 };
 
 static int JukeboxGet(void *ud)
 {
@@ -484,6 +478,13 @@ static void JukeboxSet(void *ud, int value)
     g_ram[kSongMailbox] = (uint8_t)(value + 1);
 }
 
+static void MusicPlayerOpen(void *ud)
+{
+    (void)ud;
+    FfmqJukeboxRequestOpen();
+    snes_settings_menu_close();
+}
+
 static void AddMusicRows(void)
 {
     SnesSettingItem it;
@@ -492,14 +493,20 @@ static void AddMusicRows(void)
     it.label = "MUSIC";
     snes_settings_menu_add(&it);
     memset(&it, 0, sizeof it);
+    it.kind = kSnesSetting_Action;
+    it.label = "MUSIC PLAYER";
+    it.action = MusicPlayerOpen;
+    it.help = "LISTEN TO THE SOUNDTRACK: ONE SONG, OR ALL OF THEM IN ORDER. B CLOSES IT AND "
+              "THE GAME CARRIES ON EXACTLY WHERE IT WAS.";
+    snes_settings_menu_add(&it);
+    memset(&it, 0, sizeof it);
     it.kind = kSnesSetting_Choice;
-    it.label = "JUKEBOX";
+    it.label = "AREA SONG";
     it.get = JukeboxGet;
     it.set = JukeboxSet;
     it.choices = kSongNames;
     it.count = kSongCount;
-    it.help = "SHOWS THE SONG THAT IS PLAYING. PICK ANOTHER AND IT PLAYS WHEN YOU CLOSE THIS MENU, "
-              "FROM YOUR MUSIC PACK IF ONE IS INSTALLED. IT PLAYS UNTIL THE GAME CHANGES THE MUSIC "
-              "(A NEW AREA OR A BATTLE).";
+    it.help = "THE SONG PLAYING NOW. PICK ANOTHER AND IT PLAYS HERE WHEN THIS MENU CLOSES, "
+              "UNTIL THE GAME CHANGES THE MUSIC (A NEW AREA OR A BATTLE).";
     snes_settings_menu_add(&it);
 }
