@@ -313,3 +313,8 @@ Neither covers the game itself, which is not distributed here.
 The randomizer in `third_party/FFMQRando` keeps its MIT license (`third_party/FFMQRando/LICENSE`).
 The shader presets in `assets/shaders` keep their own licenses, listed in `assets/shaders/_licenses`
 (Sharp, CRT, LCD and warm composite are CC0; xBRZ is GPL-3; HQx is LGPL-2.1).
+
+## Gaia Labs
+
+Prefer your games the old-fashioned way, with disassemblies and ROM hacks? Check out
+[**Gaia Labs**](https://discord.gg/kmcDSSrYXD), a friend's Discord.
