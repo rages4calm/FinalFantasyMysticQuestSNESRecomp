@@ -1660,7 +1660,7 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 - **M** is now "copy for agent" (P is Carl's `PauseDimmed`).
 - Judged legit after native compares: Doom Castle 4F's black squares (holes in the floor, also native), the Lava Dome's pit with stepping stones, Windia's cliff-top rock continuing past the map's right edge, loc $23's other corridors.
 
-## 2026-12-22: Linux, Companion 0.17.1, no setup program (branch `linux-companion`, not released)
+## 2026-12-22: Linux, Companion 0.17.1, no setup program (released as 0.6.0)
 
 - Why: a player on Linux could not finish setup through Proton. The old setup host shelled out to `curl.exe` and `tar.exe`, which Proton lacks (read from the code, not reproduced).
 - recomp-ui is out of the game, the build and the packages. The Companion is the only launcher, on both systems.
@@ -1668,5 +1668,5 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 - `launcher/desktop/` is the Linux launcher; `launcher/tests-desktop/` draws its windows headless.
 - `scripts/package_release.py windows-x64|linux-x64` replaces `package_release.sh`. The Windows zip has an empty `...Companion.dll` and the forwarder exe only because updaters up to 0.5.4 refuse a package without them; `SetupPack.RemoveOldPrograms` deletes both.
 - Linux packaging needs `FFMQ/.local/linux-tools` (deps, lib and sysroot of `cmake-clang-v1-linux-x64.zip`). `libSDL3.so.0` is linked from its static SDL (X11 only, no Wayland backend) so the launcher sees controllers.
-- snesrecomp: branch `ffmq/linux` (libcurl through dlopen, two CMake fixes). Push it before the game, or clones cannot fetch the submodule.
-- Checked on Windows: setup build and a seed build from the release zip, boot from power-on, Continue (frame identical to 0.5.4), updater, tools download. **Not run on Linux yet.**
+- snesrecomp: branch `ffmq/linux` (libcurl through dlopen, two CMake fixes). Pushed.
+- Checked on Windows: setup build and a seed build from the release zip, boot from power-on, Continue (frame identical to 0.5.4), updater, tools download. **Not played on a real Linux PC.** `.github/workflows/linux-check.yml` checks the Linux download on GitHub with a made-up ROM. No emulators on Carl's PC: it froze twice right after one started.

@@ -24,10 +24,16 @@ achievements, replacement music and a set of optional fixes on top. Built on the
 > (CRC32 `2c52c792`). See [Which ROM?](#which-rom) to check yours.
 
 **Status: public test builds.** The whole game is meant to be playable start to
-finish, and every build is checked against 101 rooms, all 17 boss fights and 244
-conversations before it ships, but this is still a test release. If something looks
+finish, and changes to the game itself are checked against 101 rooms, all 17 boss fights and
+244 conversations, but this is still a test release. If something looks
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
+
+### What's new in 0.6.0
+
+- **Linux:** there is now a native Linux download. It is new and has not been played on a real Linux PC yet, so please [report](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues) how it goes.
+- **Simpler Windows setup:** the launcher is one file, needs no .NET installed, and builds the game itself.
+- **New launcher look,** with the ROM chosen on the Play page.
 
 ### What's new in 0.5.4
 

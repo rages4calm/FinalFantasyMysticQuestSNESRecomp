@@ -4,9 +4,9 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
-## Unreleased — Linux, and a launcher that needs nothing installed
+## [0.6.0](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.6.0) — 2026-12-22 — Linux, and a launcher that needs nothing installed
 
-- **Linux:** a native Linux download, with the same launcher, Randomizer, music packs, RetroAchievements page and in-place updates. It builds the game from your ROM on your own PC, like the Windows one, and needs no Wine or Proton.
+- **Linux (new, needs testers):** a native Linux download, with the same launcher, Randomizer, music packs, RetroAchievements page and in-place updates. It builds the game from your ROM on your own PC, like the Windows one, and needs no Wine or Proton.
 - **The launcher builds the game itself.** The separate setup program is gone, and with it the need for Windows' own `curl` and `tar`.
 - **No .NET to install.** The Windows launcher is now one file with everything it needs inside.
 - **Companion Launcher 0.17.1:** the newer launcher design, with the ROM chosen on the Play page.
