@@ -18,7 +18,7 @@ port.
 
 - **The Companion from a release** (the Windows zip from the
   [releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases)), with **Run setup**
-  done once for the normal game. Seeds are built with the same setup program.
+  done once for the normal game. Seeds are built the same way.
 - **Your ROM**, the one the Companion already uses: *Final Fantasy - Mystic Quest (USA) (Rev 1)*. The randomizer
   also accepts the original USA 1.0 ROM and makes the same seeds from it.
 - About **1-2 minutes** to build each new seed, and about 30 MB of disk space per seed.
@@ -149,7 +149,7 @@ how a seed *runs* on this port to this project's
    with the current culture, so a Turkish or German Windows would otherwise change seeds).
 2. `RandoBuilder.Create` writes `seeds\<version>-<seed>-<flags hash>[-c<cosmetics hash>]\` with the ROM, logs
    and `seed.json`.
-3. `RandoBuilder.BuildAsync` builds the seed's game in `build-rando\` through the release's setup program
+3. `RandoBuilder.BuildAsync` builds the seed's game in `build-rando\` with the launcher's own builder (`SetupBuild.cs`)
    (`SetupPack.BuildAsync` with a *variant*: `SNESRECOMP_ROM_IDENTITY_FILE`, `SNESRECOMP_CFG_DIR`,
    `SNESRECOMP_GEN_DIR`, `SNESRECOMP_CMAKE_ARGS`, read by `snesrecomp/host/snesrecomp_codegen_host.c`):
    - `build-rando\rom_identity.txt` names the seed ROM's digests;

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Linux launcher (scripts/package_linux.sh). It also builds and runs on Windows, for testing. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>final-fantasy-mystic-quest.Companion</AssemblyName>
+    <RootNamespace>FinalFantasyMysticQuest.Companion</RootNamespace>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../VERSION').Trim())</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- SteamOS and small distributions ship without ICU, which .NET otherwise refuses to start without. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../*.cs" Exclude="../Program.cs;../SetupButton.cs;../UpdateForm.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Compile Include="../Randomizer/*.cs" Exclude="../Randomizer/RandomizerButton.cs;../Randomizer/RandomizerForm.cs;../Randomizer/RandoOptionsForm.cs;../Randomizer/RandoLayout.cs" Link="Randomizer/%(Filename)%(Extension)" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Avalonia" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.17.1]" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The official FFMQ Randomizer (third_party/FFMQRando/PIN.txt), for the Randomizer window. -->
+    <ProjectReference Include="../../third_party/FFMQRando/FFMQRandoLib.csproj" />
+    <EmbeddedResource Include="../../third_party/FFMQRando/presets/*.yaml" LogicalName="randomizer-preset.%(Filename).yaml" />
+    <None Include="../../third_party/FFMQRando/LICENSE" Link="randomizer-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="../../third_party/FFMQRando/LICENSE-THIRD-PARTY" Link="randomizer-LICENSE-THIRD-PARTY.txt" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

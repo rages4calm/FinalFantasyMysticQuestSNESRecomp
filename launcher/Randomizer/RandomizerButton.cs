@@ -21,11 +21,6 @@ public static class RandomizerButton
         window.Show(owner);
     }
 
-    public static LauncherTool Tool(Func<(string Folder, string Rom)> current) =>
-        new("randomizer.open", "Randomizer",
-            "Make a seed of the official FFMQ Randomizer (ffmqrando.net, version " + RandoGenerator.Version + "), build the game for it and play it. Each seed keeps its own saves.",
-            context => { Open(context.Owner as Form, current); return Task.CompletedTask; }, RequiresCleanDraft: false);
-
     private static void Watch(Control control, Companion.Launcher.Windows.LauncherForm form, Func<(string, string)> current)
     {
         control.ControlAdded += (_, e) => Found(e.Control, form, current);

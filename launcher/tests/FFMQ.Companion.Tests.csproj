@@ -9,10 +9,10 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Companion.Launcher.Core" Version="[0.4.0]" />
-    <PackageReference Include="Companion.Launcher.Windows" Version="[0.4.0]" />
-    <PackageReference Include="Companion.Launcher.Input" Version="[0.4.0]" />
-    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.4.0]" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.17.1]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.17.1]" />
     <Compile Include="../AchievementRules.cs" Link="AchievementRules.cs" />
     <Compile Include="../GameAdapter.cs" Link="GameAdapter.cs" />
     <Compile Include="../GameProcess.cs" Link="GameProcess.cs" />
@@ -20,7 +20,10 @@
     <Compile Include="../MusicPack.cs" Link="MusicPack.cs" />
     <Compile Include="../NativeConfig.cs" Link="NativeConfig.cs" />
     <Compile Include="../RomCheck.cs" Link="RomCheck.cs" />
-    <Compile Include="../RomBrowse.cs" Link="RomBrowse.cs" />
+    <Compile Include="../SetupButton.cs" Link="SetupButton.cs" />
+    <Compile Include="../HostSystem.cs" Link="HostSystem.cs" />
+    <Compile Include="../MusicImport.cs" Link="MusicImport.cs" />
+    <Compile Include="../SetupBuild.cs" Link="SetupBuild.cs" />
     <Compile Include="../SetupPack.cs" Link="SetupPack.cs" />
     <Compile Include="../UpdateService.cs" Link="UpdateService.cs" />
     <Compile Include="../Randomizer/*.cs" Link="Randomizer/%(Filename)%(Extension)" />

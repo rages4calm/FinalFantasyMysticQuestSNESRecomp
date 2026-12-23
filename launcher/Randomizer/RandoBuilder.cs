@@ -9,8 +9,7 @@ using Companion.Launcher.Core;
 ///   seeds\&lt;id&gt;\        seed.json, rom.sfc, spoiler.txt, and the game built for this seed with its own saves
 ///   build-rando\         one shared build tree for every seed (cfg\, gen\, mods\, build\), rebuilt per seed
 ///
-/// The build is the pack's own setup program (--companion-build) with the variant settings it reads from the
-/// environment (snesrecomp host/snesrecomp_codegen_host.c, companion_build_variant): the seed's ROM identity, a copy
+/// The build is Game setup's own (SetupBuild) as a variant: the seed's ROM identity, a copy
 /// of recomp\ with recomp\randomizer\overlay.txt applied, and CMake values that build a randomizer seed (no
 /// RetroAchievements; seed-incompatible options off). The original game in build\ is never touched.
 /// </summary>
@@ -32,12 +31,12 @@ public static class RandoBuilder
         var pack = SetupPack.Find(gameFolder);
         if (pack is null)
         {
-            problem = "Randomizer seeds are built by the release's setup program. Open the Companion from the folder you unzipped the release into (it has a setup folder and SOURCE_REVISIONS).";
+            problem = "Randomizer seeds are built from a release folder. Open the Companion from the folder you unzipped the release into (it has SOURCE_REVISIONS in it).";
             return "";
         }
         if (!Directory.Exists(Path.Combine(pack, "recomp", "randomizer")))
             problem = "This release has no randomizer files (recomp\\randomizer). Update the game, or extract the release again.";
-        else if (!Path.GetFullPath(pack).All(c => c < 128))
+        else if (HostSystem.Windows && !Path.GetFullPath(pack).All(c => c < 128))
             problem = "This folder's path has non-English characters, which the build tools cannot take for seeds. Move the whole game folder somewhere such as C:\\Games\\FFMQ; your saves move with it.";
         return pack;
     }
@@ -111,18 +110,14 @@ public static class RandoBuilder
         WriteMods(Path.Combine(pack, "mods", "preloaded"), mods, seed.RomSha256);
         var gen = Path.Combine(tree, "gen");
         var build = Path.Combine(tree, "build");
-        var variant = new Dictionary<string, string>
-        {
-            ["SNESRECOMP_ROM_IDENTITY_FILE"] = identity,
-            ["SNESRECOMP_CFG_DIR"] = cfg,
-            ["SNESRECOMP_GEN_DIR"] = gen,
-            ["SNESRECOMP_CMAKE_ARGS"] = string.Join(";",
+        var variant = new SetupBuild.Variant(identity, cfg, gen, new[]
+            {
                 "-DFFMQ_ROM_IDENTITY=" + Slash(identity),
                 "-DFFMQ_GEN_DIR=" + Slash(gen),
                 "-DFFMQ_MOD_CATALOG=" + Slash(mods),
                 "-DFFMQ_RANDOMIZER=ON",
-                "-DSNESRECOMP_DISABLE_RETROACHIEVEMENTS=ON"),
-        };
+                "-DSNESRECOMP_DISABLE_RETROACHIEVEMENTS=ON",
+            });
         // Old generated code of another seed must never be built into this one.
         TryDeleteFolder(gen);
         TryDelete(Path.Combine(build, GameProcess.ExeName));

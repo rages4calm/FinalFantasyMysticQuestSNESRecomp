@@ -4,7 +4,7 @@
 
 # Final Fantasy Mystic Quest — native PC port
 
-A native Windows port of **Final Fantasy Mystic Quest** (SNES, USA Rev 1). The game's
+A native Windows and Linux port of **Final Fantasy Mystic Quest** (SNES, USA Rev 1). The game's
 own 65816 code is recompiled ahead of time into C and built as a real program, so it
 runs as a PC game rather than inside an emulator, with widescreen, run-ahead,
 achievements, replacement music and a set of optional fixes on top. Built on the
@@ -15,11 +15,11 @@ achievements, replacement music and a set of optional fixes on top. Built on the
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 > **You need your own copy of the game.** No ROM data is in this repository or in any
-> release. The setup program builds the game on your PC from the ROM you own.
+> release. The launcher builds the game on your PC from the ROM you own.
 
 > [!IMPORTANT]
 > **It must be the USA Rev 1 ROM, not the original USA 1.0.** The two look the same in
-> play, but this port is built on Rev 1's code and the setup program refuses 1.0.
+> play, but this port is built on Rev 1's code and the launcher refuses 1.0.
 > Rev 1 is the file named `Final Fantasy - Mystic Quest (USA) (Rev 1).sfc`
 > (CRC32 `2c52c792`). See [Which ROM?](#which-rom) to check yours.
 
@@ -148,7 +148,7 @@ delete save states, reset, or quit to the desktop.
 
 <p align="center"><img src="docs/images/settings-menu.png" alt="The in-game settings menu, with display, audio, cheat and bug-fix rows" width="512"></p>
 
-**Companion launcher** (Windows) — one window for the game folder, your ROM,
+**Companion launcher** (Windows and Linux) — one window for the game folder, your ROM,
 display, sound, controllers, mods and cheats, music packs and RetroAchievements
 sign-in ([launcher/README.md](launcher/README.md)). It also **updates the game**: the
 Update button installs a newer release into the same folder and keeps your saves,
@@ -191,17 +191,19 @@ mod that changes the game's rules for that seed. Full instructions: [docs/RANDOM
 
 ## Play it
 
-1. Download the latest zip from [Releases](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases)
-   and unzip it anywhere you can write to.
-2. Start the launcher, `final-fantasy-mystic-quest.Companion.exe`. It needs Microsoft's free
-   [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).
-3. Pick your ROM on the Game page: **Final Fantasy - Mystic Quest (USA) (Rev 1)**, not the
+1. Download the latest release for your system from [Releases](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases)
+   and unpack it anywhere you can write to: the `windows-x64.zip`, or the `linux-x64.tar.gz`.
+2. Start the launcher, `final-fantasy-mystic-quest.Companion`. Nothing else has to be installed.
+3. Choose your ROM on the Play page: **Final Fantasy - Mystic Quest (USA) (Rev 1)**, not the
    1.0 release ([which one do I have?](#which-rom)).
-4. Press **Play**. The first time, the setup screen opens: let it download its portable
-   build tools (one time per PC), then choose **Generate & rebuild**. The game is built
-   into `build\` from your ROM and starts. After that, Play starts the game.
-5. New version out? Press **Update** in the launcher. It installs into the same folder,
-   and the next Play rebuilds the game once.
+4. Press **Run setup**. It builds the game into `build` from your ROM in a few minutes; the first
+   time it also downloads portable build tools (about 800 MB, one time per PC).
+5. Press **Play**. From then on Play just starts the game.
+6. New version out? Press **Update** in the launcher (on Linux: "Update the game" on the Tools page).
+   It installs into the same folder; press Run setup once more after it.
+
+**On Linux** use the Linux download, not the Windows one through Wine or Proton: Windows releases up to
+0.5.4 could not finish setup there.
 
 No launcher? `FinalFantasyMysticQuestSNESRecomp.exe --prepare --rom <your ROM>` in the zip folder
 builds the game with no window, then `FinalFantasyMysticQuestSNESRecomp.exe --no-launcher --rom <your ROM>`
@@ -214,7 +216,9 @@ Window mode, VSync, widescreen, volume and RetroAchievements are on its settings
 and settings are backed up with the game, and Big Picture mode starts it full screen. The
 launcher's own updater stays off there: RecompLauncher brings each release.
 
-Needs Windows 10 or 11 (64-bit) and about 2 GB of free space while it builds.
+**Windows:** 10 or 11, 64-bit, about 4 GB of free space.
+**Linux:** a 64-bit Intel or AMD PC with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, SteamOS 3.5 or
+later), OpenGL 3.3, X11 or XWayland, about 5 GB of free space.
 
 ### Which ROM?
 
@@ -231,7 +235,7 @@ Not sure which you have? In PowerShell:
 Get-FileHash -Algorithm MD5 "C:\Games\Mystic Quest.sfc"
 ```
 
-and compare the hash with the table. The setup program checks too, before it builds
+and compare the hash with the table. The launcher checks too, before it builds
 anything, and tells you if it was given 1.0. Rev 1 is required because the port
 follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
 [docs/REV1.md](docs/REV1.md).
@@ -267,7 +271,7 @@ cmake --build build -j
 `recomp/funcs.h`; run it again after any change under `recomp/`. The ROM can live
 anywhere: `--rom`, `SNESRECOMP_ROM`, a copy at the repo root or the path recorded in
 `rom.cfg` all work, and `.gitignore` keeps every one of them out of commits.
-`scripts/package_release.sh` builds the player setup pack.
+`scripts/package_release.py windows-x64` (or `linux-x64`) builds the player downloads.
 
 | Path | What lives there |
 |---|---|

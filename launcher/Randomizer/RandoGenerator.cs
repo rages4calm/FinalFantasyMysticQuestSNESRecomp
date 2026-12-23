@@ -109,7 +109,7 @@ public static class RandoGenerator
         var check = RomCheck.Check(path);
         if (check.Kind is not (RomCheck.Kind.Rev1 or RomCheck.Kind.V10))
             throw new InvalidOperationException(check.Kind == RomCheck.Kind.Missing
-                ? "Choose your Final Fantasy Mystic Quest (USA) ROM on the Game page and Apply first."
+                ? "Choose your Final Fantasy Mystic Quest (USA) ROM on the Game page first."
                 : check.Message.Replace("this port needs Rev 1", "randomizer seeds take it too", StringComparison.Ordinal));
         var bytes = File.ReadAllBytes(path);
         if (bytes.Length % 1024 == 512) bytes = bytes[512..];

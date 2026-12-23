@@ -44,6 +44,7 @@
  * ($0C00-$0E1F) while widescreen is on, so WRAM-comparing gates and oracle
  * sweeps run at 4:3 (or mask that range). */
 #include "ffmq_widescreen.h"
+#include "ffmq_bridge.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -117,7 +118,7 @@ static const char *const kAspectNames[4] = {"fit", "16:9", "21:9", "32:9"};
 static int ParseAspect(const char *s)
 {
     for (int i = 0; i < 4; i++)
-        if (!_stricmp(s, kAspectNames[i])) return i;
+        if (!FfmqStrCaseCmp(s, kAspectNames[i])) return i;
     return -1;
 }
 

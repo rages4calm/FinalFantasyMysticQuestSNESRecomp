@@ -98,7 +98,7 @@ void FfmqRunInitialize(void) {
         {"X", 0x200, -1}, {"L", 0x400, -1}, {"R", 0x800, -1}, {"OFF", 0, -1},
     };
     for (unsigned i = 0; i < sizeof k / sizeof k[0]; i++)
-        if (!_stricmp(word, k[i].name)) { s_mask = k[i].mask; s_trigger = k[i].trigger; s_name = k[i].name; return; }
+        if (!FfmqStrCaseCmp(word, k[i].name)) { s_mask = k[i].mask; s_trigger = k[i].trigger; s_name = k[i].name; return; }
 }
 
 const char *FfmqRunButtonName(void) { return s_name; }

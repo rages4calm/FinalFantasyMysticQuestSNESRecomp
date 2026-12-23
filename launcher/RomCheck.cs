@@ -26,7 +26,7 @@ public static class RomCheck
     public static Result Check(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) || !File.Exists(path))
-            return new(Kind.Missing, "Choose your Final Fantasy Mystic Quest (USA) Rev 1 ROM on the Game page, then Apply.", null);
+            return new(Kind.Missing, "Choose your Final Fantasy Mystic Quest (USA) Rev 1 ROM.", null);
         string key;
         try { var info = new FileInfo(path); key = info.FullName + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return new(Kind.Unreadable, "Cannot read the ROM: " + error.Message, null); }

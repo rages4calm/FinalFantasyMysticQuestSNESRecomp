@@ -23,12 +23,13 @@
           "crc32": "2c52c792"
         }
       ],
-      "help": "Setup builds the game on your PC from this ROM, in about a minute. The first time it also downloads the free build tools it needs (about 800 MB), unless another RetComM recomp already did."
+      "help": "Setup builds the game on your PC from this ROM, in a few minutes. The first time it also downloads the free build tools it needs (about 800 MB), unless another RetComM recomp already did."
     }
   ],
   "prepare": {
     "program": [
-      "FinalFantasyMysticQuestSNESRecomp.exe"
+      "FinalFantasyMysticQuestSNESRecomp.exe",
+      "FinalFantasyMysticQuestSNESRecomp"
     ],
     "args": [
       "--prepare",
@@ -37,7 +38,7 @@
     ],
     "label": "Building the game from your ROM",
     "done": [
-      "{install}/build/FinalFantasyMysticQuestSNESRecomp.exe"
+      "{install}/build/SOURCE_REVISIONS"
     ],
     "env": {
       "RETCOMM_TOOLCHAIN_CACHE": "{data}/cache/cmake-clang-v1"
@@ -45,7 +46,8 @@
   },
   "start": {
     "program": [
-      "FinalFantasyMysticQuestSNESRecomp.exe"
+      "FinalFantasyMysticQuestSNESRecomp.exe",
+      "FinalFantasyMysticQuestSNESRecomp"
     ],
     "args": [
       "--no-launcher",
@@ -251,7 +253,7 @@
     {
       "id": "retroachievements",
       "label": "RetroAchievements Sign-In",
-      "help": "Opens the game folder. Run \"RetroAchievements Sign-In.cmd\" there once and sign in with your retroachievements.org account (casual). The game remembers you, and Play here then earns achievements.",
+      "help": "Opens the game folder. On Windows, run \"RetroAchievements Sign-In.cmd\" there once and sign in with your retroachievements.org account (casual). On Linux, open final-fantasy-mystic-quest.Companion one folder up and sign in on its RetroAchievements page. The game remembers you, and Play here then earns achievements.",
       "open": "game"
     }
   ],
@@ -264,6 +266,12 @@
   "system": {
     "windows": {
       "version": "10",
+      "graphics": {
+        "opengl": "3.3"
+      }
+    },
+    "linux": {
+      "glibc": "2.35",
       "graphics": {
         "opengl": "3.3"
       }

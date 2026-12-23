@@ -19,19 +19,31 @@ internal static class Program
             var game = Array.IndexOf(args, "--game") is var at && at >= 0 && at + 1 < args.Length ? args[at + 1]
                 : Environment.GetEnvironmentVariable("FFMQ_GAME_DIR");
             var adapter = new GameAdapter(gameFolder: string.IsNullOrWhiteSpace(game) ? null : game);
-            if (check) return Report(adapter);
+            if (check) return adapter.Report();
+            // RecompLauncher's windowless setup step: build the game from the ROM, printing progress.
+            if (RecompLauncherPrepare.IsRequested(args)) return RecompLauncherPrepare.Run(adapter, args);
+            HostSystem.PickMusic = owner =>
+            {
+                using var dialog = new OpenFileDialog
+                {
+                    Title = "Choose your FFMQ music pack (the .zip, .rar or .7z, or all of its .pcm files)", Multiselect = true, CheckFileExists = true,
+                    Filter = "Music packs|*.zip;*.rar;*.7z;*.pcm|All files|*.*",
+                };
+                return Task.FromResult<IReadOnlyList<string>?>(dialog.ShowDialog(owner as Form) == DialogResult.OK ? dialog.FileNames : null);
+            };
+            HostSystem.OpenRandomizer = (owner, current) => RandomizerButton.Open(owner as Form, current);
             // RecompLauncher builds and starts the game through that top-level program, so it stays in its installs.
-            if (!UpdateService.ManagedByRecompLauncher) SetupPack.RemoveOldSetupExe(SetupPack.Find(adapter.StartupFolder));
+            if (!UpdateService.ManagedByRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var controller = new LauncherController(adapter);
+            // --play (a Steam shortcut, RecompLauncher's Big Picture mode): straight into the game when it is ready.
+            if (DirectPlay.IsRequested(args) && DirectPlay.Run(controller, Console.Error) is { } exitCode) return exitCode;
             using var form = new LauncherForm(controller);
             try { form.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             // Update button and start-up check. Only a release folder (SOURCE_REVISIONS) can update itself.
             UpdateFeature.Attach(form, controller);
-            // Browse… under the ROM box on the Game page.
-            RomBrowse.Attach(form);
             // Run setup beside Play while the game still has to be built.
             SetupButton.Attach(form, () =>
             {
@@ -39,7 +51,7 @@ internal static class Program
                 return SetupPack.Find(folder) is { } pack && SetupPack.NeedsRebuild(pack);
             });
             // The Randomizer window, beside Play.
-            RandomizerButton.Attach(form, () => CurrentGame(controller));
+            RandomizerButton.Attach(form, adapter.CurrentGame);
             // A release pack's first Play builds the game into build\, where its settings and saves then live. When
             // the player comes back to the launcher after that, it starts again on build\ (nothing unapplied is lost:
             // with changes pending it waits).
@@ -72,34 +84,5 @@ internal static class Program
             if (!check) MessageBox.Show(error.Message, "The launcher could not start", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
-    }
-
-    /// <summary>The game folder and ROM the launcher has now (what the Randomizer builds seeds from).</summary>
-    internal static (string Folder, string Rom) CurrentGame(LauncherController controller)
-    {
-        var values = controller.Snapshot.Values;
-        string Get(string id) => values.TryGetValue(id, out var v) ? v.GetString() ?? "" : "";
-        return (Get(GameAdapter.FolderId), Get(GameAdapter.RomId));
-    }
-
-    /// <summary>The --check report. Reads only; writes nothing.</summary>
-    private static int Report(GameAdapter adapter)
-    {
-        var settings = adapter.ReadSettings(GameAdapter.Original);
-        var folder = settings.Values[GameAdapter.FolderId].GetString() ?? "";
-        var rom = settings.Values[GameAdapter.RomId].GetString() ?? "";
-        Console.WriteLine("Launcher data: " + adapter.DataRoot);
-        Console.WriteLine("Game folder:   " + (folder.Length == 0 ? "(not found)" : folder) + (GameAdapter.HoldsGame(folder) ? "" : "  -- no " + GameProcess.ExeName + " there"));
-        Console.WriteLine("ROM:           " + (rom.Length == 0 ? "(none)" : rom));
-        Console.WriteLine("               " + RomCheck.Check(rom).Message);
-        Console.WriteLine("Game files:    " + (adapter.ReadProblem ?? "config.ini, widescreen.txt and state.toml read"));
-        foreach (var option in NativeConfig.Options)
-            Console.WriteLine($"  {option.Section,-17} {option.Label,-26} {settings.Values[option.Id].GetRawText()}");
-        Console.WriteLine("Mod packages:  " + adapter.Catalog.Packages.Count + (adapter.Catalog.Warnings.Count > 0 ? " (not shown: " + string.Join("; ", adapter.Catalog.Warnings) + ")" : ""));
-        foreach (var field in adapter.Catalog.Fields)
-            Console.WriteLine($"  {field.Option.Section,-7} {field.Package.Id + "/" + field.Feature.Id + (field.Setting is null ? "" : "/" + field.Setting.Id),-46} {settings.Values[field.Option.Id].GetRawText()}");
-        var ready = adapter.CheckReady(GameAdapter.Original, settings.Values);
-        Console.WriteLine("Play:          " + (ready.Ready ? "ready. " : "not ready. ") + ready.Summary);
-        return ready.Ready ? 0 : 2;
     }
 }

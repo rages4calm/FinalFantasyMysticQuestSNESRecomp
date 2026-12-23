@@ -17,7 +17,7 @@ while you play, in **Casual** mode.
 ## Signing in
 
 1. In the game folder, double-click **`RetroAchievements Sign-In.cmd`**. The
-   release zip has one at its top level too, beside the setup program; it signs
+   release zip has one at its top level too, beside the launcher; it signs
    in the game the setup built in `build\` (build it first).
 2. Type your RetroAchievements user name and password. The password is not shown
    while you type.

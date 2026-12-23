@@ -84,7 +84,7 @@ public static class UpdateService
 {
     public const string DefaultFeed = "https://api.github.com/repos/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases?per_page=50";
     public const string FeedVariable = "FFMQ_UPDATE_FEED";
-    public const string LauncherName = "final-fantasy-mystic-quest.Companion.exe", EngineName = "FinalFantasyMysticQuestSNESRecomp.exe";
+    public static readonly string LauncherName = HostSystem.Program("final-fantasy-mystic-quest.Companion"), EngineName = GameProcess.ExeName;
     public const string ManifestName = ".companion-package.json", MarkerName = ".companion-update.json";
     private const string WorkPrefix = ".companion-update-", OldPrefix = ".companion-old-", LockName = ".companion-update.lock";
     private const string UserAgent = "FFMQCompanion-Updater";
@@ -155,7 +155,7 @@ public static class UpdateService
             if (Bool(release, "draft")) continue;
             var tag = Text(release, "tag_name");
             if (!ReleaseVersion.TryParse(tag, out var version)) continue;
-            var expected = $"finalfantasymysticquest-{version}-windows-x64.zip";
+            var expected = $"finalfantasymysticquest-{version}-{HostSystem.Package}.zip";
             UpdateAsset? zip = null, sums = null;
             if (release.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
                 foreach (var asset in assets.EnumerateArray()) {
@@ -363,10 +363,8 @@ public static class UpdateService
             if (!target.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) throw new UpdateException($"The package contains an unsafe path ({entry.FullName}). It was refused.");
             files.Add(relative);
         }
-        foreach (var required in new[] { LauncherName, "final-fantasy-mystic-quest.Companion.dll", SetupMarker })
+        foreach (var required in new[] { LauncherName, SetupMarker, SetupBuild.SourceCli })
             if (!seen.Contains(required)) throw new UpdateException($"The package is missing {required}. It was refused.");
-        // The setup program: setup/ since 0.3.8, the top of the pack before.
-        if (!seen.Contains(SetupEngineName) && !seen.Contains(EngineName)) throw new UpdateException($"The package is missing {SetupEngineName}. It was refused.");
         foreach (var entry in zip.Entries) {
             var name = entry.FullName.Replace('\\', '/');
             if (name.EndsWith('/')) continue;
@@ -384,21 +382,14 @@ public static class UpdateService
     /// (an exe and this launcher, no source) is never replaced by a download.</summary>
     public const string SetupMarker = "SOURCE_REVISIONS";
     public static bool IsInstalledRelease(string directory) =>
-        (File.Exists(Path.Combine(directory, "setup", EngineName)) || File.Exists(Path.Combine(directory, EngineName)))
-        && File.Exists(Path.Combine(directory, LauncherName)) && File.Exists(Path.Combine(directory, SetupMarker));
-    /// <summary>
-    /// Where the setup program sits in a package since 0.3.8. Packages also keep a small forwarder named
-    /// <see cref="EngineName"/> at the top: launchers up to 0.3.7 refuse a package without it, and it only opens this
-    /// launcher, which deletes it on start (SetupPack.RemoveOldSetupExe).
-    /// </summary>
-    public const string SetupEngineName = "setup/" + EngineName;
+        SetupPack.IsPack(directory) && File.Exists(Path.Combine(directory, LauncherName));
 
     public static bool IsGameRunning(string installDirectory)
     {
-        // The setup program sits at the top; the game the player built runs from build\.
-        return RunningImage.IsRunning(Path.Combine(installDirectory, EngineName))
-            || RunningImage.IsRunning(Path.Combine(installDirectory, "setup", EngineName))
-            || RunningImage.IsRunning(Path.Combine(installDirectory, "build", EngineName))
+        // The game the player built runs from build\; the other two are the programs of older releases.
+        return HostSystem.IsRunning(Path.Combine(installDirectory, EngineName))
+            || HostSystem.IsRunning(Path.Combine(installDirectory, SetupPack.OldSetupFolder, EngineName))
+            || HostSystem.IsRunning(Path.Combine(installDirectory, "build", EngineName))
             // Game setup or a randomizer seed being built (they hold SetupPack.BuildLockFile).
             || (Directory.Exists(installDirectory) && File.Exists(Path.Combine(installDirectory, SetupPack.BuildLockFile)) && SetupPack.IsBuilding(installDirectory));
     }
@@ -758,41 +749,5 @@ public static class UpdateService
             } else { entry.Attributes &= ~FileAttributes.ReadOnly; entry.Delete(); }
         }
         root.Delete(false);
-    }
-}
-
-/// <summary>
-/// Whether a process is running a given program. Reads each candidate's image path with the least access
-/// Windows offers (PROCESS_QUERY_LIMITED_INFORMATION), so another copy of the game that is starting or exiting
-/// is not mistaken for this one: before, any process whose modules could not be read at that moment
-/// (Process.MainModule throws for one that is exiting) counted as "the game is running" and blocked Apply.
-/// A process that cannot be opened at all (another account's, protected) still counts, to stay safe.
-/// </summary>
-internal static class RunningImage
-{
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
-    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-    private static extern bool QueryFullProcessImageNameW(IntPtr process, int flags, StringBuilder name, ref int size);
-    [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern bool GetExitCodeProcess(IntPtr process, out uint code);
-    [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
-
-    public static bool IsRunning(string executable)
-    {
-        var expected = Path.GetFullPath(executable);
-        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(expected)))
-            using (process) {
-                var handle = OpenProcess(0x1000, false, process.Id);
-                if (handle == IntPtr.Zero) {
-                    if (System.Runtime.InteropServices.Marshal.GetLastWin32Error() == 87) continue;   // ERROR_INVALID_PARAMETER: already gone
-                    return true;
-                }
-                try {
-                    var name = new StringBuilder(32768); int size = name.Capacity;
-                    if (QueryFullProcessImageNameW(handle, 0, name, ref size)) {
-                        if (string.Equals(Path.GetFullPath(name.ToString()), expected, StringComparison.OrdinalIgnoreCase)) return true;
-                    } else if (!(GetExitCodeProcess(handle, out var code) && code != 259)) return true;   // unreadable and still active (STILL_ACTIVE): be safe
-                } finally { CloseHandle(handle); }
-            }
-        return false;
     }
 }

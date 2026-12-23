@@ -47,7 +47,7 @@ internal static class Program
             Test("game folder: found beside the launcher or above it, saved one wins while it holds the game", GameFolderDiscovery);
             Test("controllers: imported from config.ini and written back to Controls and the deadzone only", Controllers);
             Test("RetroAchievements sign-in writes retroachievements.token beside the game (fake server)", SignIn);
-            Test("music tools run the game's own import_music.ps1", MusicTools);
+            Test("music tools import a pack, refuse one without tracks, and put the original music back", MusicTools);
             Test("hidden launcher window builds every page (never shown)", HiddenWindow);
             Test("updater: feed, verification, in-place install, rollback, refusals (Gaia's suite)", () => Task.Run(UpdateTests.RunAsync).GetAwaiter().GetResult());
             Test("release pack: Game setup builds it, again after an update; Play plays build\\; a developer folder is never a pack", SetupPackPlay);
@@ -55,6 +55,7 @@ internal static class Program
             Test("the real release zip updates an older copy in place (FFMQ_TEST_RELEASE_ZIP)", RealReleaseZip);
             Test("copy of an installed game (FFMQ_TEST_GAME_COPY)", InstalledCopy);
             Test("Game setup builds an unzipped release from a ROM, with no window (FFMQ_TEST_SETUP_PACK)", RealSetupBuild);
+            Test("the build tools download, unpack and are found (FFMQ_TEST_TOOLCHAIN_DOWNLOAD)", ToolchainDownload);
             Test("randomizer window, flag editor and cosmetics build (never shown; FFMQ_TEST_SCREENSHOTS saves pictures)", RandoWindows);
             Test("randomizer: links, flag strings and seed file names are read like the website", RandoTests.Links);
             Test("randomizer: title hash, flags, presets (also on a Turkish Windows)", RandoTests.HashAndFlags);
@@ -76,6 +77,8 @@ internal static class Program
 
     private static void Test(string name, Action body)
     {
+        // FFMQ_TEST_ONLY=WORDS|WORDS: just the tests whose names hold one of them.
+        if (Environment.GetEnvironmentVariable("FFMQ_TEST_ONLY") is { Length: > 0 } only && !only.Split('|').Any(words => name.Contains(words, StringComparison.OrdinalIgnoreCase))) return;
         try { body(); passes++; Console.WriteLine("ok    " + name); }
         catch (RandoTests.SkipException skip) { passes++; Console.WriteLine("skip  " + name + " (" + skip.Message + ")"); }
         catch (SkipException skip) { passes++; Console.WriteLine("skip  " + name + " (" + skip.Message + ")"); }
@@ -645,7 +648,7 @@ internal static class Program
         Throws<InvalidOperationException>(() => adapter.BuildLaunchPlan(GameAdapter.Original, values, false), "no launch with a wrong ROM");
         Equal<RaGameReference?>(null, ((IRetroAchievementsGame)adapter).GameFor(GameAdapter.Original, values), "no RetroAchievements set for a wrong ROM");
         values[GameAdapter.FolderId] = OptionValue.From(NewFolder("empty"));
-        Check(adapter.CheckReady(GameAdapter.Original, values).Summary.StartsWith("Set the Game folder"), "a folder without the game");
+        Check(adapter.CheckReady(GameAdapter.Original, values).Summary.StartsWith("Choose the game folder"), "a folder without the game");
 
         // rom.cfg is used when it names an existing file.
         File.WriteAllText(Path.Combine(game, "rom.cfg"), fake + "\n");
@@ -754,18 +757,37 @@ internal static class Program
         var adapter = Adapter(game);
         var tools = ((IGameTools)adapter).Tools;
         Equal("music.import,music.remove,music.guide,randomizer.open", string.Join(",", tools.Select(tool => tool.Id)), "tools");
-        var plan = MusicPack.Plan(game, new[] { "C:\\packs\\pack.zip" });
-        Check(plan.Executable.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase), "Windows PowerShell runs it");
-        Equal(game, plan.WorkingDirectory, "in the game folder");
-        Equal(Path.Combine(game, "import_music.ps1"), plan.Arguments[plan.Arguments.Count - 2], "the game's own script");
-        Equal("C:\\packs\\pack.zip", plan.Arguments[^1], "the chosen pack");
-        Check(plan.Arguments.Contains("-NonInteractive"), "never waits for input");
-        // Without the script the tool says so instead of running anything.
-        var values = adapter.ReadSettings(GameAdapter.Original).Values;
-        var remove = tools.Single(tool => tool.Id == "music.remove");
-        var error = Throws<InvalidOperationException>(() => remove.RunAsync(new LauncherToolContext(GameAdapter.Original, values, null, null, CancellationToken.None)).GetAwaiter().GetResult(), "no script");
-        Check(error.Message.Contains("import_music.ps1"), error.Message);
-        Check(File.Exists(Path.Combine(Repo, "player", "import_music.ps1")) && File.Exists(Path.Combine(Repo, "player", "music", "README.txt")), "the repo ships the script and the guide");
+        byte[] Song(string text) => Encoding.ASCII.GetBytes("MSU1").Concat(new byte[4]).Concat(Encoding.ASCII.GetBytes(text)).ToArray();
+        string Track(int n) => Path.Combine(game, "music", $"ffmq_msu1-{n}.pcm");
+        // A pack with two sets of tracks (the fuller one wins), a broken track and a number the game does not have.
+        var zip = Path.Combine(Scratch, "pack.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            foreach (var (name, bytes) in new[] { ("Pack/best-1.pcm", Song("one")), ("Pack/best-2.pcm", Song("two")), ("Pack/best-3.pcm", Encoding.ASCII.GetBytes("RIFFnope")), ("Pack/best-27.pcm", Song("x")), ("alt/other-1.pcm", Song("alt")), ("readme.txt", new byte[1]) })
+                using (var stream = archive.CreateEntry(name).Open()) stream.Write(bytes);
+        Directory.CreateDirectory(Path.Combine(game, "music"));
+        File.WriteAllBytes(Track(9), Song("an older pack"));
+        var said = MusicImport.Import(game, new[] { zip });
+        Check(said.Contains("2 of 26") && said.Contains("best-3.pcm"), said);
+        Check(File.ReadAllBytes(Track(1)).SequenceEqual(Song("one")) && File.Exists(Track(2)) && !File.Exists(Track(3)) && !File.Exists(Track(9)) && !File.Exists(Track(27)), "the fuller set is copied, the older pack is gone");
+        var state = File.ReadAllText(ModCatalog.StatePath(game));
+        Check(Regex.IsMatch(state, "package_id = \"ffmq\\.music\"\\s+id = \"tracks\"\\s+enabled = true"), "Replacement music is on: " + state);
+        // The patch kit has no music in it: nothing changes.
+        var empty = Path.Combine(Scratch, "ffmq_msu1.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(empty, System.IO.Compression.ZipArchiveMode.Create)) archive.CreateEntry("ffmq_msu1.ips");
+        Check(Throws<InvalidOperationException>(() => MusicImport.Import(game, new[] { empty }), "no tracks").Message.Contains("nothing was changed") && File.Exists(Track(1)), "a pack without tracks leaves the music alone");
+        MusicImport.Remove(game);
+        Check(!File.Exists(Track(1)) && File.ReadAllText(ModCatalog.StatePath(game)).Contains("enabled = false"), "the original music is back");
+        // Through the tool: the files the window's picker returns.
+        HostSystem.PickMusic = _ => Task.FromResult<IReadOnlyList<string>?>(new[] { zip });
+        try
+        {
+            var values = adapter.ReadSettings(GameAdapter.Original).Values;
+            tools.Single(tool => tool.Id == "music.import").RunAsync(new LauncherToolContext(GameAdapter.Original, values, null, null, CancellationToken.None)).GetAwaiter().GetResult();
+        }
+        finally { HostSystem.PickMusic = null; }
+        Check(File.Exists(Track(1)), "the tool imports");
+        Check(!Directory.EnumerateDirectories(game, ".music-import-*").Any(), "no temporary folder is left");
+        Check(File.Exists(Path.Combine(Repo, "player", "music", "README.txt")), "the repo ships the guide");
     }
 
     private static void HiddenWindow()
@@ -777,7 +799,6 @@ internal static class Program
         using var form = new LauncherForm(controller, null, new SimulatedControllerBackend());
         Check(form.ControllerSession is not null, "the SDK's Controller page is there");
         Check(form.RetroAchievements is not null, "the SDK's RetroAchievements page is there");
-        RomBrowse.Attach(form);
         SetupButton.Attach(form, () => true);
         RandomizerButton.Attach(form, () => (game, ""));
         _ = form.Handle;   // a handle without showing the window, so queued UI work runs
@@ -808,13 +829,20 @@ internal static class Program
             if (key == "section:Game")
             {
                 Application.DoEvents();
-                var browse = form.Controls.Find("rom.browse", true);
-                Check(browse.Length == 1, "Browse… is on the Game page");
-                Check(browse.Length == 1 && browse[0].Parent == form.Controls.Find("option:" + GameAdapter.RomId, true)[0].Parent, "Browse… sits with the ROM box");
+                foreach (var id in new[] { GameAdapter.RomId, GameAdapter.FolderId })
+                    Check(form.Controls.Find("option:" + id, true).Length == 1 && adapter.Definition.Options.Single(o => o.Id == id) is { Kind: OptionKind.Path, Picker: not null }, id + " has the kit's Browse button");
             }
             if (key == "section:Display") Check(form.Controls.Find("option:video.widescreen-shape", true).Length == 1, "widescreen shape is on Display");
         }
         Check(!form.Visible, "the window was never shown");
+    }
+
+    /// <summary>The source files a pack is recognised by.</summary>
+    private static void MakeSource(string pack)
+    {
+        Directory.CreateDirectory(Path.Combine(pack, "snesrecomp"));
+        File.WriteAllText(Path.Combine(pack, SetupBuild.SourceCli), "");
+        File.WriteAllText(Path.Combine(pack, "CMakeLists.txt"), "");
     }
 
     /// <summary>A release pack's game lives in build\; Game setup builds it until build\SOURCE_REVISIONS matches.</summary>
@@ -822,8 +850,7 @@ internal static class Program
     {
         var pack = Path.Combine(Scratch, "pack");
         Directory.CreateDirectory(Path.Combine(pack, "build"));
-        Directory.CreateDirectory(Path.Combine(pack, SetupPack.SetupFolder));
-        File.WriteAllText(Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), "setup");
+        MakeSource(pack);
         File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 1");
         Check(SetupPack.IsPack(pack) && SetupPack.NeedsRebuild(pack), "an unbuilt pack needs building");
         Check(GameAdapter.FindGameFolder(pack, null) == pack, "before the first build the pack itself is the game folder");
@@ -852,17 +879,27 @@ internal static class Program
         values = new Dictionary<string, System.Text.Json.JsonElement>(snapshot.Values) { [GameAdapter.RomId] = OptionValue.From(Path.Combine(Scratch, "deleted-test-copy", "rom.sfc")) };
         packAdapter.ApplySettings(profile, values, snapshot.Revision);
         Equal(ownRom, packAdapter.ReadSettings(profile).Values[GameAdapter.RomId].GetString(), "a missing saved ROM falls back to this copy's rom.cfg");
-        // The top-level forwarder (and a 0.3.7 setup program left by an update) goes; the setup\ one stays.
+        // Older releases' setup program and the top-level forwarder go; a player's own file in setup\ stays.
+        Directory.CreateDirectory(Path.Combine(pack, SetupPack.OldSetupFolder, "assets"));
+        File.WriteAllText(Path.Combine(pack, SetupPack.OldSetupFolder, GameProcess.ExeName), "setup");
         File.WriteAllText(Path.Combine(pack, GameProcess.ExeName), "forwarder");
-        Equal(Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), SetupPack.SetupExe(pack), "setup\\ wins over the top");
-        Check(SetupPack.RemoveOldSetupExe(pack) && !File.Exists(Path.Combine(pack, GameProcess.ExeName))
-              && SetupPack.SetupExe(pack) == Path.Combine(pack, SetupPack.SetupFolder, GameProcess.ExeName), "the stale top-level setup program is removed");
-        // A pack with only a forwarder at the top and no setup\ is not a pack: Game setup must not run the forwarder.
-        var broken = Path.Combine(Scratch, "forwarder-only");
-        Directory.CreateDirectory(broken);
-        File.WriteAllText(Path.Combine(broken, SetupPack.Marker), "rev 1");
-        File.WriteAllBytes(Path.Combine(broken, GameProcess.ExeName), new byte[90 * 1024]);
-        Check(SetupPack.SetupExe(broken) is null && !SetupPack.IsPack(broken), "a forwarder is never taken for the setup program");
+        Check(SetupPack.RemoveOldPrograms(pack) && !File.Exists(Path.Combine(pack, GameProcess.ExeName)) && !Directory.Exists(Path.Combine(pack, SetupPack.OldSetupFolder)), "the old programs are removed");
+        Directory.CreateDirectory(Path.Combine(pack, SetupPack.OldSetupFolder));
+        File.WriteAllText(Path.Combine(pack, SetupPack.OldSetupFolder, GameProcess.ExeName), "setup");
+        File.WriteAllText(Path.Combine(pack, SetupPack.OldSetupFolder, "notes.txt"), "mine");
+        SetupPack.RemoveOldPrograms(pack);
+        Check(File.Exists(Path.Combine(pack, SetupPack.OldSetupFolder, "notes.txt")) && File.Exists(Path.Combine(build, GameProcess.ExeName)), "the player's file and the built game stay");
+        // RecompLauncher's setup step: a wrong ROM is refused by name, a built game is done at once.
+        var prepare = new GameAdapter(NewFolder("data"), pack);
+        string Prepare(out int code, params string[] args)
+        {
+            using var output = new StringWriter();
+            code = RecompLauncherPrepare.Run(prepare, args, null, output);
+            return output.ToString();
+        }
+        Check(Prepare(out var refused, RecompLauncherPrepare.Flag, "--rom=" + ownRom).Contains("wrong-input game") && refused == RecompLauncherPrepare.WrongInput, "a wrong ROM is refused");
+        File.WriteAllText(Path.Combine(build, SetupPack.Marker), "rev 2");
+        Check(Prepare(out var done, RecompLauncherPrepare.Flag).Contains("Already built") && done == 0, "a built game needs nothing");
         var dev = Path.Combine(Scratch, "devcopy");
         Directory.CreateDirectory(dev);
         File.WriteAllText(Path.Combine(dev, GameProcess.ExeName), "game");
@@ -889,11 +926,11 @@ internal static class Program
         var root = Path.Combine(Scratch, "realzip");
         var stage = Path.Combine(root, "stage");
         var files = UpdateService.ExtractVerified(zip, stage, top);
-        Check(files.Contains(UpdateService.LauncherName) && files.Contains(SetupPack.Marker) && files.Contains(SetupPack.SetupFolder + "/" + GameProcess.ExeName), "the zip carries the launcher, the setup program and SOURCE_REVISIONS");
+        Check(files.Contains(UpdateService.LauncherName) && files.Contains(SetupPack.Marker) && files.Contains(SetupBuild.SourceCli), "the zip carries the launcher, the source and SOURCE_REVISIONS");
         var topExes = files.Where(f => !f.Contains('/') && f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).OrderBy(f => f, StringComparer.Ordinal).ToList();
         Equal(GameProcess.ExeName + "|" + UpdateService.LauncherName, string.Join("|", topExes), "the top holds the launcher and the forwarder older launchers' updaters require");
-        Check(new FileInfo(Path.Combine(stage, top, GameProcess.ExeName)).Length < SetupPack.ForwarderMaxBytes, "the top-level exe is the small forwarder, not a second launcher");
-        Check(SetupPack.SetupExe(Path.Combine(stage, top)) == Path.Combine(stage, top, SetupPack.SetupFolder, GameProcess.ExeName), "the build uses setup\\, never the forwarder");
+        Check(new FileInfo(Path.Combine(stage, top, GameProcess.ExeName)).Length < 512 * 1024, "the top-level exe is the small forwarder, not a second launcher");
+        Check(!files.Any(f => f.StartsWith("setup/", StringComparison.OrdinalIgnoreCase) || f.StartsWith("recomp-ui/", StringComparison.OrdinalIgnoreCase)), "no separate setup program and no recomp-ui");
         Check(!files.Any(f => f.StartsWith("build/", StringComparison.OrdinalIgnoreCase) || f.StartsWith("src/gen/", StringComparison.OrdinalIgnoreCase)
                               || f.Equals("config.ini", StringComparison.OrdinalIgnoreCase) || f.StartsWith("saves/", StringComparison.OrdinalIgnoreCase)),
             "the zip ships nothing the updater keeps for the player (build/, src/gen/, saves/, config.ini)");
@@ -1022,6 +1059,35 @@ internal static class Program
         f.Hide();
     }
 
+    /// <summary>FFMQ_TEST_TOOLCHAIN_DOWNLOAD=EMPTY FOLDER: the real download, about 800 MB, into that folder only.</summary>
+    private static void ToolchainDownload()
+    {
+        var cache = Environment.GetEnvironmentVariable("FFMQ_TEST_TOOLCHAIN_DOWNLOAD");
+        if (string.IsNullOrEmpty(cache)) throw new SkipException("FFMQ_TEST_TOOLCHAIN_DOWNLOAD not set");
+        Environment.SetEnvironmentVariable("RETCOMM_TOOLCHAIN_CACHE", cache);
+        SetupBuild.Toolchain.OnlyNamedCache = true;
+        try
+        {
+            var seen = new List<OperationProgress>();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            SetupBuild.Tools Get()
+            {
+                using var log = new SetupBuild.BuildLog(Path.Combine(Scratch, "tools.log"));
+                return SetupBuild.Toolchain.EnsureAsync(Scratch, new SetupBuild.Span(new SyncProgressOf(seen), 0, 0.2), log, CancellationToken.None).GetAwaiter().GetResult();
+            }
+            var tools = Get();
+            Console.WriteLine($"      {clock.Elapsed.TotalSeconds:0}s, {seen.Count} progress reports");
+            Equal(Path.Combine(cache, "latest"), tools.Description, "installed as latest");
+            Check(File.Exists(tools.CMake) && File.Exists(tools.Python), "the tools are there");
+            Check(seen.Zip(seen.Skip(1)).All(pair => pair.First.Fraction <= pair.Second.Fraction) && seen[^1].Fraction <= 0.2001, "the bar only moves forward, within its part");
+            Check(Directory.GetFileSystemEntries(Path.Combine(cache, "dl")).Length == 0 && Directory.GetDirectories(cache, ".new-*").Length == 0, "the download is cleaned up");
+            var count = seen.Count;
+            Get();
+            Equal(count, seen.Count, "the second time nothing is downloaded");
+        }
+        finally { SetupBuild.Toolchain.OnlyNamedCache = false; Environment.SetEnvironmentVariable("RETCOMM_TOOLCHAIN_CACHE", null); }
+    }
+
     private static void RealSetupBuild()
     {
         var pack = Environment.GetEnvironmentVariable("FFMQ_TEST_SETUP_PACK");
@@ -1043,7 +1109,7 @@ internal static class Program
         Check(adapter.CheckReady(GameAdapter.Original, values).Ready, "then Play is ready");
         var plan = adapter.BuildLaunchPlan(GameAdapter.Original, values, false);
         Equal(Path.Combine(pack, SetupPack.BuildFolder, GameProcess.ExeName), plan.Executable, "Play starts the built game");
-        Equal("--no-launcher|--rom|" + rom, string.Join("|", plan.Arguments), "directly, never recomp-ui");
+        Equal("--no-launcher|--rom|" + rom, string.Join("|", plan.Arguments), "directly");
     }
 
     private sealed class SyncProgressOf : IProgress<OperationProgress>
@@ -1082,7 +1148,7 @@ internal static class Program
         Equal(Path.Combine(game, GameAdapter.PlaytestScript), logged.Executable, "a developer copy plays through its playtest wrapper");
         Equal("--no-launcher|--rom|" + rev1, string.Join("|", logged.Arguments), "with the same arguments");
         File.Delete(Path.Combine(game, GameAdapter.PlaytestScript));
-        Check(!adapter.Definition.Options.Any(o => o.Id == "launch.mode"), "Play never opens the game's own recomp-ui launcher");
+        Check(!adapter.Definition.Options.Any(o => o.Id == "launch.mode"), "there is no second launcher to choose");
         var reference = ((IRetroAchievementsGame)adapter).GameFor(GameAdapter.Original, values)!;
         Equal(909, reference.GameId, "RetroAchievements game");
         Equal(RomCheck.Rev1Md5, reference.Hash, "RetroAchievements hash");
@@ -1122,7 +1188,7 @@ internal static class Program
         Check(File.ReadAllLines(config).SequenceEqual(before), "and back");
 
         // The game's own music script, run by the Tools page (no window: -Remove never asks for files).
-        if (File.Exists(Path.Combine(copy, MusicPack.Script)) && adapter.Catalog.FeatureField("ffmq.music", "tracks") is { } music)
+        if (File.Exists(Path.Combine(copy, "import_music.ps1")) && adapter.Catalog.FeatureField("ffmq.music", "tracks") is { } music)
         {
             var remove = ((IGameTools)adapter).Tools.Single(tool => tool.Id == "music.remove");
             var messages = new List<string>();

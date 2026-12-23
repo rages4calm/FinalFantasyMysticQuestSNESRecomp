@@ -6,6 +6,15 @@
 void FfmqBridgeInitialize(void);
 void FfmqBridgeBeforeFrame(void);
 
+/* Case-blind string compare: each system names it differently. */
+#ifdef _WIN32
+#include <string.h>
+#define FfmqStrCaseCmp _stricmp
+#else
+#include <strings.h>
+#define FfmqStrCaseCmp strcasecmp
+#endif
+
 #include <stdbool.h>
 #include <stdint.h>
 /* Under FFMQ_POLLS: the pad the game's next read gets. False otherwise. */

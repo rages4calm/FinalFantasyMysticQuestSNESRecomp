@@ -130,7 +130,7 @@ public static class RandoLink
         if (string.IsNullOrWhiteSpace(text)) return null;
         text = text.Trim().Trim('"', '\'', '<', '>');
         // A file name: FFMQR_1.7.3_1A2B3C4D_OIwwGolut0gJ.sfc (also the spoiler log's name).
-        var name = Path.GetFileName(text.Replace('/', '\\'));
+        var name = text[(text.LastIndexOfAny(new[] { '/', '\\' }) + 1)..];
         if (name.StartsWith("FFMQR_", StringComparison.OrdinalIgnoreCase))
         {
             var stem = Path.GetFileNameWithoutExtension(name);

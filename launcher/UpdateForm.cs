@@ -181,7 +181,7 @@ internal static class UpdateFeature
             return;
         }
         button.Click += (_, _) => {
-            if (controller.HasChanges) { MessageBox.Show(form, "Apply or Revert your settings before updating.", "Unapplied settings", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (controller.HasChanges) { MessageBox.Show(form, "A setting on the page you were on is not saved yet. Fix or clear it, then update.", "Unsaved settings", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             if (!UpdateService.IsInstalledRelease(install)) {
                 MessageBox.Show(form, "This launcher is not running from an installed release folder, so it cannot update itself.", "Update", MessageBoxButtons.OK, MessageBoxIcon.Information); return;
             }
@@ -233,8 +233,7 @@ internal static class UpdateFeature
                     }
                 if (retargeted.Count > 0) {
                     controller.Apply();
-                    var revert = typeof(LauncherForm).GetMethod("Revert", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, Type.EmptyTypes);
-                    try { revert?.Invoke(form, null); } catch (Exception) { }
+                    form.Navigate(form.CurrentPage);
                 }
             } catch (Exception error) { Log(new { step = "preferences", error = error.Message }); }
         }

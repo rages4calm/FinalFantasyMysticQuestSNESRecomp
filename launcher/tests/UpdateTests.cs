@@ -130,7 +130,7 @@ internal static class UpdateTests
     // ---------- packages ----------
 
     private static readonly Dictionary<string, string> NewPackage = new() {
-        ["FinalFantasyMysticQuestSNESRecomp.exe"] = "engine v2", ["final-fantasy-mystic-quest.Companion.exe"] = "launcher v2", ["final-fantasy-mystic-quest.Companion.dll"] = "launcher dll v2",
+        ["snesrecomp/snesrecomp_cli.py"] = "source v2", ["FinalFantasyMysticQuestSNESRecomp.exe"] = "engine v2", ["final-fantasy-mystic-quest.Companion.exe"] = "launcher v2", ["final-fantasy-mystic-quest.Companion.dll"] = "launcher dll v2",
         ["README.md"] = "new readme", ["mods/preloaded/catalog.toml"] = "catalog v2", ["docs/MSU1.md"] = "guide", ["SOURCE_REVISIONS"] = "rev v2"
     };
     private static void WriteZip(string path, IEnumerable<(string Name, string Text)> entries)
@@ -161,7 +161,7 @@ internal static class UpdateTests
             ("backslash dot-dot", Valid().Append((top + "\\..\\escaped.txt", "x")).ToArray()),
             ("second top folder", Valid().Append(("other/escaped.txt", "x")).ToArray()),
             ("missing launcher", Valid().Where(e => !e.Item1.EndsWith("Companion.exe")).ToArray()),
-            ("missing engine", Valid().Where(e => !e.Item1.EndsWith("FinalFantasyMysticQuestSNESRecomp.exe")).ToArray()),
+            ("missing source", Valid().Where(e => !e.Item1.EndsWith("snesrecomp_cli.py")).ToArray()),
             ("not a setup pack", Valid().Where(e => !e.Item1.EndsWith("SOURCE_REVISIONS")).ToArray()),
         };
         foreach (var (name, entries) in cases) {
@@ -180,7 +180,7 @@ internal static class UpdateTests
 
     private sealed record Fixture(string Parent, string Old, string Zip, UpdateRelease Release, string Work);
     private static readonly byte[] Bom = { 239, 187, 191 };
-    private static readonly string[] PackageNames = { "FinalFantasyMysticQuestSNESRecomp.exe", "final-fantasy-mystic-quest.Companion.exe", "final-fantasy-mystic-quest.Companion.dll", "README.md", "mods/preloaded/catalog.toml", "SOURCE_REVISIONS" };
+    private static readonly string[] PackageNames = { "FinalFantasyMysticQuestSNESRecomp.exe", "final-fantasy-mystic-quest.Companion.exe", "final-fantasy-mystic-quest.Companion.dll", "README.md", "mods/preloaded/catalog.toml", "SOURCE_REVISIONS", "snesrecomp/snesrecomp_cli.py" };
 
     /// <summary>A player's install in a folder of their own naming, with every kind of player data.</summary>
     private static Fixture MakeInstall(string root, string name, Dictionary<string, string>? oldPackageFiles = null, Dictionary<string, string>? newPackage = null)
@@ -190,7 +190,7 @@ internal static class UpdateTests
         void Put(string rel, string text) { var p = Path.Combine(old, rel); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, text); }
         void PutBytes(string rel, byte[] bytes) { var p = Path.Combine(old, rel); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, bytes); }
         foreach (var pair in oldPackageFiles ?? new() { ["FinalFantasyMysticQuestSNESRecomp.exe"] = "engine v1", ["final-fantasy-mystic-quest.Companion.exe"] = "launcher v1", ["final-fantasy-mystic-quest.Companion.dll"] = "dll v1",
-                     ["README.md"] = "old readme", ["mods/preloaded/catalog.toml"] = "catalog v1", ["SOURCE_REVISIONS"] = "rev v1" }) Put(pair.Key, pair.Value);
+                     ["README.md"] = "old readme", ["mods/preloaded/catalog.toml"] = "catalog v1", ["SOURCE_REVISIONS"] = "rev v1", ["snesrecomp/snesrecomp_cli.py"] = "source v1" }) Put(pair.Key, pair.Value);
         // What the player's machine made from their ROM: never shipped, so never replaced or removed.
         Put("build/FinalFantasyMysticQuestSNESRecomp.exe", "game built from the ROM");
         Put("build/saves/save.srm", "the built game's battery save");

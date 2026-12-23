@@ -4,6 +4,14 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## Unreleased — Linux, and a launcher that needs nothing installed
+
+- **Linux:** a native Linux download, with the same launcher, Randomizer, music packs, RetroAchievements page and in-place updates. It builds the game from your ROM on your own PC, like the Windows one, and needs no Wine or Proton.
+- **The launcher builds the game itself.** The separate setup program is gone, and with it the need for Windows' own `curl` and `tar`.
+- **No .NET to install.** The Windows launcher is now one file with everything it needs inside.
+- **Companion Launcher 0.17.1:** the newer launcher design, with the ROM chosen on the Play page.
+- Updating from an older release works as before; press Run setup once afterwards.
+
 ## [0.5.4](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.5.4) — 2026-12-15 — music player
 
 - **Music player** ([#6](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/6)). In the in-game settings menu (Esc, or Select+L on a controller), MUSIC → MUSIC PLAYER opens a screen modelled on the Final Fantasy Pixel Remasters' music player: all 26 songs with their numbers and lengths, the one playing marked with its time, and a strip of the live game around the hero. A plays a song (A again stops it), Y turns Play All on, which plays every song in order, the intro and two passes of each loop, and B goes back to the game. With a music pack installed you hear the pack's tracks. Closing the player puts the game back exactly where it was, the area's song included, so it can be opened anywhere, even in a battle.

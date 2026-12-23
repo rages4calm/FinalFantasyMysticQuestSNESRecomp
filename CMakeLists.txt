@@ -86,19 +86,14 @@ snesrecomp_rom_identity(FinalFantasyMysticQuestSNESRecomp ${FFMQ_ROM_IDENTITY})
 
 # Generated recompiler output. Not committed: it is derived from a copyrighted
 # ROM, so every developer regenerates it locally from their own copy -- and a
-# release does not ship it either. With -DSNESRECOMP_SETUP_HOST=ON and an empty
-# src/gen/, this builds the SETUP HOST instead: the same executable minus the
-# recompiled code, whose only path is the launcher's Generate & rebuild wizard.
-# That is what release zips contain; the player's machine produces the
-# playable binary from their own ROM. Without the option an empty src/gen/ is
-# still a hard error (the framework owns the message).
+# release does not ship it either: the Companion generates it on the player's
+# machine from their own ROM before it configures this build.
 snesrecomp_target_generated_code(FinalFantasyMysticQuestSNESRecomp ${FFMQ_GEN_DIR})
 
 # The mod catalog. This names WHERE the packages are; the framework owns the
 # layout they are staged into beside the executable, and stages them on every
-# build OF THE EXECUTABLE -- including the launcher's own Generate & rebuild on
-# a player's machine, which builds only this target and would skip a sibling
-# ALL target. mods/preloaded/packages/ holds reviewed, default-disabled
+# build OF THE EXECUTABLE -- including the Companion's build on a player's
+# machine, which builds only this target and would skip a sibling ALL target. mods/preloaded/packages/ holds reviewed, default-disabled
 # packages; players install .snesmod archives through the launcher.
 # snesrecomp/docs/MOD_PACKAGES.md.
 #
@@ -120,13 +115,18 @@ snesrecomp_target_shader_presets(FinalFantasyMysticQuestSNESRecomp)
 # The music-pack importer and the music/ guide (docs/MUSIC.md). Copied file by
 # file, not with snesrecomp_target_stage_dir: that replaces the whole folder,
 # and music/ holds the tracks the player imported.
+# The two scripts are for Windows; elsewhere the Companion imports the music.
+set(_music_scripts)
+if(WIN32)
+    set(_music_scripts COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/player/Import Music Pack.cmd"
+        "${CMAKE_SOURCE_DIR}/player/import_music.ps1"
+        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>")
+endif()
 add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory
         "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>/music"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/player/Import Music Pack.cmd"
-        "${CMAKE_SOURCE_DIR}/player/import_music.ps1"
-        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>"
+    ${_music_scripts}
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/player/music/README.txt"
         "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>/music"
@@ -136,7 +136,7 @@ add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
 # A release pack (SOURCE_REVISIONS ships only in release zips): every
 # successful build copies it beside the game, so the Companion launcher can
 # tell a game built from this source from one built before an update
-# (launcher/SetupPack.cs) and send Play to Generate & rebuild first.
+# (launcher/SetupPack.cs) and ask for Game setup first.
 if(EXISTS "${CMAKE_SOURCE_DIR}/SOURCE_REVISIONS")
     add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -150,19 +150,21 @@ endif()
 # the .cmd and its PowerShell script, copied beside the executable file by file
 # like the music importer, so retroachievements.token beside them is never
 # touched by a build. The script's User-Agent carries the build's version.
-set(FFMQ_RA_VERSION "${SNESRECOMP_BUILD_VERSION}")
-if(FFMQ_RA_VERSION MATCHES "[$<>]")
-    set(FFMQ_RA_VERSION "${GAME_RELEASE_VERSION}")
+if(WIN32)
+    set(FFMQ_RA_VERSION "${SNESRECOMP_BUILD_VERSION}")
+    if(FFMQ_RA_VERSION MATCHES "[$<>]")
+        set(FFMQ_RA_VERSION "${GAME_RELEASE_VERSION}")
+    endif()
+    configure_file("${CMAKE_SOURCE_DIR}/player/retroachievements_signin.ps1"
+        "${CMAKE_BINARY_DIR}/player/retroachievements_signin.ps1" @ONLY NEWLINE_STYLE CRLF)
+    add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/player/RetroAchievements Sign-In.cmd"
+            "${CMAKE_BINARY_DIR}/player/retroachievements_signin.ps1"
+            "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>"
+        COMMENT "FinalFantasyMysticQuestSNESRecomp: staging the RetroAchievements sign-in"
+        VERBATIM)
 endif()
-configure_file("${CMAKE_SOURCE_DIR}/player/retroachievements_signin.ps1"
-    "${CMAKE_BINARY_DIR}/player/retroachievements_signin.ps1" @ONLY NEWLINE_STYLE CRLF)
-add_custom_command(TARGET FinalFantasyMysticQuestSNESRecomp POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/player/RetroAchievements Sign-In.cmd"
-        "${CMAKE_BINARY_DIR}/player/retroachievements_signin.ps1"
-        "$<TARGET_FILE_DIR:FinalFantasyMysticQuestSNESRecomp>"
-    COMMENT "FinalFantasyMysticQuestSNESRecomp: staging the RetroAchievements sign-in"
-    VERBATIM)
 
 target_include_directories(FinalFantasyMysticQuestSNESRecomp PRIVATE
     ${SNESRECOMP_RUNNER_INCLUDE_DIRS}
@@ -179,7 +181,7 @@ target_compile_definitions(FinalFantasyMysticQuestSNESRecomp PRIVATE
 )
 snesrecomp_target_sdl(FinalFantasyMysticQuestSNESRecomp)
 
-# The desktop host: launcher flow, ROM resolution, config.ini + [KeyMap],
+# The desktop host: ROM resolution, config.ini + [KeyMap],
 # window + SDL/OpenGL presenters, audio, gamepads, the save-state browser and
 # rewind filmstrip, the pacing clock, crash handlers and the post-mortem
 # report. src/main.c is the shim that names this title and supplies its
@@ -191,33 +193,9 @@ snesrecomp_target_desktop_host(FinalFantasyMysticQuestSNESRecomp)
 # opens on that dump rather than asking for one.
 snesrecomp_target_rom_cache(FinalFantasyMysticQuestSNESRecomp)
 
-# Shared Dear ImGui pre-boot launcher (ROM picker, verification, display /
-# audio / input settings). Self-contained: it brings its own ImGui, GL link and
-# staged assets, and defines RECOMP_LAUNCHER so src/main.c compiles its GUI path.
-set(RECOMP_UI_ROOT "${CMAKE_SOURCE_DIR}/recomp-ui" CACHE PATH
-    "Root directory of the recomp-ui launcher repo" FORCE)
-if(NOT EXISTS "${RECOMP_UI_ROOT}/recomp_ui.cmake")
-    message(FATAL_ERROR
-        "recomp-ui missing at ${RECOMP_UI_ROOT}.\n"
-        "Run: git submodule update --init --recursive recomp-ui")
-endif()
-include(${RECOMP_UI_ROOT}/recomp_ui.cmake)
-# BOXART stages launcher_assets/img/boxart.tga beside the exe; the launcher
-# shows assets/img/boxart.tga by default. EXISTS-guarded in recomp_ui.cmake,
-# so this configures cleanly before any art is fetched.
-recomp_target_launcher_ui(FinalFantasyMysticQuestSNESRecomp CONSOLE snes
-    BOXART "${CMAKE_SOURCE_DIR}/launcher_assets/img/boxart.tga")
-
-# Generate & rebuild from inside the launcher: pick ROM -> recompile locally
-# -> cmake --build -> relaunch. The implementation is the framework's; this
-# project contributes no configuration (snesrecomp_codegen_host_autowire in
-# src/main.c). recomp-ui/src is on the include path because the host speaks
-# RecompLauncherCGameInfo.
-target_sources(FinalFantasyMysticQuestSNESRecomp PRIVATE
-    ${SNESRECOMP_ROOT}/host/snesrecomp_codegen_host.c)
-target_include_directories(FinalFantasyMysticQuestSNESRecomp PRIVATE
-    ${SNESRECOMP_ROOT}/host
-    ${RECOMP_UI_ROOT}/src)
+# No recomp-ui: the Companion Launcher (launcher/) is the only launcher. Without
+# RECOMP_LAUNCHER the host takes the ROM from --rom, rom.cfg or a file picker.
+# The Companion also builds a release from the player's ROM (launcher/SetupBuild.cs).
 
 # Netplay is not built into this target.
 # No multitap: two seats, one controller per port.

@@ -1,0 +1,63 @@
+# Builds the Linux download and checks it on real Linux. No ROM is ever here: setup runs with a made-up one
+# (launcher/tests-desktop). Publishes nothing.
+name: Linux check
+on:
+  workflow_dispatch:
+  push:
+    branches: [linux-companion]
+permissions:
+  contents: read
+concurrency:
+  group: linux-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      COMPANION_LAUNCHER_FEED: ${{ github.workspace }}/companion/packages
+      COMPANION_LAUNCHER_SILENT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: game, submodules: recursive }
+      - uses: actions/checkout@v4
+        with: { repository: rages4calm/companion-launcher, ref: a289d54c7431155a2d3092b7267a2cb1339483ed, path: companion }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - name: Companion Launcher packages
+        run: |
+          for p in Core Updates Input RetroAchievements Music Languages Avalonia; do
+            dotnet pack companion/src/Companion.Launcher.$p/Companion.Launcher.$p.csproj -c Release -o "$COMPANION_LAUNCHER_FEED" -v quiet --nologo
+          done
+      - name: Linux tools pack
+        run: |
+          curl -fsSL -o tools.zip https://github.com/TechnicallyComputers/retcomm-toolchains/releases/latest/download/cmake-clang-v1-linux-x64.zip
+          mkdir tools && unzip -q tools.zip -d tools && rm tools.zip
+          [ -d tools/bin ] || { d=$(ls tools); mv "tools/$d" t && rmdir tools && mv t tools; }
+          echo "FFMQ_LINUX_TOOLS=$PWD/tools" >> "$GITHUB_ENV"
+      - run: rustup toolchain install 1.97.1 --profile minimal --target x86_64-unknown-linux-musl
+      - name: Package
+        working-directory: game
+        run: |
+          printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/lib" exec "%s/bin/clang" "$@"\n' "$FFMQ_LINUX_TOOLS" "$FFMQ_LINUX_TOOLS" > ../cc && chmod +x ../cc
+          CC="$PWD/../cc" python3 scripts/package_release.py linux-x64
+      - name: Checks program
+        run: dotnet publish game/launcher/tests-desktop/FFMQ.Companion.DesktopTests.csproj -c Release -r linux-x64 --self-contained -o checks -v quiet --nologo -p:NuGetLockFilePath=obj/ci.lock.json
+      - run: mkdir out && cp game/dist/*.tar.gz out/ && tar czf out/checks.tgz checks && cp game/.github/scripts/linux_check.sh out/
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-test-build, path: out, retention-days: 14 }
+  run:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-22.04, ubuntu-24.04] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: linux-test-build }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri libgl1 >/dev/null
+      - run: bash linux_check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "results-${{ matrix.os }}", path: results, retention-days: 14 }
