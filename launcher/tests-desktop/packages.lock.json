@@ -39,43 +39,43 @@
       },
       "Companion.Launcher.Avalonia": {
         "type": "Direct",
-        "requested": "[0.17.1, 0.17.1]",
-        "resolved": "0.17.1",
-        "contentHash": "FPGbh7vaUlur0w1uT/DJuFf7cXLZz8Pj26+RqboKLAOCxC1xhGeLKrQCkQKR0G70MogHbfQ2Dz1YmirPbfmG9A==",
+        "requested": "[0.20.0, 0.20.0]",
+        "resolved": "0.20.0",
+        "contentHash": "0SQjzpD+MDAYotjpwsAnh9ouCOlfD2E0CR9ZAPkH4PZ4C5ub75qgABr+IN3AULsCr8mcCoI6x19xBzbqC9IgAg==",
         "dependencies": {
           "Avalonia": "12.1.4",
           "Avalonia.Fonts.Inter": "12.1.4",
           "Avalonia.Themes.Fluent": "12.1.4",
-          "Companion.Launcher.Core": "0.17.1",
-          "Companion.Launcher.Input": "0.17.1",
-          "Companion.Launcher.Languages": "0.17.1",
-          "Companion.Launcher.Music": "0.17.1",
-          "Companion.Launcher.RetroAchievements": "0.17.1",
-          "Companion.Launcher.Updates": "0.17.1"
+          "Companion.Launcher.Core": "0.20.0",
+          "Companion.Launcher.Input": "0.20.0",
+          "Companion.Launcher.Languages": "0.20.0",
+          "Companion.Launcher.Music": "0.20.0",
+          "Companion.Launcher.RetroAchievements": "0.20.0",
+          "Companion.Launcher.Updates": "0.20.0"
         }
       },
       "Companion.Launcher.Core": {
         "type": "Direct",
-        "requested": "[0.17.1, 0.17.1]",
-        "resolved": "0.17.1",
-        "contentHash": "GbGmm967GQuBT9yT6XGBSODYqouafSqdpRVbDDfPkXy0/HPYvqJMhxk45afA3yyumHhwlneoJ7l2FSsAtci3lA=="
+        "requested": "[0.20.0, 0.20.0]",
+        "resolved": "0.20.0",
+        "contentHash": "lxV8XL4M5CcvtQeKBvLJehoTVhH7v230tPNXVz/hx29NuIg2gz/euaT5JjgQYhG8QIZJBNy8Lh96APin/bzcew=="
       },
       "Companion.Launcher.Input": {
         "type": "Direct",
-        "requested": "[0.17.1, 0.17.1]",
-        "resolved": "0.17.1",
-        "contentHash": "mcwH/GZ9COkPl07j4MODUsFDtgmttygraLf0U58GYXB5edpjODbO4d1IjvfavEASxJbh6ZdsL1wcKFU9eRGQxw==",
+        "requested": "[0.20.0, 0.20.0]",
+        "resolved": "0.20.0",
+        "contentHash": "Hg/WZp5T9CIx/hWMtM3na/OUEJY0kn0k2ZYic0wh3gfNGBfNlNylMdV+0rLR+BwcJExCVMCKRGOdr5ZwBspTsg==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.17.1"
+          "Companion.Launcher.Core": "0.20.0"
         }
       },
       "Companion.Launcher.RetroAchievements": {
         "type": "Direct",
-        "requested": "[0.17.1, 0.17.1]",
-        "resolved": "0.17.1",
-        "contentHash": "tkXkQWwQAhRQjFau76ZCrnhDFe7N7IhAd7hfqPUJdXWB7Eun2trpos9rL8lQ5Esl5IW0QSHYWzsdqaXv1Qi5WA==",
+        "requested": "[0.20.0, 0.20.0]",
+        "resolved": "0.20.0",
+        "contentHash": "gHzS6Fv1I0y32MgQIikNiXR5zk5zFkogNb3t3xrS2scKjpRkB+qAvDhkR5AYSpF5NRKexnMdTxIr3te6Fm0xFw==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.17.1"
+          "Companion.Launcher.Core": "0.20.0"
         }
       },
       "Avalonia": {
@@ -124,24 +124,24 @@
       },
       "Companion.Launcher.Languages": {
         "type": "Transitive",
-        "resolved": "0.17.1",
-        "contentHash": "+XkrC2WsI8TPqJc1phSerXSGg5RuEZ29hN4cSvKCIrUhsNWKNLlb1JmFu47hFIA1MAYfEP82s1pmlY6CsISAsA==",
+        "resolved": "0.20.0",
+        "contentHash": "0j65lWBETG/ifk0vCgoSAG/UMDPFcyiIUp9cuaW3Uyb2fjlI1Rf/xeLpIzmYz6R1OLnsXeoXrlIVvsPOLuroZQ==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.17.1"
+          "Companion.Launcher.Core": "0.20.0"
         }
       },
       "Companion.Launcher.Music": {
         "type": "Transitive",
-        "resolved": "0.17.1",
-        "contentHash": "/hd67oKpAmu+vn9hUN0qdgsjlvnv3QFq1ipI51lWOVVV3Y8R/4HZ9hCFudHkSRQJNDgFTJZp6OpxVw5GpLdTUA==",
+        "resolved": "0.20.0",
+        "contentHash": "FzYst452BhewSK0rxMXn1jXXNCz1kVhqCBm1/iEOlIyWpWNfqN3GQr7sJz5me2xXShZbyx/KlNODBQLYW/reRA==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.17.1"
+          "Companion.Launcher.Core": "0.20.0"
         }
       },
       "Companion.Launcher.Updates": {
         "type": "Transitive",
-        "resolved": "0.17.1",
-        "contentHash": "8CBDBI+8Tsh2E85EP5sOzqWvDZlB+mEbEEOtn6OTi9b1TThRoa2K4wPur/IXz6bZg2krVgGmgKz1O+TEOaobpA=="
+        "resolved": "0.20.0",
+        "contentHash": "bIQF4gsFQE7tgsHm76sav34ZsZmXE1Uwwo6ko1UXLxpF3cePNGAM1hRR4eo2jwZJoSK5kPVvoCPn4eBUfq2EMQ=="
       },
       "HarfBuzzSharp": {
         "type": "Transitive",

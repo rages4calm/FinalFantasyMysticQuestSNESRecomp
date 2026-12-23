@@ -64,7 +64,7 @@ Tick **Race seed** before making a seed to play it with only the mods that leave
 that seed it turns off:
 
 - the cheats (refill HP, refill spell charges, gold),
-- battle rewards, difficulty, no white magic on enemies, faster battle messages and **smarter allies**,
+- battle rewards, difficulty, enemy HP, no white magic on enemies, faster battle messages and **smarter allies**,
 - the **Silence works** fix.
 
 Widescreen, zoom out, shaders, run-ahead, controllers, music packs and every display setting stay as you set
@@ -106,7 +106,7 @@ every time a seed starts:
 | Widescreen, zoom out, shaders, pixel shape, window, run-ahead, controllers, keys | **Yours**, copied from the Companion | display and input only |
 | Music packs (MSU-1) | **Work**, through the randomizer's own music player | the randomizer brings its own MSU-1 support |
 | Smarter allies, smooth song changes | **Yours** (off for race seeds: smarter allies) | they read the seed's own data, so they fit any seed |
-| Battle rewards, difficulty, faster battle messages, no white magic on enemies, cheats, Silence works | **Yours** (off for race seeds) | |
+| Battle rewards, difficulty, enemy HP, faster battle messages, no white magic on enemies, cheats, Silence works | **Yours** (off for race seeds) | |
 | Life kills undead, new companions keep their resistances | **Always on**, from the randomizer itself | every seed already has the same fixes built in |
 | Pazuzu stays on floor 6 | **Off** | the randomizer changes that tower, so the fix does not apply |
 | Hold to run | **Off** | the randomizer's own faster walking replaces it |

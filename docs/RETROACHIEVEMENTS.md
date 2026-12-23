@@ -69,6 +69,7 @@ game leaves this session's achievements alone.
 |---|---|---|---|
 | Gameplay | Battle rewards | **off** | Changes the experience and GP battles give |
 | Gameplay | Difficulty | **off** | Changes monster HP, attack and magic |
+| Gameplay | Enemy HP | **off** | Changes monster HP |
 | Gameplay | No white magic on enemies | **off** | Changes what Cure, Heal and Life can target |
 | Gameplay | Faster battle messages | on | Only message timing changes |
 | Gameplay | Switch weapons while walking | on | Only when L/R work changes |

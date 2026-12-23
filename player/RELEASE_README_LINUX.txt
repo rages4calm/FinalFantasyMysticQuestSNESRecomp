@@ -24,6 +24,9 @@ How to play: extract the whole folder somewhere you own (for example
   folder. Your saves, settings and music stay put. After an update, run setup
   once more; the launcher says so until you do.
 
+There is also an .AppImage of this release: one file that keeps the game in
+~/.local/share/final-fantasy-mystic-quest-recomp.
+
 Extras: music packs (Tools page), RetroAchievements (its own page) and the
 Randomizer (beside Play). A .rar or .7z music pack needs bsdtar, 7-Zip or
 unrar installed; a .zip needs nothing.

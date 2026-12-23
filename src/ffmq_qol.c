@@ -37,7 +37,11 @@
  *
  * ffmq.gameplay / difficulty
  *   Scales the monster stat table ($02:C275, 83 records of 14 bytes: HP
- *   word, then attack, defense, speed, magic) at activation. */
+ *   word, then attack, defense, speed, magic) at activation.
+ *
+ * ffmq.gameplay / enemy_hp
+ *   The HP word of the same table alone. With both on it replaces
+ *   Difficulty's HP percentage; attack and magic stay Difficulty's. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -334,22 +338,22 @@ static unsigned ScaleStat(unsigned v, int pct, unsigned cap)
     return r > cap ? cap : r;
 }
 
-static void ActivateDifficulty(void)
+/* Difficulty and Enemy HP share the table and may switch on in either order,
+ * so each only records its percentages and the table is rebuilt from stock.
+ * Defense and speed keep their stock values, so turn order and the damage
+ * the party deals per hit stay as designed. */
+static int s_difficulty_hp = 100, s_difficulty_atk = 100;
+static int s_enemy_hp;   /* 0: the option is off, Difficulty decides */
+
+static void ScaleMonsters(void)
 {
     uint8_t *rom = Rom();
     if (!rom) return;
-    char mode[16];
-    OptionText(kGameplay, "difficulty", "preset", mode, sizeof mode, "hard");
-    /* HP, attack and magic; defense and speed keep their stock values, so
-     * turn order and the damage the party deals per hit stay as designed. */
-    int hp = 100, atk = 100;
-    if (!strcmp(mode, "easy"))        { hp = 60;  atk = 75; }
-    else if (!strcmp(mode, "hard"))   { hp = 150; atk = 125; }
-    else if (!strcmp(mode, "expert")) { hp = 200; atk = 150; }
-    if (hp == 100 && atk == 100) return;
     uint8_t *t = rom + kMonsterStats;
-    memcpy(s_stock_stats, t, sizeof s_stock_stats);
+    if (!s_stats_patched) memcpy(s_stock_stats, t, sizeof s_stock_stats);
+    else memcpy(t, s_stock_stats, sizeof s_stock_stats);
     s_stats_patched = 1;
+    const int hp = s_enemy_hp ? s_enemy_hp : s_difficulty_hp, atk = s_difficulty_atk;
     for (int i = 0; i < kMonsterCount; i++) {
         uint8_t *r = t + i * kMonsterStride;
         const unsigned h = ScaleStat((unsigned)(r[0] | r[1] << 8), hp, 0xFFFF);
@@ -357,7 +361,25 @@ static void ActivateDifficulty(void)
         r[2] = (uint8_t)ScaleStat(r[2], atk, 0xFF);   /* attack */
         r[5] = (uint8_t)ScaleStat(r[5], atk, 0xFF);   /* magic */
     }
-    fprintf(stderr, "[ffmq_qol] difficulty %s: monster HP %d%%, attack/magic %d%%\n", mode, hp, atk);
+    fprintf(stderr, "[ffmq_qol] monsters: HP %d%%, attack/magic %d%%\n", hp, atk);
+}
+
+static void ActivateDifficulty(void)
+{
+    char mode[16];
+    OptionText(kGameplay, "difficulty", "preset", mode, sizeof mode, "hard");
+    if (!strcmp(mode, "easy"))        { s_difficulty_hp = 60;  s_difficulty_atk = 75; }
+    else if (!strcmp(mode, "hard"))   { s_difficulty_hp = 150; s_difficulty_atk = 125; }
+    else if (!strcmp(mode, "expert")) { s_difficulty_hp = 200; s_difficulty_atk = 150; }
+    ScaleMonsters();
+}
+
+static void ActivateEnemyHp(void)
+{
+    s_enemy_hp = OptionInt(kGameplay, "enemy_hp", "percent", 200);
+    if (s_enemy_hp < 25) s_enemy_hp = 25;
+    if (s_enemy_hp > 400) s_enemy_hp = 400;
+    ScaleMonsters();
 }
 
 /* ---- no white magic on enemies ----------------------------------------- *
@@ -824,6 +846,8 @@ static void ResetAll(void)
     snes_mod_hook_arm(kAllyOddsHook, false);
     memset(s_track_present, 0, sizeof s_track_present);
     s_xp_mult = s_gp_mult = 1;
+    s_difficulty_hp = s_difficulty_atk = 100;
+    s_enemy_hp = 0;
     uint8_t *rom = Rom();
     if (s_stats_patched && rom)
         memcpy(rom + kMonsterStats, s_stock_stats, sizeof s_stock_stats);
@@ -847,6 +871,7 @@ SNES_MOD_CONSTRUCTOR(ffmq_qol_register)
     snes_mod_register_activation_plugin("ffmq.weapon_switch_walking", ActivateWeaponSwap);
     snes_mod_register_activation_plugin("ffmq.music", ActivateMusic);
     snes_mod_register_activation_plugin("ffmq.difficulty", ActivateDifficulty);
+    snes_mod_register_activation_plugin("ffmq.enemy_hp", ActivateEnemyHp);
     snes_mod_register_activation_plugin("ffmq.smart_allies", ActivateSmartAllies);
     snes_mod_register_activation_plugin("ffmq.smooth_songs", ActivateSmoothSongs);
     snes_mod_register_activation_plugin("ffmq.no_white_on_enemies", ActivateNoWhiteOnEnemies);

@@ -3,7 +3,7 @@ id = "ffmq.gameplay"
 version = "1.0.0"
 name = "Gameplay"
 author = "FFMQ recomp"
-description = "Battle rewards, difficulty, companion and speed settings. Smarter allies and smooth song changes are on by default, the rest off; save files are shared with the stock game."
+description = "Battle rewards, difficulty, enemy HP, companion and speed settings. Smarter allies and smooth song changes are on by default, the rest off; save files are shared with the stock game."
 license = "PolyForm-Noncommercial-1.0.0"
 resolver = "declarative"
 save_compatibility = "shared"
@@ -72,6 +72,27 @@ label = "Expert (HP 200%, attack 150%)"
 [[plugin]]
 feature = "difficulty"
 id = "ffmq.difficulty"
+
+[[feature]]
+id = "enemy_hp"
+name = "Enemy HP"
+description = "Sets every monster's HP on its own, bosses included. With Difficulty on as well, this decides the HP and Difficulty still sets attack and magic. No monster goes above 65535 HP."
+group = "Gameplay"
+default_enabled = false
+
+[[option]]
+feature = "enemy_hp"
+id = "percent"
+label = "Enemy HP % (100 is original)"
+type = "integer"
+default = 200
+min = 25
+max = 400
+step = 25
+
+[[plugin]]
+feature = "enemy_hp"
+id = "ffmq.enemy_hp"
 
 [[feature]]
 id = "no_white_on_enemies"

@@ -29,6 +29,12 @@ finish, and changes to the game itself are checked against 101 rooms, all 17 bos
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.7.0
+
+- **Enemy HP:** a new gameplay option sets monster HP on its own, from 25% to 400%, with or without Difficulty.
+- **Launcher:** Companion Launcher 0.20.0.
+- **Linux:** there is now an AppImage too: one file, handy on a Steam Deck.
+
 ### What's new in 0.6.0
 
 - **Linux:** there is now a native Linux download. It is new and has not been played on a real Linux PC yet, so please [report](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues) how it goes.
@@ -128,7 +134,8 @@ unchanged until you turn something on:
 | Bug fixes | Pazuzu stays on floor 6 | No more chasing Pazuzu up and down his tower. |
 | Bug fixes | New companions keep their resistances (*on*) | A companion who joins uses their own armor's resistances at once, instead of the previous partner's until you save and reload. |
 | Gameplay | Battle rewards | Multiply experience and GP (0×–8×), including 0 for low-level runs. |
-| Gameplay | Difficulty | Easy (monster HP 60%, attack 75%) or Hard (HP 150%, attack 125%). |
+| Gameplay | Difficulty | Easy (monster HP 60%, attack 75%), Hard (HP 150%, attack 125%) or Expert (HP 200%, attack 150%). |
+| Gameplay | Enemy HP | Monster HP on its own, 25% to 400%. With Difficulty on too, this sets the HP and Difficulty the attack. |
 | Gameplay | No white magic on enemies | Removes the trick of curing undead monsters and the Dark King to death. |
 | Gameplay | Faster battle messages | Battle text and damage numbers clear quicker. |
 | Gameplay | Smarter allies (*on*) | Companions on AUTO play like an experienced player: weaknesses first, the right spell for the fight, never a spell the enemy resists. |
@@ -198,7 +205,8 @@ mod that changes the game's rules for that seed. Full instructions: [docs/RANDOM
 ## Play it
 
 1. Download the latest release for your system from [Releases](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases)
-   and unpack it anywhere you can write to: the `windows-x64.zip`, or the `linux-x64.tar.gz`.
+   and unpack it anywhere you can write to: the `windows-x64.zip`, or the `linux-x64.tar.gz`
+   (or get the Linux `.AppImage`, which needs no unpacking: [docs/LINUX.md](docs/LINUX.md)).
 2. Start the launcher, `final-fantasy-mystic-quest.Companion`. Nothing else has to be installed.
 3. Choose your ROM on the Play page: **Final Fantasy - Mystic Quest (USA) (Rev 1)**, not the
    1.0 release ([which one do I have?](#which-rom)).

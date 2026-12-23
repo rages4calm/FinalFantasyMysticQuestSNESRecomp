@@ -1,0 +1,22 @@
+#!/bin/sh
+# Final Fantasy Mystic Quest AppImage. Unpacked, it is an ordinary release folder with this file in it, which is how
+# RecompLauncher uses it: it starts the program named in recomplauncher.json, not this one.
+#
+# An AppImage cannot be written to, and the game is built from the player's ROM beside its source. So the release is
+# copied to the player's own data folder and the Companion runs there. A newer AppImage replaces the release's files and
+# touches nothing else; the Companion's own updater works in that folder too, so an older AppImage never undoes it.
+here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if [ "$1" = --version ]; then echo "Final Fantasy Mystic Quest $(cat "$here/VERSION")"; exit 0; fi
+home="${XDG_DATA_HOME:-$HOME/.local/share}/final-fantasy-mystic-quest-recomp"
+new="$(cat "$here/VERSION")"; old="$(cat "$home/VERSION" 2>/dev/null)"
+if [ "$new" != "$old" ] && [ "$(printf '%s\n%s\n' "$new" "$old" | sort -V | tail -n 1)" = "$new" ]; then
+    # VERSION goes last: a copy that was cut short starts over the next time. The folders named here hold only source,
+    # so a file a new release dropped cannot stay behind; build/ (the game, saves, settings) and seeds/ are not touched.
+    rm -f "$home/VERSION"
+    mkdir -p "$home" && ( cd "$home" && rm -rf snesrecomp src recomp third_party launcher tools scripts ) &&
+    ( cd "$here" && for item in *; do
+        case "$item" in VERSION|AppRun|*.desktop|final-fantasy-mystic-quest.png) continue ;; esac
+        cp -R "$item" "$home/" || exit 1; done ) && cp "$here/VERSION" "$home/" || {
+        echo "Final Fantasy Mystic Quest: could not write to $home" >&2; exit 1; }
+fi
+exec "$home/final-fantasy-mystic-quest.Companion" "$@"

@@ -1670,3 +1670,9 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 - Linux packaging needs `FFMQ/.local/linux-tools` (deps, lib and sysroot of `cmake-clang-v1-linux-x64.zip`). `libSDL3.so.0` is linked from its static SDL (X11 only, no Wayland backend) so the launcher sees controllers.
 - snesrecomp: branch `ffmq/linux` (libcurl through dlopen, two CMake fixes). Pushed.
 - Checked on Windows: setup build and a seed build from the release zip, boot from power-on, Continue (frame identical to 0.5.4), updater, tools download. **Not played on a real Linux PC.** `.github/workflows/linux-check.yml` checks the Linux download on GitHub with a made-up ROM. No emulators on Carl's PC: it froze twice right after one started.
+
+## 2026-12-23: Enemy HP, Companion 0.20.0, AppImage (0.7.0)
+
+- `ffmq.gameplay/enemy_hp` (issue 7): HP percentage alone, 25-400. It shares the stat table at `$02:C275` with `difficulty`; both only record their percentages and `ScaleMonsters` (src/ffmq_qol.c) rebuilds the table from stock, so activation order does not matter. Enemy HP wins for HP. Blocks RetroAchievements, off in race seeds.
+- The launcher implements `IOptionAvailability` for a note under both options when both are on.
+- Linux releases follow the Breath of Fire II way: packaged on Windows, published as a pre-release, then `linux-check.yml -f tag=vX.Y.Z` starts them on six distributions, then made the latest release. The AppImage's root is the release folder itself (packaging/linux/AppRun).

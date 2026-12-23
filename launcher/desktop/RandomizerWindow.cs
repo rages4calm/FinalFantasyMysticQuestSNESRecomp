@@ -75,7 +75,7 @@ internal sealed class RandomizerWindow : Window
         Field("Cosmetics", editCosmetics, cosmeticsText);
         ToolTip.SetTip(hash, "The 8 letters on the game's title screen, made from the seed and flags. Everyone in a race must see the same.");
         ToolTip.SetTip(presetBox, "The website's presets. Weighted presets pick their flags from the seed, as on the website.");
-        ToolTip.SetTip(race, "Turns off, for this seed, the mods that change the game's rules: cheats, rewards, difficulty, faster battles, smarter allies, Silence works, and the spell-targeting change. Widescreen, music packs and display settings stay.");
+        ToolTip.SetTip(race, "Turns off, for this seed, the mods that change the game's rules: cheats, rewards, difficulty, enemy HP, faster battles, smarter allies, Silence works, and the spell-targeting change. Widescreen, music packs and display settings stay.");
 
         presetBox.ItemsSource = presets.Select(preset => preset.Name).Append(CustomFlags).ToList();
         paste.TextChanged += (_, _) => FromPaste();

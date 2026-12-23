@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Final Fantasy Mystic Quest
+Comment=Native port of the Super NES game; needs your own ROM
+Exec=AppRun
+Icon=final-fantasy-mystic-quest
+Categories=Game;RolePlaying;
+Terminal=false

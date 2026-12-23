@@ -154,7 +154,10 @@ internal static class DesktopTests
         Array.Fill(rom, (byte)0x60);
         System.Text.Encoding.ASCII.GetBytes("MADE UP TEST ROM     ").CopyTo(rom, 0x7FC0);
         new byte[] { 0x20, 2, 9, 3, 1, 0x33, 0, 0xFF, 0xFF, 0, 0 }.CopyTo(rom, 0x7FD5);
-        for (var at = 0x7FE0; at < 0x8000; at += 2) { rom[at] = 0; rom[at + 1] = 0x80; }
+        // Reset waits for interrupts forever; every interrupt returns at once.
+        new byte[] { 0xCB, 0x80, 0xFD }.CopyTo(rom, 0);
+        rom[0x10] = 0x40;
+        for (var at = 0x7FE0; at < 0x8000; at += 2) { rom[at] = (byte)(at == 0x7FFC ? 0x00 : 0x10); rom[at + 1] = 0x80; }
         var romPath = Path.Combine(tree, "made-up.sfc");
         File.WriteAllBytes(romPath, rom);
         var crc = 0xFFFFFFFFu;
@@ -166,10 +169,15 @@ internal static class DesktopTests
         // The same settings, without the checks that the real ROM's bytes are there.
         foreach (var file in Directory.GetFiles(Path.Combine(pack, "recomp")).Where(file => Path.GetExtension(file) is ".cfg" or ".toml"))
             File.WriteAllLines(Path.Combine(cfg, Path.GetFileName(file)), File.ReadAllLines(file).Where(line => !line.TrimStart().StartsWith("expect_bytes")));
+        // The mods name the ROM they are for; these name this one. Enemy HP and Difficulty are on, so their code runs too.
+        var mods = Path.Combine(tree, "mods", "preloaded");
+        RandoBuilder.WriteMods(Path.Combine(pack, "mods", "preloaded"), mods, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(rom)).ToLowerInvariant());
+        var gameplay = Directory.GetFiles(Path.Combine(mods, "packages", "ffmq.gameplay"), "manifest.toml", SearchOption.AllDirectories).Single();
+        File.WriteAllText(gameplay, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(gameplay), "(id = \"(?:difficulty|enemy_hp)\"\nname[^\\[]*?default_enabled = )false", "$1true"));
         var gen = Path.Combine(tree, "gen");
         var build = Path.Combine(tree, "build");
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        SetupBuild.RunAsync(pack, romPath, build, new SetupBuild.Variant(identity, cfg, gen, new[] { "-DFFMQ_ROM_IDENTITY=" + identity.Replace('\\', '/'), "-DFFMQ_GEN_DIR=" + gen.Replace('\\', '/') }),
+        SetupBuild.RunAsync(pack, romPath, build, new SetupBuild.Variant(identity, cfg, gen, new[] { "-DFFMQ_ROM_IDENTITY=" + identity.Replace('\\', '/'), "-DFFMQ_GEN_DIR=" + gen.Replace('\\', '/'), "-DFFMQ_MOD_CATALOG=" + mods.Replace('\\', '/') }),
             null, CancellationToken.None).GetAwaiter().GetResult();
         Console.WriteLine($"      {clock.Elapsed.TotalSeconds:0}s: {Path.Combine(build, GameProcess.ExeName)}");
         Check(Directory.Exists(Path.Combine(build, "mods", "preloaded", "packages")) && File.Exists(Path.Combine(build, SetupPack.Marker)), "its files are beside it");

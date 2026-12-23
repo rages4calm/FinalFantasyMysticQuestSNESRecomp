@@ -11,7 +11,7 @@ using Companion.Launcher.RetroAchievements;
 /// config.ini and widescreen.txt for Display, Audio and RetroAchievements, and mods/preloaded/state.toml for Mods and
 /// Cheats. The Mods and Cheats pages are built from the game's mod manifests when the launcher opens.
 /// </summary>
-public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IGameTools, IGameDiagnostics, IGameVersion, IRecompLauncherGame
+public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, IControllerAwareGame, IGameSaves, IGameTools, IGameDiagnostics, IGameVersion, IRecompLauncherGame, IOptionAvailability
 {
     public const string GameId = "final-fantasy-mystic-quest";
     public const string FolderId = "game.folder", RomId = "rom.path";
@@ -349,6 +349,17 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var enabled = Catalog.Fields.Where(field => field.Setting is null && values.TryGetValue(field.Option.Id, out var on) && on.ValueKind == JsonValueKind.True)
             .Select(field => (field.Package.Id, field.Feature.Id, field.Feature.Name));
         return AchievementRules.Reason(enabled) is { } reason ? reason + ", so the game turns RetroAchievements off for the session. Turn it off to earn achievements." : null;
+    }
+
+    /// <summary>Difficulty and Enemy HP both set the monsters' HP: says under each which one counts. Nothing is greyed out.</summary>
+    public OptionAvailability CheckOptions(ProfileDescriptor profile, IReadOnlyDictionary<string, JsonElement> values)
+    {
+        var answer = new OptionAvailability();
+        if (Catalog.FeatureField("ffmq.gameplay", "difficulty") is not { } difficulty || Catalog.FeatureField("ffmq.gameplay", "enemy_hp") is not { } hp) return answer;
+        bool On(ModField field) => values.TryGetValue(field.Option.Id, out var on) && on.ValueKind == JsonValueKind.True;
+        if (!On(difficulty) || !On(hp)) return answer;
+        return answer.Note(difficulty.Option.Id, "Enemy HP is on too, so Difficulty only changes attack and magic.")
+            .Note(hp.Option.Id, "This sets the HP. Difficulty still sets attack and magic.");
     }
 
     /// <summary>Tests hand in a fake server here; the real launcher uses the SDK's client.</summary>

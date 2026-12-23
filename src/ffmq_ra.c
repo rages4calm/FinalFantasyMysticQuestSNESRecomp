@@ -25,6 +25,7 @@ const FfmqRaRule kFfmqRaRules[] = {
     /* package         feature                blocks  reason */
     {"ffmq.gameplay", "rewards",              1, "Battle rewards is on"},
     {"ffmq.gameplay", "difficulty",           1, "Difficulty is on"},
+    {"ffmq.gameplay", "enemy_hp",             1, "Enemy HP is on"},
     {"ffmq.gameplay", "no_white_on_enemies",  1, "No white magic on enemies is on"},
     {"ffmq.gameplay", "battle_speed",         0, NULL},   /* message timing only */
     {"ffmq.gameplay", "weapon_switch_walking", 0, NULL},  /* controls only: the same switch, also while walking */

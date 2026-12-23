@@ -9,11 +9,14 @@ No recomp-ui either: the Companion is the only launcher.
   dist/finalfantasymysticquest-<VERSION>-windows-x64.zip
   dist/finalfantasymysticquest-<VERSION>-linux-x64.zip       what the Companion's own updater downloads on Linux
   dist/finalfantasymysticquest-<VERSION>-linux-x64.tar.gz    the same folder, for players and RecompLauncher
+  dist/FinalFantasyMysticQuest-<VERSION>-Linux-x64.AppImage  the same folder in one file (packaging/linux/AppRun)
 
 --test packages a tree with uncommitted changes (SOURCE_REVISIONS then says so); never publish one.
 
 Needs: git, the .NET SDK, COMPANION_LAUNCHER_FEED (or CompanionLauncher beside the FFMQ folder), clang on PATH for
-Windows (or CC), and for Linux Rust's x86_64-unknown-linux-musl target and the Linux tools pack (stage_sdl). Both packages are made on
+Windows (or CC), and for Linux Rust's x86_64-unknown-linux-musl target and the Linux tools pack (stage_sdl).
+The AppImage needs Pillow, gensquashfs of squashfs-tools-ng (GENSQUASHFS) and the runtime-x86_64 of AppImage/type2-runtime
+20251108 (APPIMAGE_RUNTIME); both are looked for in ~/tools/bof-linux. All packages are made on
 Windows: file permissions are written into the archives, not read from the disk.
 """
 import hashlib
@@ -25,6 +28,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import zipfile
 
@@ -32,6 +36,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAUNCHER = "final-fantasy-mystic-quest.Companion"
 GAME = "FinalFantasyMysticQuestSNESRecomp"
 RUST = "+1.97.1"
+KIT = pathlib.Path.home() / "tools/bof-linux"
+APPIMAGE_RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 PRIVATE = re.compile(r"\.(sfc|smc|fig|srm|sav|state|pcm|msu|token)$|(^|/)(config\.ini|keybinds\.ini|rom\.cfg|state\.toml|snesrecomp_rebuild\.log)$|^(build|saves|seeds|recompdata)/|"
                      r"^src/gen/|^recomp/funcs\.h$|recomp[-_]ui", re.I)
 # The framework's own documents name recomp-ui; its code is what must not ship.
@@ -106,7 +112,7 @@ def stage_sdl(stage):
 
 
 def stage_launcher(stage, version, linux):
-    env = dict(os.environ, MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_USE_MSBUILD_SERVER="0")
+    env = dict(os.environ, MSBUILDDISABLENODEREUSE="1", DOTNET_CLI_USE_MSBUILD_SERVER="0", AVALONIA_TELEMETRY_OPTOUT="1")
     env.setdefault("COMPANION_LAUNCHER_FEED", str(ROOT.parent.parent / "CompanionLauncher" / "packages"))
     project = ROOT / ("launcher/desktop/Game.Companion.Desktop.csproj" if linux else "launcher/Game.Companion.csproj")
     # One file with .NET inside: players install nothing.
@@ -156,6 +162,32 @@ def is_program(path):
     return head == b"\x7fELF" or head[:2] == b"#!"
 
 
+def appimage(stage, names, version):
+    """The release folder itself at the image's root, so RecompLauncher finds everything where recomplauncher.json says."""
+    from PIL import Image
+    runtime = pathlib.Path(os.environ.get("APPIMAGE_RUNTIME") or KIT / "runtime-x86_64").read_bytes()
+    if hashlib.sha256(runtime).hexdigest() != APPIMAGE_RUNTIME_SHA256:
+        sys.exit("the AppImage runtime is not the pinned release")
+    tool = os.environ.get("GENSQUASHFS") or KIT / "squashfs-tools-ng-1.3.2-mingw64/bin/gensquashfs.exe"
+    out = stage.parent / f"FinalFantasyMysticQuest-{version}-Linux-x64.AppImage"
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder)
+        icon = folder / "icon.png"
+        Image.open(ROOT / "assets/icons/ffmq-launcher.png").resize((256, 256), Image.LANCZOS).save(icon)
+        for name in ("AppRun", "final-fantasy-mystic-quest.desktop"):
+            (folder / name).write_bytes((ROOT / "packaging/linux" / name).read_bytes().replace(b"\r\n", b"\n"))
+        entries = [("AppRun", folder / "AppRun", 0o755), ("final-fantasy-mystic-quest.desktop", folder / "final-fantasy-mystic-quest.desktop", 0o644),
+                   ("final-fantasy-mystic-quest.png", icon, 0o644), (".DirIcon", icon, 0o644)]
+        entries += [(n, stage / n, 0o755 if is_program(stage / n) else 0o644) for n in names]
+        folders = sorted({"/".join(n.split("/")[:i]) for n, _, _ in entries for i in range(1, n.count("/") + 1)})
+        listing = folder / "files.txt"
+        listing.write_text("".join(f'dir "/{d}" 0755 0 0\n' for d in folders) + "".join(f'file "/{n}" {mode:04o} 0 0 {p.resolve().as_posix()}\n' for n, p, mode in entries),
+                           encoding="utf-8", newline="\n")
+        run(tool, "-q", "-j", "2", "-c", "zstd", "-X", "level=19", "-F", listing, folder / "image.squashfs")
+        out.write_bytes(runtime + (folder / "image.squashfs").read_bytes())
+    return out
+
+
 def archive(stage, names, stamp, linux):
     top = stage.name
     when = time.localtime(stamp)[:6]
@@ -176,6 +208,7 @@ def archive(stage, names, stamp, linux):
                 info = tarfile.TarInfo(f"{top}/{name}")
                 info.size, info.mtime, info.mode = len(data), int(stamp), 0o755 if is_program(stage / name) else 0o644
                 t.addfile(info, io.BytesIO(data))
+        out.append(appimage(stage, names, (stage / "VERSION").read_text().strip()))
     for path in out:
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         path.with_name(path.name + ".sha256").write_text(f"{digest}  {path.name}\n", newline="\n")

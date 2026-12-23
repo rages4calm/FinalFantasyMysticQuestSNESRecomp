@@ -27,6 +27,7 @@ public static class SeedRules
         new("ffmq.cheats", "gold", "Cheat."),
         new("ffmq.gameplay", "rewards", "Changes experience and gold."),
         new("ffmq.gameplay", "difficulty", "Changes monster strength (on top of the seed's own enemy settings)."),
+        new("ffmq.gameplay", "enemy_hp", "Changes monster HP (on top of the seed's own enemy settings)."),
         new("ffmq.gameplay", "no_white_on_enemies", "Changes how spells target."),
         new("ffmq.gameplay", "battle_speed", "Makes battles faster than for other racers."),
         new("ffmq.gameplay", "smart_allies", "Companions fight better than the original game's."),

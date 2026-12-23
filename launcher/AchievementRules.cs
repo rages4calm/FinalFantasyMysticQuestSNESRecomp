@@ -14,6 +14,7 @@ public static class AchievementRules
     {
         new("ffmq.gameplay", "rewards", true, "Battle rewards is on"),
         new("ffmq.gameplay", "difficulty", true, "Difficulty is on"),
+        new("ffmq.gameplay", "enemy_hp", true, "Enemy HP is on"),
         new("ffmq.gameplay", "no_white_on_enemies", true, "No white magic on enemies is on"),
         new("ffmq.gameplay", "battle_speed", false, null),
         new("ffmq.gameplay", "weapon_switch_walking", false, null),

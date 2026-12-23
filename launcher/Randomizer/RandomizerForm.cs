@@ -102,7 +102,7 @@ public sealed class RandomizerForm : Form
 
         raceBox.Margin = new Padding(0, D(8), 0, 0);
         raceBox.CheckedChanged += (_, _) => ShowEffects();
-        tips.SetToolTip(raceBox, "Turns off, for this seed, the mods that change the game's rules: cheats, rewards, difficulty, faster battles, smarter allies, Silence works, and the spell-targeting change. Widescreen, music packs and display settings stay.");
+        tips.SetToolTip(raceBox, "Turns off, for this seed, the mods that change the game's rules: cheats, rewards, difficulty, enemy HP, faster battles, smarter allies, Silence works, and the spell-targeting change. Widescreen, music packs and display settings stay.");
         root.Controls.Add(raceBox);
         effectsLabel.AutoSize = true; effectsLabel.MaximumSize = new Size(D(860), 0); effectsLabel.Margin = new Padding(0, D(4), 0, 0);
         root.Controls.Add(effectsLabel);

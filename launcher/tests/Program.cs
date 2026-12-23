@@ -624,6 +624,16 @@ internal static class Program
             values[rewards.Option.Id] = OptionValue.From(true);
             Check(adapter.BlockedReason(GameAdapter.Original, values)!.StartsWith("Battle rewards is on"), "listed rules come first, in table order");
         }
+        var notes = (IOptionAvailability)adapter;
+        if (((GameAdapter)adapter).Catalog.FeatureField("ffmq.gameplay", "difficulty") is { } difficulty && ((GameAdapter)adapter).Catalog.FeatureField("ffmq.gameplay", "enemy_hp") is { } enemyHp)
+        {
+            values[enemyHp.Option.Id] = OptionValue.From(true);
+            Equal(0, notes.CheckOptions(GameAdapter.Original, values).Notes.Count, "Enemy HP alone needs no note");
+            values[difficulty.Option.Id] = OptionValue.From(true);
+            var both = notes.CheckOptions(GameAdapter.Original, values);
+            Equal(2, both.Notes.Count, "both on: each says what it sets");
+            Equal(0, both.Options.Count, "and neither is greyed out");
+        }
         Equal("retroachievements.enabled", adapter.EnabledOptionId, "the RetroAchievements switch is config.ini's");
         Equal(false, adapter.HardcoreSupported, "Casual only");
     }
