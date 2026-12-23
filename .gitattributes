@@ -2,6 +2,10 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 
+# Linux cannot start a script with CRLF line endings.
+*.sh text eol=lf
+packaging/linux/* text eol=lf
+
 # The vendored randomizer is kept byte for byte: its data files are embedded in the
 # launcher, and seeds must match www.ffmqrando.net exactly (docs/RANDOMIZER.md).
 third_party/FFMQRando/** -text

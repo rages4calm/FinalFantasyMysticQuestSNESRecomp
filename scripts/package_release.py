@@ -125,7 +125,8 @@ def stage_launcher(stage, version, linux):
     if version.encode("utf-16-le") not in launcher.read_bytes() and version.encode() not in launcher.read_bytes():
         sys.exit(f"the launcher is not stamped {version}")
     if linux:
-        shutil.copyfile(ROOT / "player/forwarder/forward_to_companion.sh", stage / GAME)
+        # A Windows checkout may hold it with CRLF, and Linux cannot start a script like that.
+        (stage / GAME).write_bytes((ROOT / "player/forwarder/forward_to_companion.sh").read_bytes().replace(b"\r\n", b"\n"))
         stage_sdl(stage)
         return
     # Companions up to 0.5.4 refuse an update package without these two names at its top. The new one removes them.
@@ -146,11 +147,14 @@ def revisions(dirty):
     return "\n".join(lines) + "\n"
 
 
-def check(stage):
+def check(stage, linux):
     names = [p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()]
     bad = [n for n in names if PRIVATE.search(n) and not PRIVATE_OK.search(n)]
     if bad:
         sys.exit("refusing to package:\n  " + "\n  ".join(bad[:40]))
+    crlf = [n for n in names if linux and (stage / n).open("rb").readline(200).startswith(b"#!") and b"\r\n" in (stage / n).read_bytes()]
+    if crlf:
+        sys.exit("scripts with Windows line endings, which Linux cannot start:\n  " + "\n  ".join(crlf))
     for need in ("snesrecomp/snesrecomp_cli.py", "recomp/bank00.cfg", "CMakeLists.txt", "VERSION", "SOURCE_REVISIONS", "recomplauncher.json", "mods/preloaded"):
         if not (stage / need).exists():
             sys.exit("the package lacks " + need)
@@ -234,7 +238,7 @@ def main():
     (stage / "SOURCE_REVISIONS").write_text(revisions(dirty), newline="\n")
     readme = (ROOT / "player" / ("RELEASE_README_LINUX.txt" if linux else "RELEASE_README.txt")).read_text(encoding="utf-8").replace("@VERSION@", version)
     (stage / "README.txt").write_text(readme, encoding="utf-8", newline="\n" if linux else "\r\n")
-    names = check(stage)
+    names = check(stage, linux)
     # Two days before the commit, so a player's clock or time zone never puts the source in the future
     # (ninja would configure forever).
     archive(stage, names, int(git("log", "-1", "--format=%ct")) - 48 * 3600, linux)

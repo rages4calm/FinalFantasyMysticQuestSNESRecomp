@@ -1675,4 +1675,5 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 
 - `ffmq.gameplay/enemy_hp` (issue 7): HP percentage alone, 25-400. It shares the stat table at `$02:C275` with `difficulty`; both only record their percentages and `ScaleMonsters` (src/ffmq_qol.c) rebuilds the table from stock, so activation order does not matter. Enemy HP wins for HP. Blocks RetroAchievements, off in race seeds.
 - The launcher implements `IOptionAvailability` for a note under both options when both are on.
+- The Linux launcher is on .NET 10.0.16: .NET 8 (out of support since 2026-11-10) has no OpenSSL 4, so it died on Arch and Fedora. The Windows one is still .NET 8.
 - Linux releases follow the Breath of Fire II way: packaged on Windows, published as a pre-release, then `linux-check.yml -f tag=vX.Y.Z` starts them on six distributions, then made the latest release. The AppImage's root is the release folder itself (packaging/linux/AppRun).

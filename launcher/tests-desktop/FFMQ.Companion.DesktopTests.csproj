@@ -2,7 +2,12 @@
   <!-- The Linux launcher's windows, drawn off screen (Avalonia.Headless): nothing is ever shown. Runs on both systems. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- .NET 10: .NET 8 cannot use OpenSSL 4, the only one on new Arch and Fedora, and stopped at the first checksum. 10.0.8,
+         which SDK 10.0.300 would take, is older than the runtime this was checked with. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
+    <!-- The shared sources are the Windows launcher's too: the same C# as its .NET 8. -->
+    <LangVersion>12</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <InvariantGlobalization>true</InvariantGlobalization>

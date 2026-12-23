@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: rages4calm/companion-launcher, ref: 742348e14f44f1dfa59a94b5b3812601bc7800ce, path: companion }
       - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 8.0.x }
+        with: { dotnet-version: 10.0.x }
       - run: |
           for p in Core Updates Input RetroAchievements Music Languages Avalonia; do
             dotnet pack companion/src/Companion.Launcher.$p/Companion.Launcher.$p.csproj -c Release -o "$COMPANION_LAUNCHER_FEED" -v quiet --nologo

@@ -8,7 +8,7 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 
 - **Enemy HP** (Gameplay, off by default): monster HP on its own, from 25% to 400% in steps of 25, bosses included ([#7](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/7)). Difficulty always changed HP and attack together. With both on, Enemy HP sets the HP and Difficulty sets attack and magic. Like Difficulty, it turns RetroAchievements off while it is on, and race seeds leave it off.
 - **Companion Launcher 0.20.0:** a line under an option when another one affects it, and fixes for the last row of a page being cut off on Windows and for the names of rear controller buttons.
-- **Linux: an AppImage** beside the zip and the tar.gz. Each Linux release is now started on Debian, Ubuntu, Fedora, Arch and openSUSE on GitHub, without a ROM. Still not played on a real Linux PC or Steam Deck by us.
+- **Linux: an AppImage** beside the zip and the tar.gz. Each Linux release is now started on Debian, Ubuntu, Fedora, Arch and openSUSE on GitHub, without a ROM. The launcher now opens on distributions that only have OpenSSL 4 (new Arch and Fedora). Still not played on a real Linux PC or Steam Deck by us.
 
 ## [0.6.0](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.6.0) — 2026-12-22 — Linux, and a launcher that needs nothing installed
 
