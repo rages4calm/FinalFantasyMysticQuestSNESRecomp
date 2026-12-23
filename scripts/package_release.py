@@ -72,7 +72,7 @@ def stage_source(stage, linux):
         target = stage / path
         target.parent.mkdir(parents=True, exist_ok=True)
         data = (ROOT / path).read_bytes()
-        target.write_bytes(data.replace(b"\r\n", b"\n") if linux and lf else data)
+        target.write_bytes(data.replace(b"\r\n", b"\n") if linux and (lf or data[:2] == b"#!") else data)
 
 
 def stage_analyzer(stage, linux):
