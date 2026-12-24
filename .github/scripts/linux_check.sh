@@ -8,7 +8,7 @@ shot() { import -window root "$R/$1.png" 2>/dev/null || magick import -window ro
 export SDL_AUDIODRIVER=dummy COMPANION_LAUNCHER_SILENT=1 LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:9 HOME="$top/home"
 unset WAYLAND_DISPLAY DOTNET_ROOT APPIMAGE APPDIR XDG_DATA_HOME RETCOMM_TOOLCHAIN_DIR; mkdir -p "$HOME"
 C=final-fantasy-mystic-quest.Companion; E=FinalFantasyMysticQuestSNESRecomp
-image="$top/FinalFantasyMysticQuest-$v-Linux-x64.AppImage"; tarball="$top/finalfantasymysticquest-$v-linux-x64.tar.gz"
+image="$top/FinalFantasyMysticQuest-$v-x86_64.AppImage"; tarball="$top/finalfantasymysticquest-$v-linux-x64.tar.gz"
 . /etc/os-release; echo "== $PRETTY_NAME, $(ldd --version 2>&1 | head -1)"
 Xvfb :9 -screen 0 1280x800x24 -nolisten tcp >/dev/null 2>&1 & sleep 2
 tar xzf checks.tgz
@@ -27,6 +27,13 @@ chmod +x "$image"; mkdir unpacked; ( cd unpacked && "$image" --appimage-extract 
 A="$top/unpacked/squashfs-root"; [ -d "$A" ] || A="$top/unpacked/AppDir"
 want "$(cd / && "$image" --appimage-extract-and-run --version)" "Final Fantasy Mystic Quest $v" "--appimage-extract-and-run works"
 [ -f "$A/recomplauncher.json" ] && ( cd / && "$A/$E" --rom /none.sfc >/dev/null 2>&1; [ $? = 3 ] ) && ok "RecompLauncher's way: unpacked, Play says it is not built yet" || bad "RecompLauncher's way"
+want "$("$image" --appimage-updateinformation)" 'gh-releases-zsync|rages4calm|FinalFantasyMysticQuestSNESRecomp|latest|FinalFantasyMysticQuest-*-x86_64.AppImage.zsync' "it says where updates are"
+if command -v zsync >/dev/null; then   # one system has it: an older file (here, one with a piece missing) becomes this one
+    mkdir update; { head -c 20000000 "$image"; tail -c +21000001 "$image"; } > update/old
+    python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 & W=$!; sleep 2
+    ( cd update && zsync -i old -o new "http://127.0.0.1:8099/$(basename "$image").zsync" > "$R/zsync.log" 2>&1 ); kill $W
+    cmp -s update/new "$image" && ok "the .zsync file updates an older AppImage" || { bad "the .zsync file does not work"; tail -5 "$R/zsync.log"; }
+fi
 launcher appimage "$A/AppRun"
 H="$HOME/.local/share/final-fantasy-mystic-quest-recomp"
 want "$(cat "$H/VERSION" 2>/dev/null)" "$v" "it put the release in the player's data folder"

@@ -4,6 +4,10 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## Next release
+
+- **Linux AppImage:** it can now be updated with AppImageUpdate and similar tools, which download only what changed. The file is now called `FinalFantasyMysticQuest-<version>-x86_64.AppImage`. Update by hand once to get this: 0.7.0 does not know where to look.
+
 ## [0.7.0](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.7.0) — 2026-12-23 — Enemy HP
 
 - **Enemy HP** (Gameplay, off by default): monster HP on its own, from 25% to 400% in steps of 25, bosses included ([#7](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/7)). Difficulty always changed HP and attack together. With both on, Enemy HP sets the HP and Difficulty sets attack and magic. Like Difficulty, it turns RetroAchievements off while it is on, and race seeds leave it off.

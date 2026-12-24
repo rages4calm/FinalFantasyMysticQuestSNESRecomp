@@ -9,10 +9,10 @@ and run setup with a made-up ROM on several distributions. Please
 
 Pick one:
 
-- **`FinalFantasyMysticQuest-x.y.z-Linux-x64.AppImage`**: mark it executable (file manager, *Properties*, or `chmod +x`)
+- **`FinalFantasyMysticQuest-x.y.z-x86_64.AppImage`**: mark it executable (file manager, *Properties*, or `chmod +x`)
   and open it. The game, its settings and your saves live in `~/.local/share/final-fantasy-mystic-quest-recomp`; a newer
   AppImage updates that folder and keeps your files. If it says FUSE is missing, start it with
-  `--appimage-extract-and-run`.
+  `--appimage-extract-and-run`. AppImageUpdate and similar tools can update it (from the release after 0.7.0 on).
 - **`finalfantasymysticquest-x.y.z-linux-x64.tar.gz`**: unpack it anywhere you own and open
   `final-fantasy-mystic-quest.Companion`. Everything stays in that folder. (The `.zip` is the same, for the launcher's updater.)
 

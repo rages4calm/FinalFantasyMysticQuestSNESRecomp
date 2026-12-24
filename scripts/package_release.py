@@ -9,13 +9,17 @@ No recomp-ui either: the Companion is the only launcher.
   dist/finalfantasymysticquest-<VERSION>-windows-x64.zip
   dist/finalfantasymysticquest-<VERSION>-linux-x64.zip       what the Companion's own updater downloads on Linux
   dist/finalfantasymysticquest-<VERSION>-linux-x64.tar.gz    the same folder, for players and RecompLauncher
-  dist/FinalFantasyMysticQuest-<VERSION>-Linux-x64.AppImage  the same folder in one file (packaging/linux/AppRun)
+  dist/FinalFantasyMysticQuest-<VERSION>-x86_64.AppImage     the same folder in one file (packaging/linux/AppRun)
+  dist/FinalFantasyMysticQuest-<VERSION>-x86_64.AppImage.zsync  what AppImage update tools read (appimage_update.py)
+
+The names are looked for elsewhere: the zips by the Companion's updater and RecompLauncher's catalog, the .zsync by every
+AppImage already out there (UPDATE_INFORMATION). Don't change them.
 
 --test packages a tree with uncommitted changes (SOURCE_REVISIONS then says so); never publish one.
 
 Needs: git, the .NET SDK, COMPANION_LAUNCHER_FEED (or CompanionLauncher beside the FFMQ folder), clang on PATH for
 Windows (or CC), and for Linux Rust's x86_64-unknown-linux-musl target and the Linux tools pack (stage_sdl).
-The AppImage needs Pillow, gensquashfs of squashfs-tools-ng (GENSQUASHFS) and the runtime-x86_64 of AppImage/type2-runtime
+The AppImage needs Pillow, numpy, gensquashfs of squashfs-tools-ng (GENSQUASHFS) and the runtime-x86_64 of AppImage/type2-runtime
 20251108 (APPIMAGE_RUNTIME); both are looked for in ~/tools/bof-linux. All packages are made on
 Windows: file permissions are written into the archives, not read from the disk.
 """
@@ -32,11 +36,14 @@ import tempfile
 import time
 import zipfile
 
+import appimage_update
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAUNCHER = "final-fantasy-mystic-quest.Companion"
 GAME = "FinalFantasyMysticQuestSNESRecomp"
 RUST = "+1.97.1"
 KIT = pathlib.Path.home() / "tools/bof-linux"
+UPDATE_INFORMATION = "gh-releases-zsync|rages4calm|FinalFantasyMysticQuestSNESRecomp|latest|FinalFantasyMysticQuest-*-x86_64.AppImage.zsync"
 APPIMAGE_RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 PRIVATE = re.compile(r"\.(sfc|smc|fig|srm|sav|state|pcm|msu|token)$|(^|/)(config\.ini|keybinds\.ini|rom\.cfg|state\.toml|snesrecomp_rebuild\.log)$|^(build|saves|seeds|recompdata)/|"
                      r"^src/gen/|^recomp/funcs\.h$|recomp[-_]ui", re.I)
@@ -166,14 +173,14 @@ def is_program(path):
     return head == b"\x7fELF" or head[:2] == b"#!"
 
 
-def appimage(stage, names, version):
+def appimage(stage, names, version, stamp):
     """The release folder itself at the image's root, so RecompLauncher finds everything where recomplauncher.json says."""
     from PIL import Image
     runtime = pathlib.Path(os.environ.get("APPIMAGE_RUNTIME") or KIT / "runtime-x86_64").read_bytes()
     if hashlib.sha256(runtime).hexdigest() != APPIMAGE_RUNTIME_SHA256:
         sys.exit("the AppImage runtime is not the pinned release")
     tool = os.environ.get("GENSQUASHFS") or KIT / "squashfs-tools-ng-1.3.2-mingw64/bin/gensquashfs.exe"
-    out = stage.parent / f"FinalFantasyMysticQuest-{version}-Linux-x64.AppImage"
+    out = stage.parent / f"FinalFantasyMysticQuest-{version}-x86_64.AppImage"
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
         icon = folder / "icon.png"
@@ -188,7 +195,9 @@ def appimage(stage, names, version):
         listing.write_text("".join(f'dir "/{d}" 0755 0 0\n' for d in folders) + "".join(f'file "/{n}" {mode:04o} 0 0 {p.resolve().as_posix()}\n' for n, p, mode in entries),
                            encoding="utf-8", newline="\n")
         run(tool, "-q", "-j", "2", "-c", "zstd", "-X", "level=19", "-F", listing, folder / "image.squashfs")
-        out.write_bytes(runtime + (folder / "image.squashfs").read_bytes())
+        data = appimage_update.embed(runtime, UPDATE_INFORMATION) + (folder / "image.squashfs").read_bytes()
+    out.write_bytes(data)
+    out.with_name(out.name + ".zsync").write_bytes(appimage_update.zsync(data, out.name, stamp))
     return out
 
 
@@ -212,7 +221,7 @@ def archive(stage, names, stamp, linux):
                 info = tarfile.TarInfo(f"{top}/{name}")
                 info.size, info.mtime, info.mode = len(data), int(stamp), 0o755 if is_program(stage / name) else 0o644
                 t.addfile(info, io.BytesIO(data))
-        out.append(appimage(stage, names, (stage / "VERSION").read_text().strip()))
+        out.append(appimage(stage, names, (stage / "VERSION").read_text().strip(), stamp))
     for path in out:
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         path.with_name(path.name + ".sha256").write_text(f"{digest}  {path.name}\n", newline="\n")
