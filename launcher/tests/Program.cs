@@ -48,6 +48,7 @@ internal static class Program
             Test("controllers: imported from config.ini and written back to Controls and the deadzone only", Controllers);
             Test("RetroAchievements sign-in writes retroachievements.token beside the game (fake server)", SignIn);
             Test("music tools import a pack, refuse one without tracks, and put the original music back", MusicTools);
+            Test("Import Music Pack.cmd's script: the music folder itself, or a pack without music, loses no track", MusicScript);
             Test("hidden launcher window builds every page (never shown)", HiddenWindow);
             Test("updater: feed, verification, in-place install, rollback, refusals (Gaia's suite)", () => Task.Run(UpdateTests.RunAsync).GetAwaiter().GetResult());
             Test("release pack: Game setup builds it, again after an update; Play plays build\\; a developer folder is never a pack", SetupPackPlay);
@@ -806,6 +807,48 @@ internal static class Program
         Check(File.Exists(Track(1)), "the tool imports");
         Check(!Directory.EnumerateDirectories(game, ".music-import-*").Any(), "no temporary folder is left");
         Check(File.Exists(Path.Combine(Repo, "player", "music", "README.txt")), "the repo ships the guide");
+    }
+
+    private static void MusicScript()
+    {
+        if (!HostSystem.Windows) throw new SkipException("the script runs in Windows PowerShell");
+        var game = NewFolder("music-script");
+        File.Copy(Path.Combine(Repo, "player", "import_music.ps1"), Path.Combine(game, "import_music.ps1"));
+        var music = Path.Combine(game, "music");
+        byte[] Song(string text) => Encoding.ASCII.GetBytes("MSU1").Concat(new byte[4]).Concat(Encoding.ASCII.GetBytes(text)).ToArray();
+        string Tracks() => !Directory.Exists(music) ? "" : string.Join(" ", Directory.EnumerateFiles(music).Order(StringComparer.Ordinal)
+            .Select(file => Path.GetFileName(file) + "=" + Encoding.ASCII.GetString(File.ReadAllBytes(file)[8..])));
+        string Run(params string[] arguments)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true };
+            foreach (var argument in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(game, "import_music.ps1") }.Concat(arguments)) info.ArgumentList.Add(argument);
+            using var process = System.Diagnostics.Process.Start(info)!;
+            process.StandardInput.Close();
+            var said = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            return said;
+        }
+        // Tracks copied into music\ by hand (docs/MUSIC.md), then that folder dropped on Import Music Pack.cmd.
+        Directory.CreateDirectory(music);
+        File.WriteAllBytes(Path.Combine(music, "mine-1.pcm"), Song("one"));
+        File.WriteAllBytes(Path.Combine(music, "mine-2.pcm"), Song("two"));
+        var said = Run(music);
+        Equal("ffmq_msu1-1.pcm=one ffmq_msu1-2.pcm=two", Tracks(), "the player's own tracks after importing the music folder itself");
+        Check(said.Contains("Imported 2 of 26") && File.ReadAllText(ModCatalog.StatePath(game)).Contains("enabled = true"), "imported and switched on: " + said);
+        // A pack whose files are not MSU-1 audio changes nothing.
+        var broken = NewFolder("broken-pack");
+        File.WriteAllText(Path.Combine(broken, "other-1.pcm"), "RIFFnope, not a track");
+        said = Run(broken);
+        Equal("ffmq_msu1-1.pcm=one ffmq_msu1-2.pcm=two", Tracks(), "the tracks after a pack without music");
+        Check(said.Contains("No changes made"), said);
+        // A real pack still replaces the old one, and -Remove still clears it.
+        var pack = NewFolder("next-pack");
+        File.WriteAllBytes(Path.Combine(pack, "next-3.pcm"), Song("three"));
+        Run(pack);
+        Equal("ffmq_msu1-3.pcm=three", Tracks(), "the next pack replaces the old one");
+        Check(!Directory.EnumerateDirectories(game, ".music-import-*").Any(), "no temporary folder is left");
+        Run("-Remove");
+        Equal("", Tracks(), "-Remove");
     }
 
     private static void HiddenWindow()
