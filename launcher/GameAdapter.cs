@@ -89,8 +89,12 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
             Branding: new("#0D1530", "#1A2650", "#F2C75C", "#F4F1E8", "#AAB3CC"));
     }
 
-    /// <summary>The ROM to suggest: whichever of rom.cfg's path and the usual file name in the game folder is Rev 1; else the first that exists.</summary>
-    public static string DefaultRom(string folder)
+    /// <summary>
+    /// The ROM to suggest: whichever of rom.cfg's path and the usual file name in the game folder is Rev 1; else the first
+    /// that exists. Where rom.cfg or <paramref name="saved"/> names a file that is gone, one of that name in this folder
+    /// (or the release's, above build\) is meant: the player moved the folder with the ROM in it.
+    /// </summary>
+    public static string DefaultRom(string folder, string? saved = null)
     {
         if (!Usable(folder)) return "";
         var candidates = new List<string>();
@@ -102,6 +106,9 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
                 candidates.Add(line);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { }
+        foreach (var gone in candidates.Append(saved ?? "").Where(path => path.Length > 0 && !File.Exists(path)).ToList())
+            foreach (var place in new[] { folder, SetupPack.PackOf(folder) }.OfType<string>())
+                candidates.Add(Path.Combine(place, Path.GetFileName(gone)));
         candidates.Add(Path.Combine(folder, RomCheck.FileName));
         return candidates.FirstOrDefault(path => RomCheck.Check(path).Kind == RomCheck.Kind.Rev1)
             ?? candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
@@ -120,7 +127,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         // All copies of the Companion share one settings file, so a test copy that was deleted can leave a ROM path
         // that no longer exists. Then use this copy's own ROM (rom.cfg) instead of blocking Play.
         var savedRom = Text(stored.Values, RomId);
-        var ownRom = DefaultRom(folder);
+        var ownRom = DefaultRom(folder, savedRom);
         values[RomId] = OptionValue.From(savedRom is null || (!File.Exists(savedRom) && File.Exists(ownRom)) ? ownRom : savedRom);
         string nativeRevision = "none", stateRevision = "none";
         configProblem = stateProblem = null;
