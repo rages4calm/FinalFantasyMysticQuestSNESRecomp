@@ -25,6 +25,8 @@ internal static class RandoTests
         Equal("00C0FFEE", p.Seed, "short seed padded and upper-cased, after a #section");
         p = RandoLink.Parse("FFMQR_1.7.3_DEADBEEF_yXJiXS3WuEoJ.sfc")!;
         Equal("DEADBEEF", p.Seed, "seed from a file name"); Equal("yXJiXS3WuEoJ", p.Flags, "flags"); Equal("1.7.3", p.Version, "version");
+        p = RandoLink.Parse("FFMQR_1.7.3_DEADBEEF_yXJiXS3WuEoJ");
+        Check(p is { Seed: "DEADBEEF", Flags: "yXJiXS3WuEoJ", Version: "1.7.3" }, "a file name copied while Windows hides .sfc");
         p = RandoLink.Parse(@"C:\Downloads\FFMQR_Spoilers_1.7.3_DEADBEEF_ab_cd-~.txt")!;
         Equal("ab_cd-~", p.Flags, "flags with _ from a spoiler log name");
         p = RandoLink.Parse("FFMQR_1.6.2_00000001_OIClL_x-OBUA.sfc")!;

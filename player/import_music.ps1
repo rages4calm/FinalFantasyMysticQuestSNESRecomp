@@ -47,8 +47,8 @@ function Write-Step([string]$Text) { Write-Host $Text }
 
 function Set-MusicFeature([bool]$On) {
     $dir = Split-Path -Parent $State
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    $text = if (Test-Path $State) { [IO.File]::ReadAllText($State) } else { "format_version = 1`n" }
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
+    $text = if (Test-Path -LiteralPath $State) { [IO.File]::ReadAllText($State) } else { "format_version = 1`n" }
     $value = if ($On) { 'true' } else { 'false' }
     $feature = '(?ms)(\[\[feature\]\]\s*\r?\npackage_id = "ffmq\.music"\s*\r?\nid = "tracks"\s*\r?\nenabled = )(true|false)'
     if ($text -match $feature) {
@@ -67,7 +67,7 @@ function Test-Pcm([byte[]]$Head) {
 }
 
 if ($Remove) {
-    if (Test-Path $Music) { Get-ChildItem $Music -Filter *.pcm | Remove-Item -Force }
+    if (Test-Path -LiteralPath $Music) { Get-ChildItem -LiteralPath $Music -Filter *.pcm | Remove-Item -Force }
     Set-MusicFeature $false
     Write-Step 'Imported music removed; the original music plays again.'
     return
@@ -174,13 +174,14 @@ try {
     $pick = @{}
     foreach ($t in ($found | Where-Object { $_.Prefix -eq $prefix })) { $pick[$t.Track] = $t }
 
-    if (-not (Test-Path $Music)) { New-Item -ItemType Directory -Force $Music | Out-Null }
-    Get-ChildItem $Music -Filter *.pcm | Remove-Item -Force
-
+    # Copied and checked in a folder of their own first: the files picked can be the ones in music\ itself, and a pack
+    # that cannot be read or has no music in it must leave the old tracks alone.
+    $staging = Join-Path $Game ('.music-import-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    [void][IO.Directory]::CreateDirectory($staging)
     $ok = 0; $bad = @()
     foreach ($n in ($pick.Keys | Sort-Object)) {
         $t = $pick[$n]
-        $dest = Join-Path $Music ("ffmq_msu1-{0}.pcm" -f $n)
+        $dest = Join-Path $staging ("ffmq_msu1-{0}.pcm" -f $n)
         $in = Open-Track $t
         try {
             $out = [IO.File]::Create($dest)
@@ -188,8 +189,12 @@ try {
         } finally { $in.Dispose() }
         $head = New-Object byte[] 8
         $fs = [IO.File]::OpenRead($dest); try { [void]$fs.Read($head, 0, 8) } finally { $fs.Dispose() }
-        if (Test-Pcm $head) { $ok++ } else { $bad += $t.Name; Remove-Item -Force $dest }
+        if (Test-Pcm $head) { $ok++ } else { $bad += $t.Name; [IO.File]::Delete($dest) }
     }
+    if ($ok -eq 0) { Write-Step 'None of these files is MSU-1 audio. No changes made.'; return }
+    [void][IO.Directory]::CreateDirectory($Music)
+    foreach ($f in [IO.Directory]::GetFiles($Music, '*.pcm')) { [IO.File]::Delete($f) }
+    foreach ($f in [IO.Directory]::GetFiles($staging)) { [IO.File]::Move($f, (Join-Path $Music (Split-Path -Leaf $f))) }
 
     Write-Step ''
     Write-Step ("Imported {0} of 26 songs from '{1}':" -f $ok, $prefix)
@@ -198,14 +203,13 @@ try {
         Write-Step ("  {0,2}  {1}  {2}" -f $n, $mark, $Songs[$n])
     }
     if ($bad.Count) { Write-Step ("Not MSU-1 audio, skipped: {0}" -f ($bad -join ', ')) }
-    if ($ok -gt 0) {
-        Set-MusicFeature $true
-        Write-Step ''
-        Write-Step 'Replacement music is on. Start the game to hear it.'
-        Write-Step 'To go back to the original music, run Import Music Pack.cmd /remove (or turn the mod off).'
-    }
+    Set-MusicFeature $true
+    Write-Step ''
+    Write-Step 'Replacement music is on. Start the game to hear it.'
+    Write-Step 'To go back to the original music, run Import Music Pack.cmd /remove (or turn the mod off).'
 } finally {
     foreach ($z in $zips) { $z.Dispose() }
+    if ($staging -and [IO.Directory]::Exists($staging)) { [IO.Directory]::Delete($staging, $true) }
     foreach ($d in $temps) {
         if ((Split-Path -Leaf $d) -like 'ffmq-music-*') { Remove-Item -LiteralPath $d -Recurse -Force }
     }
