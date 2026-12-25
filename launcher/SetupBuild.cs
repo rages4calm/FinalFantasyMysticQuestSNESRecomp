@@ -45,7 +45,7 @@ public static class SetupBuild
 
         // A seed configures every time: its values (which ROM, which generated code) change from one to the next in the
         // same build tree, and configuring a warm tree takes seconds.
-        if (variant is not null || !File.Exists(Path.Combine(buildFolder, "CMakeCache.txt")))
+        if (!ConfiguredHere(pack, buildFolder) || variant is not null)
             await ConfigureAsync(tools, pack, buildFolder, variant, new Span(progress, 0.40, 0.05), log, cancellationToken).ConfigureAwait(false);
 
         var build = new Span(progress, 0.45, 0.55);
@@ -104,6 +104,24 @@ public static class SetupBuild
         // A half-written cache would make the next try skip this step.
         try { File.Delete(Path.Combine(buildFolder, "CMakeCache.txt")); } catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         throw log.Failure("Preparing the build", exit);
+    }
+
+    /// <summary>
+    /// A build tree holds full paths, so one from before the game folder was moved or copied still points at the old
+    /// place and cannot be built. It is cleared here to be configured again; the game, saves and settings stay.
+    /// </summary>
+    private static bool ConfiguredHere(string pack, string buildFolder)
+    {
+        var cache = Path.Combine(buildFolder, "CMakeCache.txt");
+        if (!File.Exists(cache)) return false;
+        bool Names(string key, string folder) =>
+            File.ReadLines(cache).FirstOrDefault(line => line.StartsWith(key + ":INTERNAL=", StringComparison.Ordinal)) is { } line
+            && string.Equals(Path.GetFullPath(line[(line.IndexOf('=') + 1)..]), Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)), HostSystem.Paths);
+        if (Names("CMAKE_HOME_DIRECTORY", pack) && Names("CMAKE_CACHEFILE_DIR", buildFolder)) return true;
+        File.Delete(cache);
+        var files = Path.Combine(buildFolder, "CMakeFiles");
+        if (Directory.Exists(files)) Directory.Delete(files, true);
+        return false;
     }
 
     /// <summary>
