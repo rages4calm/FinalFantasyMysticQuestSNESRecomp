@@ -30,7 +30,9 @@ want "$(cd / && "$image" --appimage-extract-and-run --version)" "Final Fantasy M
 want "$("$image" --appimage-updateinformation)" 'gh-releases-zsync|rages4calm|FinalFantasyMysticQuestSNESRecomp|latest|FinalFantasyMysticQuest-*-x86_64.AppImage.zsync' "it says where updates are"
 if command -v zsync >/dev/null; then   # one system has it: an older file (here, one with a piece missing) becomes this one
     mkdir update; { head -c 20000000 "$image"; tail -c +21000001 "$image"; } > update/old
-    python3 -m http.server 8099 --bind 127.0.0.1 >/dev/null 2>&1 & W=$!; sleep 2
+    # A server that sends parts of a file, as GitHub's does and Python's does not: zsync asks for nothing else.
+    printf 'server.document-root = "%s"\nserver.bind = "127.0.0.1"\nserver.port = 8099\n' "$top" > update/web.conf
+    /usr/sbin/lighttpd -D -f update/web.conf > "$R/web.log" 2>&1 & W=$!; sleep 2
     ( cd update && zsync -i old -o new "http://127.0.0.1:8099/$(basename "$image").zsync" > "$R/zsync.log" 2>&1 ); kill $W
     cmp -s update/new "$image" && ok "the .zsync file updates an older AppImage" || { bad "the .zsync file does not work"; tail -5 "$R/zsync.log"; }
 fi
