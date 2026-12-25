@@ -141,7 +141,8 @@ internal sealed class RandomizerWindow : Window
         if (RandoLink.Parse(paste.Text) is not { } parsed) { Say("That is not a randomizer link, flag string or seed file name.", true); return; }
         if (parsed.Seed is { } seed) Quietly(() => seedBox.Text = seed);
         if (parsed.Flags is { } flags) SetFlags(flags);
-        ShowHash();
+        // A seed alone: a weighted preset picks its flags from it, as when it is typed.
+        if (parsed.Flags is null) SeedChanged(); else ShowHash();
         if (parsed.Version is { } version && version != RandoGenerator.Version)
             Say(version == "dev"
                 ? "That link is from the beta site (dev.ffmqrando.net). This game makes seeds of the main site's version " + RandoGenerator.Version + ", which can differ."

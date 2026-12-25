@@ -58,6 +58,7 @@ internal static class Program
             Test("Game setup builds an unzipped release from a ROM, with no window (FFMQ_TEST_SETUP_PACK)", RealSetupBuild);
             Test("the build tools download, unpack and are found (FFMQ_TEST_TOOLCHAIN_DOWNLOAD)", ToolchainDownload);
             Test("randomizer window, flag editor and cosmetics build (never shown; FFMQ_TEST_SCREENSHOTS saves pictures)", RandoWindows);
+            Test("randomizer window: a pasted seed rolls a weighted preset's flags, as a typed one does", PastedSeed);
             Test("randomizer: links, flag strings and seed file names are read like the website", RandoTests.Links);
             Test("randomizer: title hash, flags, presets (also on a Turkish Windows)", RandoTests.HashAndFlags);
             Test("randomizer: the cfg overlay applies to recomp\\ and refuses stale rules", () => RandoTests.Overlay(Repo, Scratch));
@@ -1113,6 +1114,32 @@ internal static class Program
         owner.Navigate("play");
         Application.DoEvents();
         Shot(owner, "companion-play");
+    }
+
+    /// <summary>Oops picks its flags from the seed: the seed box, the flags and the title hash must always belong together.</summary>
+    private static void PastedSeed()
+    {
+        var folder = MakeGame("rando-paste", Config);
+        using var window = new RandomizerForm(() => (folder, ""), null);
+        _ = window.Handle;
+        IEnumerable<Control> Inside(Control control) => control.Controls.Cast<Control>().SelectMany(child => Inside(child).Prepend(child));
+        var boxes = Inside(window).OfType<TextBox>().ToList();
+        var paste = boxes.Single(box => box.PlaceholderText.StartsWith("https://", StringComparison.Ordinal));
+        var seed = boxes.Single(box => box.MaxLength == 8);
+        var flags = boxes.Single(box => box != paste && box != seed);
+        var preset = Inside(window).OfType<ComboBox>().Single();
+        preset.SelectedItem = "Oops";
+        seed.Text = "1A2B3C4D";
+        var typed = flags.Text;
+        seed.Text = "DEADBEEF";
+        Check(flags.Text != typed, "Oops has other flags for another seed");
+        paste.Text = "1A2B3C4D";
+        Equal("1A2B3C4D", seed.Text, "the pasted seed");
+        Equal("Oops", (string)preset.SelectedItem!, "the preset stays");
+        Equal(typed, flags.Text, "Oops flags of the pasted seed");
+        // A link brings its own flags, which no preset may replace.
+        paste.Text = "https://www.ffmqrando.net/?s=DEADBEEF&f=OIwwGolut0gJ";
+        Equal("DEADBEEF OIwwGolut0gJ", seed.Text + " " + flags.Text, "seed and flags of a pasted link");
     }
 
     /// <summary>Scrolled to the end, every visible row of a scrolling window is inside the view, which ends above
