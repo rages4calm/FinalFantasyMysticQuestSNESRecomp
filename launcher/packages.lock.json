@@ -4,40 +4,40 @@
     "net8.0-windows7.0": {
       "Companion.Launcher.Core": {
         "type": "Direct",
-        "requested": "[0.20.0, 0.20.0]",
-        "resolved": "0.20.0",
-        "contentHash": "lxV8XL4M5CcvtQeKBvLJehoTVhH7v230tPNXVz/hx29NuIg2gz/euaT5JjgQYhG8QIZJBNy8Lh96APin/bzcew=="
+        "requested": "[0.20.2, 0.20.2]",
+        "resolved": "0.20.2",
+        "contentHash": "X7x8MYw+Jb92jq6DjArMEnBG7ANA/ALHzbELmDJvhwP3K/Ebr6YiHI7U4GYj86McwGbEkHJuM1T+QDtT7+71Ww=="
       },
       "Companion.Launcher.Input": {
         "type": "Direct",
-        "requested": "[0.20.0, 0.20.0]",
-        "resolved": "0.20.0",
-        "contentHash": "Hg/WZp5T9CIx/hWMtM3na/OUEJY0kn0k2ZYic0wh3gfNGBfNlNylMdV+0rLR+BwcJExCVMCKRGOdr5ZwBspTsg==",
+        "requested": "[0.20.2, 0.20.2]",
+        "resolved": "0.20.2",
+        "contentHash": "yi9jWCLu5N8VCCmiduXg6fBS+yhZ5e6JfjPMNnS55yW1V199gF3d6Rv8x5o3NhCCuAAqK5t46QDnrHDw3bneBQ==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.20.0"
+          "Companion.Launcher.Core": "0.20.2"
         }
       },
       "Companion.Launcher.RetroAchievements": {
         "type": "Direct",
-        "requested": "[0.20.0, 0.20.0]",
-        "resolved": "0.20.0",
-        "contentHash": "gHzS6Fv1I0y32MgQIikNiXR5zk5zFkogNb3t3xrS2scKjpRkB+qAvDhkR5AYSpF5NRKexnMdTxIr3te6Fm0xFw==",
+        "requested": "[0.20.2, 0.20.2]",
+        "resolved": "0.20.2",
+        "contentHash": "7hD/Aj32vmXcfzJFl3i8ztvE86cpaglgzn8PA7/j7UIj2sssRk6vTEd1FNNNL5ooySjCPtJUh8vkwZfCXbrHHA==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.20.0"
+          "Companion.Launcher.Core": "0.20.2"
         }
       },
       "Companion.Launcher.Windows": {
         "type": "Direct",
-        "requested": "[0.20.0, 0.20.0]",
-        "resolved": "0.20.0",
-        "contentHash": "AlMeGLJs9CCziMc4aJU7xe0hq/e46ONuROoZA/KUpya8E2JQRl5Sojs3Elnlrad6Tna/4+ZU12XHt1HI1BqevQ==",
+        "requested": "[0.20.2, 0.20.2]",
+        "resolved": "0.20.2",
+        "contentHash": "R+FOeYOdoQ4KVMvgoGcKW6aTgnzqSGlwG3MAVjyEpBLN/zZtLsRLj8He2reirJkDprTGQ9O0Ija2N2h/cer9fQ==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.20.0",
-          "Companion.Launcher.Input": "0.20.0",
-          "Companion.Launcher.Languages": "0.20.0",
-          "Companion.Launcher.Music": "0.20.0",
-          "Companion.Launcher.RetroAchievements": "0.20.0",
-          "Companion.Launcher.Updates": "0.20.0"
+          "Companion.Launcher.Core": "0.20.2",
+          "Companion.Launcher.Input": "0.20.2",
+          "Companion.Launcher.Languages": "0.20.2",
+          "Companion.Launcher.Music": "0.20.2",
+          "Companion.Launcher.RetroAchievements": "0.20.2",
+          "Companion.Launcher.Updates": "0.20.2"
         }
       },
       "BigGustave": {
@@ -47,24 +47,24 @@
       },
       "Companion.Launcher.Languages": {
         "type": "Transitive",
-        "resolved": "0.20.0",
-        "contentHash": "0j65lWBETG/ifk0vCgoSAG/UMDPFcyiIUp9cuaW3Uyb2fjlI1Rf/xeLpIzmYz6R1OLnsXeoXrlIVvsPOLuroZQ==",
+        "resolved": "0.20.2",
+        "contentHash": "aW0laXyY8+VuiI9ruclj/E+xSgB31iSZ1n+cAEbAM7sWR+mBpHFoNiQkKTxgfBuAjQV0ZfB8NmI8IYGhYuIgUw==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.20.0"
+          "Companion.Launcher.Core": "0.20.2"
         }
       },
       "Companion.Launcher.Music": {
         "type": "Transitive",
-        "resolved": "0.20.0",
-        "contentHash": "FzYst452BhewSK0rxMXn1jXXNCz1kVhqCBm1/iEOlIyWpWNfqN3GQr7sJz5me2xXShZbyx/KlNODBQLYW/reRA==",
+        "resolved": "0.20.2",
+        "contentHash": "vBKbc5SLkoKTB20NcutoJ3QOc7hYqXmDvpfKBOxZx3OzxspC3JmvZyHDj9Vjb42N1DIG4P462qYWUhG5gV/Oig==",
         "dependencies": {
-          "Companion.Launcher.Core": "0.20.0"
+          "Companion.Launcher.Core": "0.20.2"
         }
       },
       "Companion.Launcher.Updates": {
         "type": "Transitive",
-        "resolved": "0.20.0",
-        "contentHash": "bIQF4gsFQE7tgsHm76sav34ZsZmXE1Uwwo6ko1UXLxpF3cePNGAM1hRR4eo2jwZJoSK5kPVvoCPn4eBUfq2EMQ=="
+        "resolved": "0.20.2",
+        "contentHash": "gaFgKXCVNo0Dyu0aKvfXMsgRZLQSuNNRbETYCbfIfohExgRNzH3gifI5I6dCZBlwfn21RWGt6pTRDNYSf/P6Lw=="
       },
       "RomUtilities": {
         "type": "Transitive",

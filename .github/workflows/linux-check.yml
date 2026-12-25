@@ -1,12 +1,12 @@
 # Starts a finished Linux release on several distributions (.github/scripts/linux_check.sh). By hand, after the files are
-# on a release page (a pre-release will do): gh workflow run linux-check.yml -f tag=v0.7.0
+# on a release page (a pre-release will do): gh workflow run linux-check.yml -f tag=v0.7.1
 # No ROM, and nothing made from one, is ever here: setup runs with a made-up one (launcher/tests-desktop).
 name: Linux check
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to test, such as v0.7.0
+        description: Release to test, such as v0.7.1
         required: true
 permissions:
   contents: read

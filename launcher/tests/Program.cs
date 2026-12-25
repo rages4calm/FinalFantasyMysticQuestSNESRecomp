@@ -352,6 +352,7 @@ internal static class Program
         Equal("Mods", options["mod.test.extra.dependent"].Section, "test.extra goes on Mods");
         Equal(OptionKind.Integer, options["mod.test.extra.dependent.set.level"].Kind, "integer setting");
         Equal(100, options["mod.test.extra.dependent.set.level"].Maximum, "integer maximum");
+        Equal<int?>(10, options["mod.test.extra.dependent.set.level"].Step, "the arrows move by the manifest's step");
         Equal("b", options["mod.test.extra.dependent.set.mode"].DefaultValue.GetString(), "choice default");
         Equal("Loud # not a comment", options["mod.test.extra.dependent.set.loud"].Label, "a # inside quotes is text");
         Equal("Needs the base feature.", adapter.Catalog.Packages.Single(p => p.Id == "test.extra").Features.Single(f => f.Id == "dependent").Description, "inline comment stripped");
@@ -633,6 +634,13 @@ internal static class Program
             var both = notes.CheckOptions(GameAdapter.Original, values);
             Equal(2, both.Notes.Count, "both on: each says what it sets");
             Equal(0, both.Options.Count, "and neither is greyed out");
+        }
+        if (((GameAdapter)adapter).Catalog.Fields.SingleOrDefault(f => f.Package.Id == "ffmq.gameplay" && f.Feature.Id == "enemy_hp" && f.Setting is not null) is { } percent)
+        {
+            foreach (var field in ((GameAdapter)adapter).Catalog.Fields.Where(f => f.Setting is null)) values[field.Option.Id] = OptionValue.From(field.Feature.Id == "enemy_hp");
+            values[percent.Option.Id] = OptionValue.From(percent.Option.DefaultValue.GetInt32() + percent.Option.Step!.Value);
+            Equal(225, values[percent.Option.Id].GetInt32(), "one press moves Enemy HP by 25");
+            Equal(0, ((GameAdapter)adapter).ValidateCustom(GameAdapter.Original, values).Count, "and is accepted");
         }
         Equal("retroachievements.enabled", adapter.EnabledOptionId, "the RetroAchievements switch is config.ini's");
         Equal(false, adapter.HardcoreSupported, "Casual only");

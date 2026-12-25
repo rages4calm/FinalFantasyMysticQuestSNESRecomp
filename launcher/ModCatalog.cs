@@ -304,7 +304,7 @@ public sealed class ModCatalog
                 if (setting.Step > 1) help += $" Steps of {setting.Step.ToString("N0", CultureInfo.InvariantCulture)} from {setting.Minimum.ToString("N0", CultureInfo.InvariantCulture)}.";
                 var initial = long.TryParse(setting.Default, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed) ? parsed : setting.Minimum;
                 return new(id, package.Page, setting.Label, OptionKind.Integer, OptionValue.From(Clamp(Math.Clamp(initial, setting.Minimum, setting.Maximum))), help,
-                    Clamp(setting.Minimum), Clamp(setting.Maximum));
+                    Clamp(setting.Minimum), Clamp(setting.Maximum)) { Step = Clamp(Math.Max(1, setting.Step)) };
         }
     }
 

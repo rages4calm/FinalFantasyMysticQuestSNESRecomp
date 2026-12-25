@@ -1678,3 +1678,8 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 - The Linux launcher is on .NET 10.0.16: .NET 8 (out of support since 2026-11-10) has no OpenSSL 4, so it died on Arch and Fedora. The Windows one is still .NET 8.
 - Linux releases follow the Breath of Fire II way: packaged on Windows, published as a pre-release, then `linux-check.yml -f tag=vX.Y.Z` starts them on six distributions, then made the latest release. The AppImage's root is the release folder itself (packaging/linux/AppRun).
 - After 0.7.0: the AppImage is `...-x86_64.AppImage` with update information and a `.zsync` (scripts/appimage_update.py); upload both. The file name must not change again: published AppImages look for it. RecompLauncher's catalog and the Companion's updater use the `-linux-x64.zip`.
+
+## 2026-12-24: Companion 0.20.2 (0.7.1)
+
+- Launcher only; no change to the game's code. `ModCatalog.SettingOption` hands the manifest's `step` to `OptionDefinition.Step`, so the arrows and D-pad stay on the grid that `Validate` enforces.
+- Avalonia moved to 12.1.6 with the launcher packages. The two must match.

@@ -29,6 +29,11 @@ finish, and changes to the game itself are checked against 101 rooms, all 17 bos
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.7.1
+
+- **Launcher fixes:** Enemy HP now moves in steps of 25 with the arrows and D-pad, choosing a stick direction for a button no longer closes the launcher, and starting from a shortcut or Steam backs up your saves first.
+- **Linux AppImage:** can now be updated with AppImageUpdate and similar tools.
+
 ### What's new in 0.7.0
 
 - **Enemy HP:** a new gameplay option sets monster HP on its own, from 25% to 400%, with or without Difficulty.

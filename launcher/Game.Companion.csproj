@@ -19,10 +19,10 @@
     <Compile Remove="desktop/**/*.cs" />
     <Compile Remove="tests-desktop/**/*.cs" />
     <Compile Remove=".packages/**" />
-    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.0]" />
-    <PackageReference Include="Companion.Launcher.Windows" Version="[0.20.0]" />
-    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.0]" />
-    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.0]" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.2]" />
   </ItemGroup>
   <ItemGroup>
     <!-- The official FFMQ Randomizer (third_party/FFMQRando/PIN.txt), for the Randomizer window. -->

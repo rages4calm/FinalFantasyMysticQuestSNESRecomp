@@ -4,8 +4,16 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
-## Next release
+## [0.7.1](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.7.1) — 2026-12-24 — launcher fixes
 
+The game itself is unchanged.
+
+- **Fixed: Enemy HP could only be changed by typing.** The arrows and the D-pad moved it by 1, and the launcher only takes steps of 25. They now move by 25.
+- **Companion Launcher 0.20.2,** with fixes contributed by [g8x0](https://github.com/g8x0):
+  - Picking a stick direction for a button closed the launcher. It is now refused with a message, and the button keeps its setting.
+  - Starting the game from a shortcut, Steam or Big Picture skipped the automatic save backup.
+  - Save backups can be restored after the game folder was moved, or on another PC.
+- **Linux:** Play stays on screen in short windows.
 - **Linux AppImage:** it can now be updated with AppImageUpdate and similar tools, which download only what changed. The file is now called `FinalFantasyMysticQuest-<version>-x86_64.AppImage`. Update by hand once to get this: 0.7.0 does not know where to look.
 
 ## [0.7.0](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.7.0) — 2026-12-23 — Enemy HP
