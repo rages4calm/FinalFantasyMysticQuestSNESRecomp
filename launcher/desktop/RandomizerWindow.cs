@@ -26,6 +26,7 @@ internal sealed class RandomizerWindow : Window
     private Dictionary<string, string> cosmetics = new();
     private CancellationTokenSource? busy;
     private bool updating, closing;
+    private string? filledIn;
 
     public RandomizerWindow(Func<(string Folder, string Rom)> current)
     {
@@ -81,7 +82,8 @@ internal sealed class RandomizerWindow : Window
         paste.TextChanged += (_, _) => FromPaste();
         seedBox.TextChanged += (_, _) => { if (!updating) SeedChanged(); };
         presetBox.SelectionChanged += (_, _) => { if (!updating) PresetChanged(); };
-        flagsBox.TextChanged += (_, _) => { if (!updating) { SetFlags(flagsBox.Text ?? ""); ShowHash(); } };
+        // Avalonia raises TextChanged after the fact, when "updating" is over: flags filled in here are told by their text.
+        flagsBox.TextChanged += (_, _) => { if (!updating && flagsBox.Text != filledIn) { SetFlags(flagsBox.Text ?? ""); ShowHash(); } };
         race.IsCheckedChanged += (_, _) => ShowEffects();
         list.SelectionChanged += (_, _) => Buttons();
         list.DoubleTapped += (_, _) => { if (play.IsEnabled) _ = PlayAsync(); };
@@ -123,14 +125,14 @@ internal sealed class RandomizerWindow : Window
     }
 
     private void Quietly(Action change) { updating = true; try { change(); } finally { updating = false; } }
-    private void SetFlags(string flags) => Quietly(() => { if (flagsBox.Text != flags) flagsBox.Text = flags; presetBox.SelectedIndex = presets.Count; });
+    private void SetFlags(string flags) => Quietly(() => { filledIn = flags; if (flagsBox.Text != flags) flagsBox.Text = flags; presetBox.SelectedIndex = presets.Count; });
 
     private void SeedChanged() { if (PresetFile is not null) PresetChanged(); else ShowHash(); }
 
     private void PresetChanged()
     {
         if (PresetFile is { } file && RandoLink.IsSeed(SeedText))
-            try { var flags = RandoGenerator.ResolvePreset(file, SeedText); Quietly(() => flagsBox.Text = flags); }
+            try { var flags = RandoGenerator.ResolvePreset(file, SeedText); Quietly(() => flagsBox.Text = filledIn = flags); }
             catch (Exception error) { Say("That preset could not be read: " + error.Message, true); }
         ShowHash();
     }

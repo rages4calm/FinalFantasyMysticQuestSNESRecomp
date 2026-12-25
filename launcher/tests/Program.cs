@@ -870,7 +870,8 @@ internal static class Program
         said = Run(broken);
         Equal("ffmq_msu1-1.pcm=one ffmq_msu1-2.pcm=two", Tracks(), "the tracks after a pack without music");
         Check(said.Contains("No changes made"), said);
-        // A real pack still replaces the old one, and -Remove still clears it.
+        // A real pack still replaces the old one, read-only tracks included, and -Remove still clears it.
+        File.SetAttributes(Path.Combine(music, "ffmq_msu1-2.pcm"), FileAttributes.ReadOnly);
         var pack = NewFolder("next-pack");
         File.WriteAllBytes(Path.Combine(pack, "next-3.pcm"), Song("three"));
         Run(pack);

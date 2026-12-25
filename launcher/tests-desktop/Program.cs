@@ -109,6 +109,13 @@ internal static class DesktopTests
         Check(seed.Text == "1A2B3C4D" && flags.Text == "OIwwGolut0gJ" && (string)preset.SelectedItem! == "(custom flags)", "the pasted link fills the form");
         Check(window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "NMMIOOON"), "the website's title hash");
         Picture(window, "randomizer");
+        var paste = Named<TextBox>(window, "rando.paste");
+        Check((string)preset.SelectedItem! == "(custom flags)", "a link's flags are custom"); preset.SelectedItem = "Oops"; Settle(); seed.Text = "1A2B3C4D"; Settle(); var typed = flags.Text;
+        seed.Text = "DEADBEEF"; Settle(); Check(flags.Text != typed, "Oops flags follow the seed");
+        paste.Text = "1A2B3C4D"; Settle();
+        Check(seed.Text == "1A2B3C4D" && flags.Text == typed && (string)preset.SelectedItem! == "Oops", "a pasted seed picks the Oops flags");
+        flags.Text = "OIwwGolut0gJ"; Settle();
+        Check((string)preset.SelectedItem! == "(custom flags)", "typed flags are custom");
         flags.Text = "nope!"; Settle();
         Check(window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.StartsWith("these flags are not valid") == true), "bad flags are called out");
         Check(!Named<Button>(window, "rando.play").IsEnabled, "nothing to play yet");

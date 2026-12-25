@@ -193,7 +193,7 @@ try {
     }
     if ($ok -eq 0) { Write-Step 'None of these files is MSU-1 audio. No changes made.'; return }
     [void][IO.Directory]::CreateDirectory($Music)
-    foreach ($f in [IO.Directory]::GetFiles($Music, '*.pcm')) { [IO.File]::Delete($f) }
+    foreach ($f in [IO.Directory]::GetFiles($Music, '*.pcm')) { Remove-Item -LiteralPath $f -Force }
     foreach ($f in [IO.Directory]::GetFiles($staging)) { [IO.File]::Move($f, (Join-Path $Music (Split-Path -Leaf $f))) }
 
     Write-Step ''

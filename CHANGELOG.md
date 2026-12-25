@@ -4,6 +4,17 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## Next release
+
+- **Moving the game folder,** fixed by [g8x0](https://github.com/g8x0):
+  - Game setup works again after the folder was moved or copied. It used to fail every time it had to build ([#8](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/8)).
+  - The launcher finds the game at its new place, and a ROM kept in that folder ([#10](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/10)).
+- **Randomizer,** also by g8x0:
+  - A seed's file name works without `.sfc`, which Windows hides ([#9](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/9)).
+  - With the Oops preset, a pasted seed now picks the same flags as a typed one ([#11](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/11)).
+- **Import Music Pack,** also by g8x0 ([#9](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/9)): it keeps the tracks you have when nothing can be imported, and keeps your mod settings in folders with `[ ]` in the path.
+- **Linux: Randomizer presets work.** Picking a preset jumped straight to "custom flags", so Oops never followed the seed.
+
 ## [0.7.1](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.7.1) — 2026-12-24 — launcher fixes
 
 The game itself is unchanged.
