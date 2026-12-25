@@ -245,7 +245,8 @@ public sealed class RandomizerForm : Form
         if (parsed.Seed is { } seed) seedBox.Text = seed;
         if (parsed.Flags is { } flags) { flagsBox.Text = flags; presetBox.SelectedIndex = presetBox.Items.Count - 1; }
         updating = false;
-        ShowHash();
+        // A seed alone: a weighted preset picks its flags from it, as when it is typed.
+        if (parsed.Flags is null) SeedChanged(); else ShowHash();
         if (parsed.Version is null || parsed.Version == RandoGenerator.Version)
             Status(parsed.Seed is not null && parsed.Flags is not null ? "Seed and flags filled in from what you pasted." : parsed.Flags is not null ? "Flags filled in; keep or roll the seed." : "Seed filled in.");
     }
