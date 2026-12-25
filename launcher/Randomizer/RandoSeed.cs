@@ -133,7 +133,9 @@ public static class RandoLink
         var name = text[(text.LastIndexOfAny(new[] { '/', '\\' }) + 1)..];
         if (name.StartsWith("FFMQR_", StringComparison.OrdinalIgnoreCase))
         {
-            var stem = Path.GetFileNameWithoutExtension(name);
+            // Windows hides ".sfc", so the name may come without it; the last dot is then the version's.
+            var extension = Path.GetExtension(name);
+            var stem = extension.Length > 1 && char.IsAsciiLetter(extension[1]) ? name[..^extension.Length] : name;
             var parts = stem.Split('_');
             // FFMQR, [Spoilers|GameInfo,] version, seed, flags (flags may contain '_').
             var at = 1;
