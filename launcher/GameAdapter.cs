@@ -115,7 +115,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var values = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         // A saved release folder means the game built into its build\ (as at start-up), never the pack root itself:
         // reading the root here made the launcher restart onto build\ forever once the root had been saved.
-        var folder = Text(stored.Values, FolderId) is { } saved ? SetupPack.GameFolder(saved) : StartupFolder;
+        var folder = FolderFrom(stored.Values);
         values[FolderId] = OptionValue.From(folder);
         // All copies of the Companion share one settings file, so a test copy that was deleted can leave a ROM path
         // that no longer exists. Then use this copy's own ROM (rom.cfg) instead of blocking Play.
@@ -308,9 +308,16 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     /// <summary>The game folder in the saved launcher settings (Apply has to happen before a new one is used).</summary>
     public string CurrentFolder(ProfileDescriptor profile)
     {
-        try { return Text(base.ReadSettings(profile).Values, FolderId) is { } saved ? SetupPack.GameFolder(saved) : StartupFolder; }
+        try { return FolderFrom(base.ReadSettings(profile).Values); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) { return StartupFolder; }
     }
+
+    /// <summary>
+    /// The saved game folder; the one found at start-up when none was saved or, as in <see cref="FindGameFolder"/>, when
+    /// the saved one no longer holds the game (the player moved or replaced it).
+    /// </summary>
+    private string FolderFrom(IReadOnlyDictionary<string, JsonElement> stored) =>
+        Text(stored, FolderId) is { } saved && (HoldsGame(saved) || !HoldsGame(StartupFolder)) ? SetupPack.GameFolder(saved) : StartupFolder;
 
     private static string? Text(IReadOnlyDictionary<string, JsonElement> values, string key) =>
         values.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

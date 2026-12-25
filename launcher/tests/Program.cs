@@ -695,6 +695,15 @@ internal static class Program
         Check(File.ReadAllText(Path.Combine(second, "config.ini")).Contains("WindowScale = 7"), "the new folder is not overwritten");
         Equal(7, adapter.ReadSettings(GameAdapter.Original).Values["video.scale"].GetInt32(), "the new folder's settings are shown");
         Equal(second, new GameAdapter(data) { RaHttpHandler = new RefuseNetwork() }.StartupFolder, "the next start opens the saved folder");
+
+        // The player moves that folder, launcher and all: the launcher finds the game beside itself, and settings,
+        // Play, saves and sign-in must follow it instead of the old path.
+        var moved = second + "-moved";
+        Directory.Move(second, moved);
+        adapter = Adapter(moved, data);
+        Equal(moved, adapter.ReadSettings(GameAdapter.Original).Values[GameAdapter.FolderId].GetString(), "the game folder after a move");
+        Equal(7, adapter.ReadSettings(GameAdapter.Original).Values["video.scale"].GetInt32(), "the moved folder's settings are shown");
+        Equal(Path.Combine(moved, "saves"), adapter.SaveSources(GameAdapter.Original).Single(), "backups read the moved folder's saves");
     }
 
     private static void Controllers()
