@@ -672,6 +672,25 @@ internal static class Program
         // rom.cfg is used when it names an existing file.
         File.WriteAllText(Path.Combine(game, "rom.cfg"), fake + "\n");
         Equal(fake, GameAdapter.DefaultRom(game), "rom.cfg's ROM is suggested when no Rev 1 is found");
+
+        // The player keeps the ROM in the unzipped folder and moves that folder: rom.cfg and the saved choice still
+        // hold the old full path, but the ROM came along.
+        var pack = Path.Combine(NewFolder("rom-moves"), "old");
+        Directory.CreateDirectory(Path.Combine(pack, SetupPack.BuildFolder));
+        MakeSource(pack);
+        File.WriteAllText(Path.Combine(pack, SetupPack.Marker), "rev 1");
+        File.WriteAllText(Path.Combine(pack, SetupPack.BuildFolder, GameProcess.ExeName), "game");
+        var mine = Path.Combine(pack, "My copy.sfc");
+        File.Copy(fake, mine);
+        var data = NewFolder("data");
+        Apply(Adapter(pack, data), draft => draft[GameAdapter.RomId] = OptionValue.From(mine));
+        File.WriteAllText(Path.Combine(pack, SetupPack.BuildFolder, GameAdapter.RomConfigFile), mine + "\n");
+        var moved = Path.Combine(Path.GetDirectoryName(pack)!, "new");
+        Directory.Move(pack, moved);
+        mine = Path.Combine(moved, "My copy.sfc");
+        Equal(mine, Adapter(moved, NewFolder("data")).ReadSettings(GameAdapter.Original).Values[GameAdapter.RomId].GetString(), "rom.cfg's ROM after a move");
+        File.Delete(Path.Combine(moved, SetupPack.BuildFolder, GameAdapter.RomConfigFile));
+        Equal(mine, Adapter(moved, data).ReadSettings(GameAdapter.Original).Values[GameAdapter.RomId].GetString(), "the saved ROM after a move");
     }
 
     private static void GameFolderDiscovery()
@@ -696,6 +715,15 @@ internal static class Program
         Check(File.ReadAllText(Path.Combine(second, "config.ini")).Contains("WindowScale = 7"), "the new folder is not overwritten");
         Equal(7, adapter.ReadSettings(GameAdapter.Original).Values["video.scale"].GetInt32(), "the new folder's settings are shown");
         Equal(second, new GameAdapter(data) { RaHttpHandler = new RefuseNetwork() }.StartupFolder, "the next start opens the saved folder");
+
+        // The player moves that folder, launcher and all: the launcher finds the game beside itself, and settings,
+        // Play, saves and sign-in must follow it instead of the old path.
+        var moved = second + "-moved";
+        Directory.Move(second, moved);
+        adapter = Adapter(moved, data);
+        Equal(moved, adapter.ReadSettings(GameAdapter.Original).Values[GameAdapter.FolderId].GetString(), "the game folder after a move");
+        Equal(7, adapter.ReadSettings(GameAdapter.Original).Values["video.scale"].GetInt32(), "the moved folder's settings are shown");
+        Equal(Path.Combine(moved, "saves"), adapter.SaveSources(GameAdapter.Original).Single(), "backups read the moved folder's saves");
     }
 
     private static void Controllers()
