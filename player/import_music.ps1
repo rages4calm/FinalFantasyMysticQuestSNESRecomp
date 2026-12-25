@@ -47,8 +47,8 @@ function Write-Step([string]$Text) { Write-Host $Text }
 
 function Set-MusicFeature([bool]$On) {
     $dir = Split-Path -Parent $State
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    $text = if (Test-Path $State) { [IO.File]::ReadAllText($State) } else { "format_version = 1`n" }
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
+    $text = if (Test-Path -LiteralPath $State) { [IO.File]::ReadAllText($State) } else { "format_version = 1`n" }
     $value = if ($On) { 'true' } else { 'false' }
     $feature = '(?ms)(\[\[feature\]\]\s*\r?\npackage_id = "ffmq\.music"\s*\r?\nid = "tracks"\s*\r?\nenabled = )(true|false)'
     if ($text -match $feature) {
@@ -67,7 +67,7 @@ function Test-Pcm([byte[]]$Head) {
 }
 
 if ($Remove) {
-    if (Test-Path $Music) { Get-ChildItem $Music -Filter *.pcm | Remove-Item -Force }
+    if (Test-Path -LiteralPath $Music) { Get-ChildItem -LiteralPath $Music -Filter *.pcm | Remove-Item -Force }
     Set-MusicFeature $false
     Write-Step 'Imported music removed; the original music plays again.'
     return
@@ -174,8 +174,8 @@ try {
     $pick = @{}
     foreach ($t in ($found | Where-Object { $_.Prefix -eq $prefix })) { $pick[$t.Track] = $t }
 
-    if (-not (Test-Path $Music)) { New-Item -ItemType Directory -Force $Music | Out-Null }
-    Get-ChildItem $Music -Filter *.pcm | Remove-Item -Force
+    if (-not (Test-Path -LiteralPath $Music)) { New-Item -ItemType Directory -Force $Music | Out-Null }
+    Get-ChildItem -LiteralPath $Music -Filter *.pcm | Remove-Item -Force
 
     $ok = 0; $bad = @()
     foreach ($n in ($pick.Keys | Sort-Object)) {
@@ -188,7 +188,7 @@ try {
         } finally { $in.Dispose() }
         $head = New-Object byte[] 8
         $fs = [IO.File]::OpenRead($dest); try { [void]$fs.Read($head, 0, 8) } finally { $fs.Dispose() }
-        if (Test-Pcm $head) { $ok++ } else { $bad += $t.Name; Remove-Item -Force $dest }
+        if (Test-Pcm $head) { $ok++ } else { $bad += $t.Name; Remove-Item -Force -LiteralPath $dest }
     }
 
     Write-Step ''
