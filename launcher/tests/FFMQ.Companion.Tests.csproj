@@ -9,10 +9,10 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.2]" />
-    <PackageReference Include="Companion.Launcher.Windows" Version="[0.20.2]" />
-    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.2]" />
-    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.4]" />
+    <PackageReference Include="Companion.Launcher.Windows" Version="[0.20.4]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.4]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.4]" />
     <Compile Include="../AchievementRules.cs" Link="AchievementRules.cs" />
     <Compile Include="../GameAdapter.cs" Link="GameAdapter.cs" />
     <Compile Include="../GameProcess.cs" Link="GameProcess.cs" />

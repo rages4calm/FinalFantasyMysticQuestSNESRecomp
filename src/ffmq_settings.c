@@ -402,7 +402,7 @@ static void AddSaveRows(void)
     it.action = SaveStatesErase;
     it.confirm = 1;
     it.dimmed = SaveStatesNone;
-    it.help = "DELETES EVERY SAVE STATE (THE F1-F10 SLOTS AND QUICK SAVE). IN-GAME SAVE FILES STAY. PRESS A TWICE.";
+    it.help = "DELETES EVERY SAVE STATE (ALL SLOTS AND QUICK SAVE). IN-GAME SAVE FILES STAY. PRESS A TWICE.";
     snes_settings_menu_add(&it);
 }
 

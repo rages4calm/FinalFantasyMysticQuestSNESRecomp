@@ -1,11 +1,11 @@
 # Builds the Final Fantasy Mystic Quest launcher; -Test also runs its tests.
 #   .\build.ps1                 build bin\Release\net8.0-windows\final-fantasy-mystic-quest.Companion.exe
 #   .\build.ps1 -Test           build, then run the tests (no windows open, nothing is played)
-#   -CompanionRoot PATH         the Companion Launcher checkout whose packages\ holds the 0.20.2 packages
+#   -CompanionRoot PATH         the Companion Launcher checkout whose packages\ holds the 0.20.4 packages
 #                               (default: CompanionLauncher beside the FFMQ folder)
 param([string]$CompanionRoot = '', [switch]$Test)
 $ErrorActionPreference = 'Stop'
-$Version = '0.20.2'
+$Version = '0.20.4'
 if (-not $CompanionRoot) {
     $CompanionRoot = Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) -Parent) 'CompanionLauncher'
 }

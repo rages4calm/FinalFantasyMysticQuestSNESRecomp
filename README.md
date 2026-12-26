@@ -29,6 +29,14 @@ finish, and changes to the game itself are checked against 101 rooms, all 17 bos
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.8.0
+
+- **Controls page:** the in-game settings menu now shows and changes every key and button.
+- **New save-state keys:** F1 to F4 load, Shift+F1 to F4 save, F7 opens the panel, F8 rewinds.
+- **Safer saves:** the game's own save reaches the disk about a second after you save.
+- **Fixes from [g8x0](https://github.com/g8x0):** setup works after the game folder was moved, and the Randomizer and music import are more reliable.
+- **Linux:** Randomizer presets work.
+
 ### What's new in 0.7.1
 
 - **Launcher fixes:** Enemy HP now moves in steps of 25 with the arrows and D-pad, choosing a stick direction for a button no longer closes the launcher, and starting from a shortcut or Steam backs up your saves first.
@@ -266,9 +274,9 @@ follows Rev 1's code exactly, and RetroAchievements only accepts Rev 1. Details:
 | Esc | Select+L | Settings menu (mods, cheats, view, music player) |
 | Hold Right Shift | Hold R2 | Run |
 | Alt+Enter | | Fullscreen |
-| F1–F10 / Shift+F1–F10 | | Load / save state |
-| F11 | Select+R | Save state menu |
-| Backspace | | Rewind |
+| F1–F4 / Shift+F1–F4 | | Load / save state 1–4 |
+| F7 | Select+R | Save state menu (every slot) |
+| F8 | | Rewind |
 | Tab | | Turbo |
 | Ctrl+R | | Reset |
 | Print Screen | | Screenshot |

@@ -4,8 +4,15 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
-## Next release
+## [0.8.0](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.8.0) — 2026-12-26 — newer engine, Controls page
 
+- **Controls page in the in-game settings menu:** see and change every key and button without leaving the game. Changes are saved at once.
+- **Save-state keys changed:** F1 to F4 load, Shift+F1 to F4 save, F7 opens the save-state panel and F8 rewinds. If you still use the old default keys they are switched once; keys you chose yourself stay.
+- **Your save is safer:** the game's own save is written to disk about a second after you save in the game, so a crash or power cut no longer loses it.
+- **Rewind** uses about a quarter of the memory it did.
+- **Controllers** keep working after the PC sleeps, and an unknown controller no longer takes the place of a known one. The game also plays on, silently, when there is no sound device.
+- **Newer engine** (snesrecomp), with interrupts timed as on the console. Many of its fixes are by [g8x0](https://github.com/g8x0).
+- **Companion Launcher 0.20.4,** also with fixes by g8x0: a save restore that fails halfway puts your saves back, number-pad keys can be assigned, and a damaged controller file no longer stops the launcher from opening. Play and backups are faster.
 - **Moving the game folder,** fixed by [g8x0](https://github.com/g8x0):
   - Game setup works again after the folder was moved or copied. It used to fail every time it had to build ([#8](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/8)).
   - The launcher finds the game at its new place, and a ROM kept in that folder ([#10](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/pull/10)).

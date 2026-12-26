@@ -1683,3 +1683,14 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 
 - Launcher only; no change to the game's code. `ModCatalog.SettingOption` hands the manifest's `step` to `OptionDefinition.Step`, so the arrows and D-pad stay on the grid that `Validate` enforces.
 - Avalonia moved to 12.1.6 with the launcher packages. The two must match.
+
+## 2026-12-26: new toolkit, Companion 0.20.4 (0.8.0)
+
+- snesrecomp `ffmq/linux` = fork main 2324dc73 plus our libcurl and mod-catalog fixes and two engine fixes. 1530 AOT, 47 LLE.
+- The bsnes H/V IRQ rules are no longer optional in the toolkit (a merge dropped `snes_set_irq_hw_rules`). With them the game reached a BRK at `$00:B8E3` on the title: a handler's `CLI / WAI / REP #$30` ran the REP before the nested IRQ. Fixed in `beam_frame_driver.c` (456d714f): no instruction runs between a WAI and the IRQ that ends it. Keep that fix when merging.
+- The generator now compiles the script-command table (`JSR ($9E0E,X)` at `$00:9DD9`). That exposed a second engine fault: `$00:A83F` calls a routine by PEA/RTL and goes on after it, but the target's RTS read as the whole routine's return (BRK at `$00:5552` in 8 of 101 rooms). Fixed in `cpu_dispatch_pc_from`.
+- The LLE build contains compiled code too; for a run without it set `SNESRECOMP_LLE_BOUNCE=0`.
+- `.local/tools/roomrun.sh` reruns one sweep room in its own folder (runs that share an exe folder share saves).
+- Timing changed against 0.7.1, so frame checksums from before this release no longer match.
+- `.local/tools/quickboot.sh NAME EXE [frames]` boots unpaced in 16 s and reports a BRK. Run it first after a toolkit update.
+- RetroPortingToolKit main has later commits (idle fast-forward for table waits) that are not in the fork yet.

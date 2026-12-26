@@ -1,6 +1,6 @@
 # Final Fantasy Mystic Quest launcher
 
-The launcher for this port, built on the Companion Launcher SDK 0.20.2. The window, the Controller page and the
+The launcher for this port, built on the Companion Launcher SDK 0.20.4. The window, the Controller page and the
 RetroAchievements page come from the SDK packages; this folder only says what this game has and where its files are.
 
 - `Game.Companion.csproj` is the Windows launcher. `desktop/` is the Linux one (Avalonia): it uses the same adapter,
@@ -11,7 +11,7 @@ RetroAchievements page come from the SDK packages; this folder only says what th
 ## Build
 
 You need the .NET 8 SDK, and the Companion Launcher checkout beside the FFMQ folder
-(`Desktop\Projects\CompanionLauncher`) with its 0.20.2 packages built into `packages\`.
+(`Desktop\Projects\CompanionLauncher`) with its 0.20.4 packages built into `packages\`.
 
 ```powershell
 .\launcher\build.ps1          # build

@@ -27,5 +27,5 @@ and about 5 GB of free space.
 ## For developers
 
 Releases are packaged on Windows by `scripts/package_release.py linux-x64`. `.github/workflows/linux-check.yml` then
-starts a published release (a pre-release will do) on several distributions: `gh workflow run linux-check.yml -f tag=v0.7.1`.
+starts a published release (a pre-release will do) on several distributions: `gh workflow run linux-check.yml -f tag=v0.8.0`.
 No ROM, and nothing made from one, ever goes there.

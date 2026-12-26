@@ -17,10 +17,10 @@
     <Compile Include="../desktop/*.cs" Exclude="../desktop/Program.cs" Link="Desktop/%(Filename)%(Extension)" />
     <Compile Include="../*.cs" Exclude="../Program.cs;../SetupButton.cs;../UpdateForm.cs" Link="Shared/%(Filename)%(Extension)" />
     <Compile Include="../Randomizer/*.cs" Exclude="../Randomizer/RandomizerButton.cs;../Randomizer/RandomizerForm.cs;../Randomizer/RandoOptionsForm.cs;../Randomizer/RandoLayout.cs" Link="Randomizer/%(Filename)%(Extension)" />
-    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.2]" />
-    <PackageReference Include="Companion.Launcher.Avalonia" Version="[0.20.2]" />
-    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.2]" />
-    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.2]" />
+    <PackageReference Include="Companion.Launcher.Core" Version="[0.20.4]" />
+    <PackageReference Include="Companion.Launcher.Avalonia" Version="[0.20.4]" />
+    <PackageReference Include="Companion.Launcher.Input" Version="[0.20.4]" />
+    <PackageReference Include="Companion.Launcher.RetroAchievements" Version="[0.20.4]" />
     <PackageReference Include="Avalonia.Headless" Version="12.1.6" />
     <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
