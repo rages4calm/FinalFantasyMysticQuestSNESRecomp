@@ -1694,3 +1694,9 @@ Carl plays **16:9, zoom 150, DisplayAspect 8:7** (frame 596x336). The harness co
 - Timing changed against 0.7.1, so frame checksums from before this release no longer match.
 - `.local/tools/quickboot.sh NAME EXE [frames]` boots unpaced in 16 s and reports a BRK. Run it first after a toolkit update.
 - RetroPortingToolKit main has later commits (idle fast-forward for table waits) that are not in the fork yet.
+
+## 2026-12-27: widescreen blinking (0.8.1, issue 12)
+
+- The raster handler at `$00:B898` does `CLI / WAI` for an H-IRQ on the same line; its nested handler `$00:B8DA` turns the display on. When the WAI ended on the exact clock of the match, the driver's sleep loops asked `snes_master_clocks_until_irq`, which skips a match at the beam's own position, and woke a line late. INIDISP was still `$80` at line 8, so row 7 stayed dark (the 4:3 blink) and `FieldPolicy()` in `src/ffmq_widescreen.c` dropped to 4:3 for two frames (the widescreen flash).
+- Fixed in `beam_frame_driver.c` (`park_match`), with a case in `wai_wake_test.c`. Older than 0.8.0, and still in RetroPortingToolKit main. Keep it when merging.
+- `.local/tools/ws/blink_rooms.py EXE TAG` counts single blank frames in all 101 rooms. One per room is normal: the title's fade-out.

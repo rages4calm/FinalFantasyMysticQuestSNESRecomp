@@ -29,6 +29,10 @@ finish, and changes to the game itself are checked against 101 rooms, all 17 bos
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.8.1
+
+- **No more blinking:** the picture no longer flashes while you walk, in widescreen or 4:3.
+
 ### What's new in 0.8.0
 
 - **Controls page:** the in-game settings menu now shows and changes every key and button.
