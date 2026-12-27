@@ -4,7 +4,7 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
-## Next release
+## [0.8.2](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.8.2) — 2026-12-27 — CRT Easymode shader
 
 - **New shader: CRT Easymode,** by EasyMode ([#13](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/13)). Sharp pixels with scanlines and a fine colour mask, made for 1080p screens and up. Pick it under Shader in the launcher or the in-game settings menu.
 

@@ -29,6 +29,10 @@ finish, and changes to the game itself are checked against 101 rooms, all 17 bos
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.8.2
+
+- **New shader: CRT Easymode,** with scanlines and sharp pixels, for 1080p screens and up.
+
 ### What's new in 0.8.1
 
 - **No more blinking:** the picture no longer flashes while you walk, in widescreen or 4:3.
