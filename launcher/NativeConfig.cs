@@ -40,6 +40,7 @@ public static class NativeConfig
         Choice("video.shader", "Display", "Shader", "Graphics", "Shader", "",
             "A picture filter from the game's assets\\shaders folder. The game starts with its OpenGL renderer when a shader is chosen; works with widescreen and blurred borders. The in-game settings menu (Esc) switches it while you play (a first pick there applies after a restart).",
             ("", "None"), ("assets/shaders/sharp.glslp", "Sharp pixels"), ("assets/shaders/crt-soft.glslp", "CRT (soft)"),
+            ("assets/shaders/crt-easymode.glslp", "CRT Easymode (1080p and up)"),
             ("assets/shaders/lcd-grid.glslp", "LCD grid"), ("assets/shaders/warm-composite.glslp", "Warm composite"),
             ("assets/shaders/xBRZ.glslp", "xBRZ (smooth upscale)"), ("assets/shaders/HQ2x.glslp", "HQ2x"),
             ("assets/shaders/HQ3x.glslp", "HQ3x"), ("assets/shaders/HQ4x.glslp", "HQ4x")),

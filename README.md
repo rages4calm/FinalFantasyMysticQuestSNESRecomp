@@ -130,7 +130,7 @@ Every earlier release is in the [changelog](CHANGELOG.md).
   you in towns, dungeons and on the world map. Battles and menus stay their normal
   size, and the status bar sits in its own black strip under the field. Off by default.
 - **Pixel shape**: TV-shaped 4:3, or square 8:7 pixels.
-- **Shaders** (optional, off by default): Sharp pixels, CRT, LCD grid, warm composite,
+- **Shaders** (optional, off by default): Sharp pixels, CRT (soft), CRT Easymode, LCD grid, warm composite,
   and the xBRZ / HQ2x-4x smooth upscalers. Switch them live from the settings menu.
 - Window sizes, fullscreen, vsync, optional smoothing.
 - High-resolution Mode 7 and no sprite-per-line limit.
@@ -347,7 +347,7 @@ carries its own terms (`snesrecomp/LICENSE`, `snesrecomp/THIRD_PARTY_ATTRIBUTION
 Neither covers the game itself, which is not distributed here.
 The randomizer in `third_party/FFMQRando` keeps its MIT license (`third_party/FFMQRando/LICENSE`).
 The shader presets in `assets/shaders` keep their own licenses, listed in `assets/shaders/_licenses`
-(Sharp, CRT, LCD and warm composite are CC0; xBRZ is GPL-3; HQx is LGPL-2.1).
+(Sharp, CRT, LCD and warm composite are CC0; xBRZ is GPL-3; CRT Easymode, by EasyMode, is GPL; HQx is LGPL-2.1).
 
 ## Gaia Labs
 

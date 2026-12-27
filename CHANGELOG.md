@@ -4,6 +4,10 @@ Every release of the Final Fantasy Mystic Quest PC port, newest first. Downloads
 [Releases page](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases); the Companion's
 **Update** button installs the newest one in place and keeps your saves, settings and music.
 
+## Next release
+
+- **New shader: CRT Easymode,** by EasyMode ([#13](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/13)). Sharp pixels with scanlines and a fine colour mask, made for 1080p screens and up. Pick it under Shader in the launcher or the in-game settings menu.
+
 ## [0.8.1](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/releases/tag/v0.8.1) — 2026-12-27 — no more blinking
 
 - **Fixed: the screen blinked while walking** ([#12](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues/12)). It was worst in the first forest: in widescreen the picture kept dropping to 4:3 for a moment, and in 4:3 the top line blinked. The engine sometimes woke the game one line late, just when it turns the screen on. A pass through all 101 rooms in widescreen counted 1,257 blinks in 0.8.0 and none now.
