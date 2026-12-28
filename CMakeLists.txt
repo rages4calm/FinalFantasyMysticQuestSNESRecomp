@@ -34,6 +34,33 @@ endif()
 # Must precede the include: runner.cmake reads it to add the loader sources.
 set(SNESRECOMP_ENABLE_MODS ON CACHE BOOL
     "Mod package loader + trusted plugins (required for every title)" FORCE)
+
+# Profile-guided optimization (HANDOFF.md, 2026-12-27; snesrecomp
+# docs/PERFORMANCE.md). A profile fits one compiler version and one system, so
+# both are in its name and any other build goes without. It is made by
+# playing an instrumented build (SNESRECOMP_PGO=GENERATE), never committed, and
+# not used for randomizer seeds, whose generated code differs.
+string(REGEX MATCH "^[0-9]+" _clang_major "${CMAKE_C_COMPILER_VERSION}")
+string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}" _pgo_host)
+set(_pgo_file "${CMAKE_SOURCE_DIR}/pgo/${_pgo_host}-clang${_clang_major}.profdata")
+if(NOT SNESRECOMP_PGO STREQUAL "GENERATE")
+    if(CMAKE_C_COMPILER_ID STREQUAL "Clang" AND EXISTS "${_pgo_file}" AND NOT FFMQ_RANDOMIZER)
+        set(SNESRECOMP_PGO "${_pgo_file}" CACHE STRING "" FORCE)
+        # Ninja does not see a changed profile, and parts built with two
+        # different ones do not link: a new profile changes every command line.
+        file(SHA256 "${_pgo_file}" _pgo_hash)
+        string(SUBSTRING "${_pgo_hash}" 0 12 _pgo_hash)
+        add_compile_definitions(FFMQ_PGO_PROFILE=0x${_pgo_hash})
+    elseif(SNESRECOMP_PGO STREQUAL _pgo_file)
+        set(SNESRECOMP_PGO "" CACHE STRING "" FORCE)   # the profile is gone
+    endif()
+endif()
+if(SNESRECOMP_PGO)
+    # Static functions are named after their source file. Without its folder,
+    # the profile fits a build in any folder (and holds nobody's folder names).
+    add_compile_options("SHELL:-mllvm -static-func-strip-dirname-prefix=99")
+endif()
+
 include(${SNESRECOMP_ROOT}/runner/runner.cmake)
 
 # Randomizer seeds (launcher/Randomizer, docs/RANDOMIZER.md). The Companion

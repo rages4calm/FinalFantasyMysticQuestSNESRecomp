@@ -1597,7 +1597,11 @@ static void FieldPolicy(void)
      * the 64x64 backdrop ($4B), or $1A4C = 3, where it is the floor pattern
      * under the room (the tavern's: without it, the edges of furniture showed
      * black in the margins). */
-    const int backdrop = !second && (g_ppu->bgXsc[1] == 0x4B || Ram(0x1A4C) == 3 || Ram(0x1A4C) == 4);
+    /* Src, not Ram: frozen, WRAM already holds the next room's $1A4C. Read live
+     * it dropped this room's floor pattern from the margins for the frames of
+     * the exit wipe, or let a BG2 that is not a pattern in (2026-12-27). */
+    const unsigned kind = Src(0x1A4C);
+    const int backdrop = !second && (g_ppu->bgXsc[1] == 0x4B || kind == 3 || kind == 4);
     s_bg2_wide = second || backdrop;
     s_streak = field ? s_streak + 1 : 0;
     const int active = s_streak >= 2;
@@ -1659,7 +1663,7 @@ static void FieldPolicy(void)
          * an orange line across the whole width (2026-12-08 walk of
          * playtest 2, marks 19, 20). */
         s_view_lo[1] = cam_y + 8; s_view_hi[1] = cam_y + 176;
-        s_trunk_room = Ram(0x1A4C) == 8;
+        s_trunk_room = kind == 8;
         if (s_edge_on) EdgeFillers(); else s_map_void = -1;
         if (!s_frozen) RowLevels(cam_x, cam_y);
         for (int layer = 0; layer < 1 + second; layer++) {
@@ -1674,7 +1678,7 @@ static void FieldPolicy(void)
          * the native picture shows, and past it the margins drew the rest of
          * that VRAM, rock, as slabs on both sides of the sky (2026-12-09
          * playtest 4, marks 17, 18). Its rows repeat; fold them. */
-        if (backdrop && g_ppu->bgXsc[1] == 0x4B && Ram(0x1A4C) == 2) WsShadowSetPeriodicFold(1);
+        if (backdrop && g_ppu->bgXsc[1] == 0x4B && kind == 2) WsShadowSetPeriodicFold(1);
         WsShadowFrame(g_ppu);
         PpuSetExtraSideSpace(g_ppu, left, right, 0);
         /* The wipe into a battle is a box closing on the hero (then a mosaic
@@ -2157,7 +2161,7 @@ static void ZoomClampBackdrop(Ppu *c, int d, int r0, int r1)
     const unsigned base = PPU_bgTilemapAdr(c, 1);
     const int tall = (c->bgXsc[1] & 3) == 3, rows = tall ? 64 : 32;
 #define BG2_AT(cx, cy) (base + (((cx) & 32) << 5) + (((cy) & 32) << 6) + (((cy) & 31) << 5) + ((cx) & 31))
-    if (Ram(0x1A4C) == 3 || Ram(0x1A4C) == 4) return;
+    if (Src(0x1A4C) == 3 || Src(0x1A4C) == 4) return;
     unsigned shared = 0;
     for (int cx = 0; cx < 64; cx++) {
         const uint16_t t = c->vram[BG2_AT(cx, 0) & 0x7FFF] & 0x3FF;

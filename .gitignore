@@ -25,3 +25,8 @@
 /input.ini
 
 .DS_Store
+
+# PGO profiles are made from the generated code.
+*.profdata
+*.profraw
+/pgo/
