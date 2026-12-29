@@ -46,179 +46,18 @@
   },
   "start": {
     "program": [
-      "FinalFantasyMysticQuestSNESRecomp.exe",
-      "FinalFantasyMysticQuestSNESRecomp"
+      "final-fantasy-mystic-quest.Companion.exe",
+      "final-fantasy-mystic-quest.Companion"
     ],
     "args": [
-      "--no-launcher",
       "--rom",
       "{input:game}"
     ],
     "env": {
-      "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS": "0"
-    }
+      "RETCOMM_TOOLCHAIN_CACHE": "{data}/cache/cmake-clang-v1"
+    },
+    "opens": "launcher"
   },
-  "config": [
-    {
-      "id": "main",
-      "format": "ini",
-      "file": [
-        {
-          "path": "{install}/build/config.ini"
-        }
-      ],
-      "new": {
-        "General/Autosave": "0",
-        "General/DisableFrameDelay": "0",
-        "Graphics/WindowSize": "Auto",
-        "Graphics/Fullscreen": "0",
-        "Graphics/WindowScale": "3",
-        "Graphics/NewRenderer": "1",
-        "Graphics/IgnoreAspectRatio": "0",
-        "Graphics/NoSpriteLimits": "1",
-        "Sound/EnableAudio": "1",
-        "Sound/Volume": "100",
-        "Sound/AudioFreq": "32000",
-        "Sound/AudioChannels": "2",
-        "Sound/AudioSamples": "512",
-        "KeyMap/Fullscreen": "Alt+Return",
-        "KeyMap/Reset": "Ctrl+r",
-        "KeyMap/Pause": "Shift+p",
-        "KeyMap/PauseDimmed": "p",
-        "KeyMap/Turbo": "Tab",
-        "KeyMap/WindowBigger": "Ctrl+Up",
-        "KeyMap/WindowSmaller": "Ctrl+Down",
-        "KeyMap/VolumeUp": "Keypad +",
-        "KeyMap/VolumeDown": "Keypad -",
-        "KeyMap/DisplayPerf": "f",
-        "KeyMap/ToggleRenderer": "r",
-        "KeyMap/SaveStateMenu": "F11",
-        "KeyMap/Rewind": "Backspace",
-        "KeyMap/Screenshot": "PrintScreen",
-        "KeyMap/Load": "F1,     F2,     F3,     F4,     F5,     F6,     F7,     F8,     F9,     F10",
-        "KeyMap/Save": "Shift+F1,Shift+F2,Shift+F3,Shift+F4,Shift+F5,Shift+F6,Shift+F7,Shift+F8,Shift+F9,Shift+F10",
-        "GamepadMap/EnableGamepad1": "true",
-        "GamepadMap/EnableGamepad2": "true",
-        "GamepadMap/Controls": "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb",
-        "GamepadMap/ControlsP2": "DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb"
-      }
-    }
-  ],
-  "settings": [
-    {
-      "id": "window",
-      "label": "Window Mode",
-      "group": "Display",
-      "help": "Alt+Enter also switches while playing.",
-      "choices": [
-        {
-          "label": "Windowed",
-          "set": {
-            "Graphics/Fullscreen": "0"
-          }
-        },
-        {
-          "label": "Fullscreen",
-          "set": {
-            "Graphics/Fullscreen": "1"
-          }
-        },
-        {
-          "label": "Exclusive Fullscreen",
-          "set": {
-            "Graphics/Fullscreen": "2"
-          }
-        }
-      ],
-      "defaults": {
-        "Graphics/Fullscreen": "0"
-      }
-    },
-    {
-      "id": "vsync",
-      "label": "VSync",
-      "group": "Display",
-      "help": "Stops tearing.",
-      "choices": [
-        {
-          "label": "On",
-          "set": {
-            "Graphics/VSync": "1"
-          }
-        },
-        {
-          "label": "Off",
-          "set": {
-            "Graphics/VSync": "0"
-          }
-        }
-      ],
-      "defaults": {
-        "Graphics/VSync": "1"
-      }
-    },
-    {
-      "id": "widescreen",
-      "label": "Widescreen",
-      "group": "Display",
-      "help": "Draws the extra width from the game's own map data. Shape, zoom out and more are in the in-game settings menu (Esc).",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "Graphics/Widescreen": "0"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "Graphics/Widescreen": "1"
-          }
-        }
-      ],
-      "defaults": {
-        "Graphics/Widescreen": "0"
-      }
-    },
-    {
-      "id": "volume",
-      "label": "Volume",
-      "group": "Audio",
-      "slider": {
-        "key": "Sound/Volume",
-        "min": 0,
-        "max": 100,
-        "step": 5,
-        "format": "%.0f"
-      },
-      "defaults": {
-        "Sound/Volume": "100"
-      }
-    },
-    {
-      "id": "retroachievements",
-      "label": "RetroAchievements",
-      "group": "RetroAchievements",
-      "help": "Sign in once with the RetroAchievements Sign-In button below.",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "General/RetroAchievements": "0"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "General/RetroAchievements": "1"
-          }
-        }
-      ],
-      "defaults": {
-        "General/RetroAchievements": "0"
-      }
-    }
-  ],
   "saves": [
     "{install}/build/saves",
     "{install}/build/config.ini",
@@ -249,16 +88,7 @@
       }
     ]
   },
-  "actions": [
-    {
-      "id": "retroachievements",
-      "label": "RetroAchievements Sign-In",
-      "help": "Opens the game folder. On Windows, run \"RetroAchievements Sign-In.cmd\" there once and sign in with your retroachievements.org account (casual). On Linux, open final-fantasy-mystic-quest.Companion one folder up and sign in on its RetroAchievements page. The game remembers you, and Play here then earns achievements.",
-      "open": "game"
-    }
-  ],
   "exit_codes": {
-    "3": "The game is not built yet. Press Set Up to build it from your ROM.",
     "4": "That ROM is not Final Fantasy Mystic Quest (USA) (Rev 1). Choose your Rev 1 ROM in Set Up.",
     "5": "A file from the release is missing. Reinstall the game; your saves stay."
   },

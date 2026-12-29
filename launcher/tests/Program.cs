@@ -991,6 +991,29 @@ internal static class Program
         Check(Prepare(out var refused, RecompLauncherPrepare.Flag, "--rom=" + ownRom).Contains("wrong-input game") && refused == RecompLauncherPrepare.WrongInput, "a wrong ROM is refused");
         File.WriteAllText(Path.Combine(build, SetupPack.Marker), "rev 2");
         Check(Prepare(out var done, RecompLauncherPrepare.Flag).Contains("Already built") && done == 0, "a built game needs nothing");
+        // Started by RecompLauncher: always the game it was started for, with the ROM picked there, even when the settings
+        // copied from another Companion on this computer name that one's folder and a ROM that is gone or wrong.
+        var elsewhere = MakeGame("elsewhere");
+        var copied = NewFolder("data");
+        var other = new GameAdapter(copied, elsewhere);
+        var before = other.ReadSettings(profile);
+        other.ApplySettings(profile, new Dictionary<string, System.Text.Json.JsonElement>(before.Values) { [GameAdapter.FolderId] = OptionValue.From(elsewhere), [GameAdapter.RomId] = OptionValue.From(ownRom) }, before.Revision);
+        var offered = Path.Combine(Scratch, "picked in RecompLauncher.sfc");
+        File.WriteAllText(offered, "rom");
+        try
+        {
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "1");
+            GameAdapter.OfferRom(new[] { "--rom", offered });
+            Equal(build, GameAdapter.FindGameFolder(null, elsewhere, pack), "RecompLauncher's own copy wins over a saved folder");
+            var there = new GameAdapter(copied, pack).ReadSettings(profile).Values;
+            Equal(build, there[GameAdapter.FolderId].GetString(), "and stays the one whose settings and saves are used");
+            Equal(offered, there[GameAdapter.RomId].GetString(), "the ROM picked in RecompLauncher is used");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", null);
+            Environment.SetEnvironmentVariable("FFMQ_COMPANION_ROM", null);
+        }
         var dev = Path.Combine(Scratch, "devcopy");
         Directory.CreateDirectory(dev);
         File.WriteAllText(Path.Combine(dev, GameProcess.ExeName), "game");

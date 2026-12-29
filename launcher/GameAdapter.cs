@@ -36,6 +36,13 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         Catalog = startup.Catalog;
     }
 
+    private const string OfferedRom = "FFMQ_COMPANION_ROM";
+    /// <summary>--rom FILE, kept in the environment so the launcher still has it when it restarts itself (setup, update).</summary>
+    public static void OfferRom(IReadOnlyList<string> args)
+    {
+        if (RecompLauncherPrepare.ParseInputs(args).TryGetValue("game", out var rom) && Path.IsPathFullyQualified(rom)) Environment.SetEnvironmentVariable(OfferedRom, rom);
+    }
+
     private static Startup Prepare(string? dataRoot, string? gameFolder)
     {
         var root = Path.GetFullPath(dataRoot ?? Environment.GetEnvironmentVariable("COMPANION_DATA_ROOT") ?? CompanionDataPaths.DesktopRoot());
@@ -52,13 +59,15 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     }
 
     /// <summary>
-    /// The --game folder if given; else the saved one if it still holds the game; else the folder this launcher sits in,
+    /// The --game folder if given; in a RecompLauncher install always its own game (the settings it copies from another
+    /// Companion on this computer may name that one's); else the saved one if it still holds the game; else the folder this launcher sits in,
     /// or one a few levels above it, that holds the game; else whatever was saved.
     /// </summary>
     public static string FindGameFolder(string? requested, string? saved, string? launcherFolder = null)
     {
         // A release pack's settings and saves are those of the game built into its build\ folder.
         if (!string.IsNullOrWhiteSpace(requested)) return SetupPack.GameFolder(Path.GetFullPath(requested));
+        if (UpdateService.ManagedByRecompLauncher && (launcherFolder ?? UpdateService.InstallDirectory) is var own && HoldsGame(own)) return SetupPack.GameFolder(own);
         if (HoldsGame(saved)) return SetupPack.GameFolder(Path.GetFullPath(saved!));
         for (var directory = new DirectoryInfo(launcherFolder ?? AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
             if (HoldsGame(directory.FullName)) return SetupPack.GameFolder(directory.FullName);
@@ -129,6 +138,9 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
         var savedRom = Text(stored.Values, RomId);
         var ownRom = DefaultRom(folder, savedRom);
         values[RomId] = OptionValue.From(savedRom is null || (!File.Exists(savedRom) && File.Exists(ownRom)) ? ownRom : savedRom);
+        // The ROM the player already picked in RecompLauncher, unless a right one was chosen here.
+        if (Environment.GetEnvironmentVariable(OfferedRom) is { Length: > 0 } offered && File.Exists(offered) && (savedRom is null || RomCheck.Check(savedRom).Kind != RomCheck.Kind.Rev1))
+            values[RomId] = OptionValue.From(offered);
         string nativeRevision = "none", stateRevision = "none";
         configProblem = stateProblem = null;
         if (Usable(folder))
@@ -321,10 +333,10 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
 
     /// <summary>
     /// The saved game folder; the one found at start-up when none was saved or, as in <see cref="FindGameFolder"/>, when
-    /// the saved one no longer holds the game (the player moved or replaced it).
+    /// the saved one no longer holds the game (the player moved or replaced it) or this is a RecompLauncher install.
     /// </summary>
     private string FolderFrom(IReadOnlyDictionary<string, JsonElement> stored) =>
-        Text(stored, FolderId) is { } saved && (HoldsGame(saved) || !HoldsGame(StartupFolder)) ? SetupPack.GameFolder(saved) : StartupFolder;
+        !UpdateService.ManagedByRecompLauncher && Text(stored, FolderId) is { } saved && (HoldsGame(saved) || !HoldsGame(StartupFolder)) ? SetupPack.GameFolder(saved) : StartupFolder;
 
     private static string? Text(IReadOnlyDictionary<string, JsonElement> values, string key) =>
         values.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

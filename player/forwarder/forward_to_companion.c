@@ -10,8 +10,8 @@
  *                               build\ (--recomplauncher-prepare), with no window. It prints "progress <0-1> <text>"
  *                               lines and "wrong-input game <reason>" for a wrong ROM.
  *   anything else               Plays: runs build\FinalFantasyMysticQuestSNESRecomp.exe with the same arguments,
- *                               waits for it and exits with its code. RecompLauncher starts the game this way, so the
- *                               program the player starts is always the one the release shipped.
+ *                               waits for it and exits with its code. RecompLauncher started the game this way up to
+ *                               0.8.2; now it opens the Companion (recomplauncher.json).
  *
  * Exit codes of its own: 3 the game is not built yet, 4 wrong ROM, 5 a file is missing from the release.
  *

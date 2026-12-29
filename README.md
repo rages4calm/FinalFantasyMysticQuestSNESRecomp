@@ -246,10 +246,10 @@ plays it (the game itself is `build\FinalFantasyMysticQuestSNESRecomp.exe`). Sta
 arguments it opens the launcher.
 
 **Using [RecompLauncher](https://recomplauncher.com)?** Add the game there instead: it asks
-for your Rev 1 ROM, checks it, builds the game once in the background, and Play starts it.
-Window mode, VSync, widescreen, volume and RetroAchievements are on its settings screen, saves
-and settings are backed up with the game, and Big Picture mode starts it full screen. The
-launcher's own updater stays off there: RecompLauncher brings each release.
+for your Rev 1 ROM, checks it, builds the game once in the background, and Play opens this
+game's own launcher, with every setting, your saves and your ROM already there. Big Picture mode
+skips the launcher and starts the game full screen. The launcher's own updater stays off there:
+RecompLauncher brings each release.
 
 **Windows:** 10 or 11, 64-bit, about 4 GB of free space.
 **Linux:** a 64-bit Intel or AMD PC with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, SteamOS 3.5 or
