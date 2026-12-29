@@ -67,7 +67,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     {
         // A release pack's settings and saves are those of the game built into its build\ folder.
         if (!string.IsNullOrWhiteSpace(requested)) return SetupPack.GameFolder(Path.GetFullPath(requested));
-        if (UpdateService.InRecompLauncher && (launcherFolder ?? UpdateService.InstallDirectory) is var own && HoldsGame(own)) return SetupPack.GameFolder(own);
+        if (UpdateService.ManagedByRecompLauncher && (launcherFolder ?? UpdateService.InstallDirectory) is var own && HoldsGame(own)) return SetupPack.GameFolder(own);
         if (HoldsGame(saved)) return SetupPack.GameFolder(Path.GetFullPath(saved!));
         for (var directory = new DirectoryInfo(launcherFolder ?? AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
             if (HoldsGame(directory.FullName)) return SetupPack.GameFolder(directory.FullName);
@@ -336,7 +336,7 @@ public sealed class GameAdapter : JsonGameAdapterBase, IRetroAchievementsGame, I
     /// the saved one no longer holds the game (the player moved or replaced it) or this is a RecompLauncher install.
     /// </summary>
     private string FolderFrom(IReadOnlyDictionary<string, JsonElement> stored) =>
-        !UpdateService.InRecompLauncher && Text(stored, FolderId) is { } saved && (HoldsGame(saved) || !HoldsGame(StartupFolder)) ? SetupPack.GameFolder(saved) : StartupFolder;
+        !UpdateService.ManagedByRecompLauncher && Text(stored, FolderId) is { } saved && (HoldsGame(saved) || !HoldsGame(StartupFolder)) ? SetupPack.GameFolder(saved) : StartupFolder;
 
     private static string? Text(IReadOnlyDictionary<string, JsonElement> values, string key) =>
         values.TryGetValue(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

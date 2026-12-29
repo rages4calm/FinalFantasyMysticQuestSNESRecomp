@@ -35,7 +35,7 @@ internal static class Program
             };
             HostSystem.OpenRandomizer = (owner, current) => RandomizerButton.Open(owner as Form, current);
             // RecompLauncher builds the game through that top-level program, so it stays in its installs.
-            if (!UpdateService.InRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
+            if (!UpdateService.ManagedByRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

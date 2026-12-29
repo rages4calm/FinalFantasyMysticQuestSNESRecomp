@@ -37,6 +37,7 @@ internal static class Extras
         HostSystem.OpenUpdate = async owner =>
         {
             var install = UpdateService.InstallDirectory;
+            if (UpdateService.ManagedByRecompLauncher) throw new InvalidOperationException(UpdateService.ManagedMessage);
             if (!UpdateService.IsInstalledRelease(install)) throw new InvalidOperationException("This launcher is not running from an installed release folder, so it cannot update itself.");
             if (Top(owner) is not Window window) return;
             var dialog = new UpdateWindow(install);
@@ -53,7 +54,7 @@ internal static class Extras
         // Game setup just built the game: open again on build/ so its settings, mods and saves are the ones shown.
         adapter.SetupFinished += () => Dispatcher.UIThread.Post(() => Restart(Environment.ProcessPath));
         if (UpdateService.HasPendingFinish(UpdateService.InstallDirectory)) _ = Task.Run(() => UpdateService.FinishPending(UpdateService.InstallDirectory));
-        if (UpdateService.IsInstalledRelease(UpdateService.InstallDirectory) && UpdateService.ReadCheckOnStart(UpdateService.InstallDirectory)) _ = NoticeAsync(window);
+        if (UpdateService.IsInstalledRelease(UpdateService.InstallDirectory) && !UpdateService.ManagedByRecompLauncher && UpdateService.ReadCheckOnStart(UpdateService.InstallDirectory)) _ = NoticeAsync(window);
     }
 
     /// <summary>A quiet look for a newer release: it only changes the window's title. Offline just means no notice.</summary>

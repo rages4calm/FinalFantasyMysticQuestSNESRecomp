@@ -173,6 +173,13 @@ internal static class UpdateFeature
             Margin = incumbent.Margin, Font = incumbent.Font, FlatStyle = FlatStyle.Flat, BackColor = rail.BackColor, ForeColor = muted,
             Cursor = Cursors.Hand, UseMnemonic = false, AutoEllipsis = true };
         button.FlatAppearance.BorderColor = rail.BackColor; button.FlatAppearance.MouseOverBackColor = ColorTranslator.FromHtml(controller.Definition.Theme.Surface);
+        if (UpdateService.ManagedByRecompLauncher) {
+            // RecompLauncher installs and updates this copy: no check, no download, no first-start tidy-up.
+            button.AccessibleName = UpdateService.ManagedMessage;
+            button.Click += (_, _) => MessageBox.Show(form, UpdateService.ManagedMessage, "Update", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            rail.Controls.Add(button);
+            return;
+        }
         button.Click += (_, _) => {
             if (controller.HasChanges) { MessageBox.Show(form, "A setting on the page you were on is not saved yet. Fix or clear it, then update.", "Unsaved settings", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             if (!UpdateService.IsInstalledRelease(install)) {

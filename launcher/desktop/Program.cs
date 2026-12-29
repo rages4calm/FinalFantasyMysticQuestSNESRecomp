@@ -27,7 +27,7 @@ internal static class Program
             if (args.Contains("--check")) return adapter.Report();
             if (RecompLauncherPrepare.IsRequested(args)) return RecompLauncherPrepare.Run(adapter, args);
             if (DirectPlay.IsRequested(args) && DirectPlay.Run(new LauncherController(adapter), Console.Error) is { } exitCode) return exitCode;
-            if (!UpdateService.InRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
+            if (!UpdateService.ManagedByRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
             Extras.Connect(adapter);
             CompanionApp.AdapterFactory = () => adapter;
             AppBuilder.Configure<CompanionApp>().UsePlatformDetect().WithInterFont()

@@ -54,7 +54,6 @@
       "{input:game}"
     ],
     "env": {
-      "SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS": "0",
       "RETCOMM_TOOLCHAIN_CACHE": "{data}/cache/cmake-clang-v1"
     },
     "opens": "launcher"
