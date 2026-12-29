@@ -29,6 +29,12 @@ finish, and changes to the game itself are checked against 101 rooms, all 17 bos
 or plays wrong, please [open an issue](https://github.com/rages4calm/FinalFantasyMysticQuestSNESRecomp/issues)
 and say where you were.
 
+### What's new in 0.8.3
+
+- **Faster on Windows:** about 14% less processor time, from recorded play. The picture is exactly the same.
+- **Cleaner widescreen exits:** the sides no longer lose their floor or sea for a moment when you leave some rooms.
+- **RecompLauncher** now opens this game's own launcher, with all its settings.
+
 ### What's new in 0.8.2
 
 - **New shader: CRT Easymode,** with scanlines and sharp pixels, for 1080p screens and up.
