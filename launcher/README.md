@@ -77,3 +77,11 @@ found and exits 0 if Play would work.
 
 The launcher does not change the game's files while the game is running. Its own settings and the controller and
 save backups live in the shared Companion folder (`COMPANION_DATA_ROOT` moves it).
+
+## Under RecompLauncher
+
+`recomplauncher.json` starts the Companion with `--rom <the ROM picked there>`; Big Picture mode goes straight into the
+game. Saves and settings are the ones in `build\`, where they always were. The Companion's own files are in
+`recompdata` (`RECOMPLAUNCHER_DATA`): the kit copies them once from this computer's other Companion, so there the saved
+game folder is ignored and the launcher uses the game it sits in. The updater works as anywhere else. The program at the
+top of the release stays, because RecompLauncher's setup step runs it.

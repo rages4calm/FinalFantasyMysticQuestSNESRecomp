@@ -47,7 +47,7 @@ internal static class UpdateTests
             Refusals(root);
             LegacyFinish(root);
             Shortcuts(root);
-            await RecompLauncherManaged(root);
+            InRecompLauncher(root);
             await Network(root);
             Console.WriteLine(JsonSerializer.Serialize(new { passed = true, checks, suite = "updater", synthetic = true }));
         } finally {
@@ -370,34 +370,23 @@ internal static class UpdateTests
               "shortcut untouched and still opens the updated launcher");
     }
 
-    /// <summary>Under RecompLauncher (RECOMPLAUNCHER=1) every self-update path refuses and changes nothing.</summary>
-    private static async Task RecompLauncherManaged(string root)
+    /// <summary>In a RecompLauncher install updates work like anywhere else, and its recompdata folder is never touched.</summary>
+    private static void InRecompLauncher(string root)
     {
         var f = MakeInstall(root, "recomplauncher");
-        var before = Snapshot(f.Parent);
+        var data = Path.Combine(f.Old, "recompdata", GameAdapter.GameId); Directory.CreateDirectory(data);
+        File.WriteAllText(Path.Combine(data, "settings.json"), "theirs");
+        var theirs = Snapshot(Path.Combine(f.Old, "recompdata"));
         var saved = Environment.GetEnvironmentVariable("RECOMPLAUNCHER");
         try {
-            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "1");
-            Check(UpdateService.ManagedByRecompLauncher, "RECOMPLAUNCHER=1 is seen");
-            await Refused(() => UpdateService.Install(f.Old, f.Release, f.Zip, f.Work), "install refused under RecompLauncher", "RecompLauncher");
-            await Refused(() => UpdateService.DownloadAndInstallAsync(f.Old, f.Release), "download and install refused under RecompLauncher", "RecompLauncher");
-            File.WriteAllText(Path.Combine(f.Old, UpdateService.MarkerName), "{\"From\":\"" + f.Parent.Replace("\\", "\\\\") + "\"}");
-            Check(UpdateService.FinishPending(f.Old, TimeSpan.Zero).State == "none", "first-start tidy-up does nothing under RecompLauncher");
-            File.Delete(Path.Combine(f.Old, UpdateService.MarkerName));
-            Check(SameTree(before, Snapshot(f.Parent)), "nothing changed under RecompLauncher");
             Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "0");
-            Check(!UpdateService.ManagedByRecompLauncher, "only RECOMPLAUNCHER=1 counts");
-
-            // A Companion opened by hand inside a RecompLauncher install (its recompdata folder) refuses too.
-            Directory.CreateDirectory(Path.Combine(f.Old, "recompdata"));
-            var inside = Snapshot(f.Parent);
-            await Refused(() => UpdateService.Install(f.Old, f.Release, f.Zip, f.Work), "install refused in a RecompLauncher folder", "RecompLauncher");
-            await Refused(() => UpdateService.DownloadAndInstallAsync(f.Old, f.Release), "download refused in a RecompLauncher folder", "RecompLauncher");
-            File.WriteAllText(Path.Combine(f.Old, UpdateService.MarkerName), "{}");
-            Check(UpdateService.FinishPending(f.Old, TimeSpan.Zero).State == "none", "tidy-up does nothing in a RecompLauncher folder");
-            File.Delete(Path.Combine(f.Old, UpdateService.MarkerName));
-            Check(SameTree(inside, Snapshot(f.Parent)), "nothing changed in a RecompLauncher folder");
-            Directory.Delete(Path.Combine(f.Old, "recompdata"));
+            Check(!UpdateService.InRecompLauncher, "only RECOMPLAUNCHER=1 counts");
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER", "1");
+            Check(UpdateService.InRecompLauncher, "RECOMPLAUNCHER=1 is seen");
+            UpdateService.Install(f.Old, f.Release, f.Zip, f.Work);
+            Check(File.ReadAllText(Path.Combine(f.Old, UpdateService.LauncherName)) == "launcher v2", "a RecompLauncher install updates");
+            Check(UpdateService.FinishPending(f.Old, TimeSpan.Zero).State == "updated", "and tidies up at its first start");
+            Check(SameTree(theirs, Snapshot(Path.Combine(f.Old, "recompdata"))), "RecompLauncher's data folder stays as it was");
         } finally { Environment.SetEnvironmentVariable("RECOMPLAUNCHER", saved); }
     }
 

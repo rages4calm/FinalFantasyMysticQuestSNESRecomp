@@ -5,9 +5,10 @@ using Companion.Launcher.Windows;
 internal static class Program
 {
     /// <summary>
-    /// final-fantasy-mystic-quest.Companion.exe [--game FOLDER] [--check]
+    /// final-fantasy-mystic-quest.Companion.exe [--game FOLDER] [--rom FILE] [--check]
     /// FOLDER is the one holding FinalFantasyMysticQuestSNESRecomp.exe (also FFMQ_GAME_DIR). Without it the launcher
-    /// uses the saved folder, or the folder it sits in. --check opens no window: it prints what the launcher found
+    /// uses the saved folder, or the folder it sits in. FILE is the ROM to use until one is chosen here (RecompLauncher
+    /// passes the player's). --check opens no window: it prints what the launcher found
     /// (game, ROM, settings, mods) and exits 0 when Play would work.
     /// </summary>
     [STAThread]
@@ -18,6 +19,7 @@ internal static class Program
         {
             var game = Array.IndexOf(args, "--game") is var at && at >= 0 && at + 1 < args.Length ? args[at + 1]
                 : Environment.GetEnvironmentVariable("FFMQ_GAME_DIR");
+            GameAdapter.OfferRom(args);
             var adapter = new GameAdapter(gameFolder: string.IsNullOrWhiteSpace(game) ? null : game);
             if (check) return adapter.Report();
             // RecompLauncher's windowless setup step: build the game from the ROM, printing progress.
@@ -32,8 +34,8 @@ internal static class Program
                 return Task.FromResult<IReadOnlyList<string>?>(dialog.ShowDialog(owner as Form) == DialogResult.OK ? dialog.FileNames : null);
             };
             HostSystem.OpenRandomizer = (owner, current) => RandomizerButton.Open(owner as Form, current);
-            // RecompLauncher builds and starts the game through that top-level program, so it stays in its installs.
-            if (!UpdateService.ManagedByRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
+            // RecompLauncher builds the game through that top-level program, so it stays in its installs.
+            if (!UpdateService.InRecompLauncher) SetupPack.RemoveOldPrograms(SetupPack.Find(adapter.StartupFolder));
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
