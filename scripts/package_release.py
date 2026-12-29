@@ -146,6 +146,26 @@ def stage_launcher(stage, version, linux):
     (stage / "retroachievements_signin.ps1").write_bytes(script.replace(b"@FFMQ_RA_VERSION@", version.encode()))
 
 
+def stage_profile(stage, linux):
+    """The compiler profile (CMakeLists.txt, "Profile-guided optimization"), if one was made: names and counts, no game
+    data. It fits one generated game, so it must come from the src/gen that is here now."""
+    for profile in sorted((ROOT / "pgo").glob(("linux" if linux else "windows") + "-*.profdata")):
+        if profile.with_suffix(".gen").read_text().strip() != generated_digest():
+            sys.exit(f"{profile.name} was made for other generated code: train again (HANDOFF.md, 2026-12-27) or delete it")
+        (stage / "pgo").mkdir(exist_ok=True)
+        shutil.copyfile(profile, stage / "pgo" / profile.name)
+        print("with the compiler profile", profile.name)
+
+
+def generated_digest():
+    """One checksum over the generated C, without module_v2.c: that one holds a stamp of its own run."""
+    total = hashlib.sha256()
+    for path in sorted((ROOT / "src/gen").glob("*.c")):
+        if path.name != "module_v2.c":
+            total.update(path.name.encode() + hashlib.sha256(path.read_bytes()).digest())
+    return total.hexdigest()
+
+
 def revisions(dirty):
     lines = ["game=" + git("rev-parse", "HEAD").strip() + ("-uncommitted-" + time.strftime("%Y%m%d%H%M%S") if dirty else "")]
     for line in git("submodule", "status", "--recursive").splitlines():
@@ -244,6 +264,7 @@ def main():
     stage_source(stage, linux)
     stage_analyzer(stage, linux)
     stage_launcher(stage, version, linux)
+    stage_profile(stage, linux)
     (stage / "SOURCE_REVISIONS").write_text(revisions(dirty), newline="\n")
     readme = (ROOT / "player" / ("RELEASE_README_LINUX.txt" if linux else "RELEASE_README.txt")).read_text(encoding="utf-8").replace("@VERSION@", version)
     (stage / "README.txt").write_text(readme, encoding="utf-8", newline="\n" if linux else "\r\n")
